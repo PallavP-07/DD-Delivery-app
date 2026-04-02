@@ -1,6 +1,6 @@
-import { Audio } from 'expo-av';
+import { Audio } from "expo-av";
 
-let sound: Audio.Sound | null = null;
+let sound = null;
 
 export async function playOrderSound() {
   try {
@@ -10,19 +10,19 @@ export async function playOrderSound() {
     }
 
     const { sound: newSound } = await Audio.Sound.createAsync(
-      require('../assets/audio/orders.wav'),
+      require("../assets/audio/orders.wav"),
       {
         isLooping: true,
         volume: 1.0,
-      }
+      },
     );
 
     sound = newSound;
     await sound.playAsync();
 
-    console.log('🔊 Order sound playing');
+    console.log("🔊 Order sound playing");
   } catch (e) {
-    console.log('❌ Sound error', e);
+    console.log("❌ Sound error", e);
   }
 }
 
@@ -31,6 +31,6 @@ export async function stopOrderSound() {
     await sound.stopAsync();
     await sound.unloadAsync();
     sound = null;
-    console.log('🔇 Order sound stopped');
+    console.log("🔇 Order sound stopped");
   }
 }

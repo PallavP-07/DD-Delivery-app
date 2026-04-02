@@ -22,7 +22,7 @@ export default function CommonDropdown({
   onSelect,
   error, // ✅ NEW
 }) {
-  const buttonRef = useRef < View > null;
+  const buttonRef = useRef(null);
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState({
     top: 0,

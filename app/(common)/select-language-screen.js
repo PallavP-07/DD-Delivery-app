@@ -23,7 +23,7 @@ export const LANGUAGES = [
   // { label: "తెలుగు (Telugu)", value: "te" },
 ];
 const SelectLanguageScreen = () => {
-  const [language, setLanguage] = (useState < Option) | (null > null);
+  const [language, setLanguage] = useState(null);
   const handleProceed = async () => {
     if (!language) return;
 

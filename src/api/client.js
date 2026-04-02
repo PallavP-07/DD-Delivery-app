@@ -1,6 +1,6 @@
 import axios from "axios";
 import { storage } from "@/utils/storage";
-import { useAuthStore } from "@/store/auth.store";
+import { useAuthStore } from "../store/authStore";
 import { ENV } from "../constants/env";
 const api = axios.create({
   baseURL: ENV.API_BASE_URL,

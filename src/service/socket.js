@@ -1,11 +1,11 @@
 import { io, Socket } from "socket.io-client";
 
-import { useOrderStore } from "@/store/orderStore";
+// import { useOrderStore } from "../store/orderStore";
 import { useEffect } from "react";
 
-let socket: Socket | null = null;
+let socket = null;
 
-export const connectVendorSocket = (vendorId: string, branchId: string) => {
+export const connectVendorSocket = (vendorId, branchId) => {
   if (socket?.connected) {
     console.log("🔄 Socket already connected:", socket.id);
     return socket;
@@ -59,12 +59,12 @@ export const connectVendorSocket = (vendorId: string, branchId: string) => {
   socket.on("NEW_ORDER", async (order) => {
     console.log("🆕 New order received", order);
     // useOrderStore.getState().addOrder(order);
-    useOrderStore.getState().upsertOrder(order);
+    // useOrderStore.getState().upsertOrder(order);
   });
 
   socket.on("STATUS_UPDATE", (order) => {
     // useOrderStore.getState().updateOrderStatus(orderId, status);
-    useOrderStore.getState().upsertOrder(order);
+    // useOrderStore.getState().upsertOrder(order);
   });
 
   socket.on("DELIVERY_ASSIGNED", (data) => {

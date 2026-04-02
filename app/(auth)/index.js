@@ -54,6 +54,7 @@ const OtpBasedLoginForm = () => {
     if (!isValid) return;
 
     try {
+      console.log(phone.value);
       await sendOtp(phone.value);
 
       Toast.show({
@@ -79,9 +80,11 @@ const OtpBasedLoginForm = () => {
 
     try {
       await verifyOtp({
-        phone: phone.value,
+        mobile_number: phone.value,
         otp: otp.join(""),
+        sessionId: "sdhdh",
         fcm_token: token || "",
+        isRegistered: true,
       });
 
       Toast.show({

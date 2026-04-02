@@ -1,5 +1,5 @@
 import api from "./client";
-import { ENDPOINTS } from "@/constants/endpoints";
+import { ENDPOINTS } from "../api/endpoints";
 
 export const authApi = {
   loginOrRegister: (data) => api.post(ENDPOINTS.AUTH.LOGIN_OR_REGISTER, data),
