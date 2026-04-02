@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
-import { useOrderStore } from "@/store/orderStore";
-import { playOrderSound, stopOrderSound } from "@/service/orderSound";
+// import { useOrderStore } from "@/store/orderStore";
+import { playOrderSound, stopOrderSound } from "../service/orderSound";
 
 export function usePendingOrderSound() {
-  const pendingCount = useOrderStore(
-    (s) => s.orders.filter((o) => o.status === "pending").length
-  );
-
+  // const pendingCount = useOrderStore(
+  //   (s) => s.orders.filter((o) => o.status === "pending").length
+  // );
+  const pendingCount = 0;
   const isPlaying = useRef(false);
 
   useEffect(() => {

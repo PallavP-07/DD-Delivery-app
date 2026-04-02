@@ -2,15 +2,14 @@ import { ENV } from "@/constants/env";
 import { getToken } from "@/utils/storage";
 import axios from "axios";
 
- const api = axios.create({
-  baseURL: ENV.API_BASE_URL, 
+const api = axios.create({
+  baseURL: ENV.API_BASE_URL,
   timeout: 15000,
 });
 
-
-api.interceptors.request.use(async(config) => {
-  // attach auth token 
-  const token =  await getToken()
+api.interceptors.request.use(async (config) => {
+  // attach auth token
+  const token = await getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -22,7 +21,7 @@ api.interceptors.response.use(
       // logout user / refresh token
     }
     return Promise.reject(error);
-  }
+  },
 );
 
-export default api
+export default api;

@@ -1,18 +1,14 @@
-import { api } from "./apiHandler";
-import { ENDPOINTS } from "./endpoints";
+import api from "./client";
+import { ENDPOINTS } from "@/constants/endpoints";
 
-export const fetchOrders = async () => {
-  const res = await api.get(ENDPOINTS.ORDERS);
+export const authApi = {
+  loginOrRegister: (data) => api.post(ENDPOINTS.AUTH.LOGIN_OR_REGISTER, data),
 
-  if (!res.success) throw new Error(res.message);
+  verifyOtp: (data) => api.post(ENDPOINTS.AUTH.VERIFY_OTP, data),
 
-  return res.data;
-};
+  acceptTerms: (data) => api.post(ENDPOINTS.AUTH.ACCEPT_TERMS, data),
 
-export const acceptOrder = async (id) => {
-  const res = await api.post(ENDPOINTS.ACCEPT_ORDER(id));
+  getTerms: (id) => api.get(ENDPOINTS.AUTH.GET_TERMS(id)),
 
-  if (!res.success) throw new Error(res.message);
-
-  return res.data;
+  setPreferredArea: (data) => api.post(ENDPOINTS.AUTH.SET_PREFERRED_AREA, data),
 };

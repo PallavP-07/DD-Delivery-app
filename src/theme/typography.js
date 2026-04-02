@@ -10,7 +10,6 @@ export const Typography = {
   tiny: fs(12),
 };
 
-
 export const LineHeight = {
   h1: lh(32),
   h2: lh(28),

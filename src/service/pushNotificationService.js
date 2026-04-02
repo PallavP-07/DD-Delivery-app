@@ -1,6 +1,6 @@
 import { Platform, PermissionsAndroid } from "react-native";
 import { getApp } from "@react-native-firebase/app";
-import FCMTokenStorage from "@/utils/fcmTokenStorage";
+import FCMTokenStorage from "../utils/fcmTokenStorage";
 import {
   getMessaging,
   requestPermission,
@@ -16,10 +16,12 @@ import {
 import Toast from "react-native-toast-message";
 
 class FirebaseMessagingService {
-  private messaging = getMessaging(getApp());
+  constructor() {
+    this.messaging = getMessaging(getApp());
+  }
 
   /* ---------------- REQUEST PERMISSION ---------------- */
-  async requestPermission(): Promise<boolean> {
+  async requestPermission() {
     try {
       if (Platform.OS === "android" && Platform.Version >= 33) {
         const granted = await PermissionsAndroid.request(
@@ -56,9 +58,9 @@ class FirebaseMessagingService {
   }
 
   /* ---------------- GET FCM TOKEN ---------------- */
-  async getFCMToken(): Promise<string | null> {
+  async getFCMToken() {
     try {
-      await this.messaging.setAutoInitEnabled(true);
+      this.messaging.setAutoInitEnabled(true);
 
       console.log("🔄 Fetching FCM token...");
 
@@ -83,12 +85,10 @@ class FirebaseMessagingService {
         "📩 Foreground message:",
         JSON.stringify(remoteMessage.notification, null, 2),
       );
+
       Toast.show({
-        text2: remoteMessage.notification?.body,
         text1: remoteMessage.notification?.title,
-        props: {
-          imageSource: { uri: "../assets/images/adaptive-icon.png" },
-        },
+        text2: remoteMessage.notification?.body,
       });
     });
   }
@@ -105,15 +105,21 @@ class FirebaseMessagingService {
 
   /* ---------------- QUIT STATE ---------------- */
   async checkInitialNotification() {
-    const remoteMessage = await getInitialNotification(this.messaging);
-    if (remoteMessage) {
-      console.log(
-        "🚀 Opened from quit state:",
-        JSON.stringify(remoteMessage, null, 2),
-      );
+    try {
+      const remoteMessage = await getInitialNotification(this.messaging);
+
+      if (remoteMessage) {
+        console.log(
+          "🚀 Opened from quit state:",
+          JSON.stringify(remoteMessage, null, 2),
+        );
+      }
+    } catch (e) {
+      console.log("❌ Initial notification error");
     }
   }
 
+  /* ---------------- TOKEN REFRESH ---------------- */
   listenTokenRefresh() {
     return onTokenRefresh(this.messaging, async (token) => {
       console.log("🔄 FCM Token refreshed:", token);

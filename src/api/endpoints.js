@@ -1,1 +1,38 @@
-export const ALL_ENDPOINTS = {};
+const BASE = "/api/delivery";
+
+export const ENDPOINTS = {
+  AUTH: {
+    LOGIN_OR_REGISTER: `${BASE}/login-or-register`,
+    VERIFY_OTP: `${BASE}/verify-otp`,
+    ACCEPT_TERMS: `${BASE}/accept-terms`,
+    GET_TERMS: (id) => `${BASE}/accept-terms/${id}`,
+    SET_PREFERRED_AREA: `${BASE}/preferred-area`,
+  },
+
+  ONBOARDING: {
+    BASIC_INFO: `${BASE}/info-setup`,
+    DOCUMENT_VERIFICATION: `${BASE}/document-verification`,
+    VEHICLE_DETAILS: `${BASE}/vehicle-documentation`,
+    EMERGENCY_CONTACT: `${BASE}/emergency-details`,
+    BANK_DETAILS: `${BASE}/bank-payment-setup`,
+    DELIVERY_KIT: `${BASE}/agent/delivery-kit`,
+  },
+
+  ORDERS: {
+    DECISION: `${BASE}/order-decision`,
+    ASSIGNED: `${BASE}/order-assign`,
+    PICKUP: `${BASE}/order-pickup`,
+    DELIVERED: `${BASE}/order-delivered`,
+    ACTIVE: `${BASE}/active-order`,
+    DASHBOARD: `${BASE}/agent-dashboard`,
+    TOGGLE_ONLINE: `${BASE}/agent/online-offline`,
+  },
+
+  WALLET: {
+    // future endpoints
+  },
+
+  PROFILE: {
+    // future endpoints
+  },
+};
