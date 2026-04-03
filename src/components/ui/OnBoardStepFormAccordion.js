@@ -2,17 +2,6 @@ import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, LineHeight, Typography } from "@/theme";
 
-type StepAccordionProps = {
-  stepIndex: number;
-  title: string;
-  shortDisc?: string;
-  points?: number;
-  isActive: boolean;
-  isCompleted: boolean;
-  onPress: () => void;
-  children?: React.ReactNode;
-};
-
 export default function StepAccordion({
   stepIndex,
   title,
@@ -22,7 +11,7 @@ export default function StepAccordion({
   isCompleted,
   onPress,
   children,
-}: StepAccordionProps) {
+}) {
   return (
     <View style={[styles.wrapper, isActive && styles.wrapperActive]}>
       {/* HEADER */}
@@ -100,10 +89,12 @@ export default function StepAccordion({
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: 16,
+  
   },
   wrapperActive: {
     flex: 1,
+      borderBottomColor:Colors.gray400,
+    borderBottomWidth:0.8,
   },
   header: {
     padding: 14,
@@ -113,14 +104,13 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    alignItems: "center",
     gap: 16,
   },
   dot: {
     height: 24,
     width: 24,
     borderRadius: 12,
-    backgroundColor: Colors.gray300,
+    backgroundColor: Colors.gray200,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -165,13 +155,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   body: {
-    marginTop: 10,
     padding: 16,
-    backgroundColor: Colors.textLight,
-    borderRadius: 20,
     flex: 1,
   },
   bodyContent: {
-    paddingBottom: 24,
   },
 });

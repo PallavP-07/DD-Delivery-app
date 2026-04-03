@@ -5,7 +5,7 @@ import AppLoader from "../src/components/common/AppLoader";
 import { useEffect, useState } from "react";
 // import { connectVendorSocket } from "../src/service/socket";
 // import { getBranch } from "../src/utils/storage";
-import { getApp } from "@react-native-firebase/app";
+// import { getApp } from "@react-native-firebase/app";
 // import FirebaseMessagingService from "../src/service/pushNotificationService";
 // import { useNotificationStore } from "../src/store/notificationStore";
 // import FCMTokenStorage from "../src/utils/fcmTokenStorage";
@@ -113,6 +113,9 @@ export default function Index() {
     return <Redirect href="/(auth)" />;
   }
 
+  if(token){
+    return <Redirect href=" /(onboard)"/>
+  }
   //   /* ---------------- TERMS ---------------- */
   //   if (!user || user.terms_accepted === 0) {
   //     return <Redirect href="/(auth)/term-condition" />;

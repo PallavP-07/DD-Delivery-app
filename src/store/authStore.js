@@ -1,20 +1,16 @@
 import { create } from "zustand";
 import { authApi } from "../api/auth.api";
 import {
-  saveToken,
-  getToken,
-  removeToken,
-  clearBranch,
+  setToken,
+getToken,
+removeToken
 } from "../utils/storage";
-
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { disconnectVendorSocket } from "../service/socket";
 
 export const useAuthStore = create((set, get) => ({
   token: null,
   user: null,
   authLoading: false,
-  profileLoading: false,
   hydrated: false,
   otpSessionId: null,
   isRegistered: null,
@@ -23,13 +19,8 @@ export const useAuthStore = create((set, get) => ({
   /* ---------------- AUTH READY ---------------- */
   isAuthReady: () => {
     const { hydrated, token, profileFetched } = get();
-
     if (!hydrated) return false;
-
-    // no token → ready (user not logged in)
     if (!token) return true;
-
-    // token exists → wait for profile
     return profileFetched;
   },
 
@@ -37,7 +28,6 @@ export const useAuthStore = create((set, get) => ({
   hydrate: async () => {
     try {
       const token = await getToken();
-
       if (!token) {
         set({
           token: null,
@@ -47,19 +37,9 @@ export const useAuthStore = create((set, get) => ({
         });
         return;
       }
-
-      // set token first
       set({
         token,
         profileFetched: false,
-      });
-
-      // fetch profile
-      await get().fetchVendorProfile();
-
-      set({
-        hydrated: true,
-        profileFetched: true,
       });
     } catch (e) {
       console.log("Hydrate error:", e);
@@ -76,75 +56,48 @@ export const useAuthStore = create((set, get) => ({
   sendOtp: async (phone) => {
     try {
       set({ authLoading: true });
-
       const res = await authApi.loginOrRegister({
         mobile_number: phone,
       });
-
       set({
         isRegistered: res.isRegistered ?? null,
         authLoading: false,
       });
-
       return res;
     } catch (e) {
+      console.log(e)
       set({
         authLoading: false,
-        otpSessionId: null,
       });
       throw e;
     }
   },
 
   /* ---------------- VERIFY OTP ---------------- */
-  verifyOtp: async ({ phone, otp, fcm_token, sessionId }) => {
-    const { isRegistered, otpSessionId } = get();
-
+  verifyOtp: async (payload) => {
     try {
       set({ authLoading: true });
-
-      const res = await authApi.verifyOtp({
-        mobile_number: phone,
-        otp,
-        fcm_token,
-        sessionId: sessionId,
-        isRegistered: !!isRegistered,
-      });
-
+      const res = await authApi.verifyOtp(payload);
+      console.log(res)
       // ✅ save token
-      await saveToken(res.token);
-
-      // ✅ update global state
+      await setToken(res.token);
       set({
         token: res.token,
-        user: res.agent,
+        user: res?.agent,
         profileFetched: true,
         authLoading: false,
       });
-
       return res;
     } catch (e) {
+       console.log(e)
       set({ authLoading: false });
       throw e;
     }
   },
-
-  /* ---------------- SET AUTH ---------------- */
-  setAuth: async ({ user, token }) => {
-    await saveToken(token);
-
-    set({
-      user,
-      token,
-      profileFetched: true,
-    });
-  },
-
   /* ---------------- LOGOUT ---------------- */
   logout: async () => {
     try {
       await removeToken();
-      await clearBranch();
       disconnectVendorSocket();
       set({
         token: null,
@@ -153,8 +106,6 @@ export const useAuthStore = create((set, get) => ({
         hydrated: true,
         profileFetched: false,
         authLoading: false,
-        profileLoading: false,
-        otpSessionId: null,
       });
     } catch (e) {
       console.log("Logout error:", e);

@@ -1,5 +1,5 @@
-import { ENV } from "@/constants/env";
-import { getToken } from "@/utils/storage";
+import { ENV } from "../constants/env";
+import { getToken } from "../utils/storage";
 import axios from "axios";
 
 const api = axios.create({

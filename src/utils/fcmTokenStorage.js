@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 const FCM_TOKEN_KEY = "FCM_DEVICE_TOKEN";
 
 class FCMTokenStorage {
-  async saveToken(token: string) {
+  async saveToken(token) {
     try {
       await AsyncStorage.setItem(FCM_TOKEN_KEY, token);
       console.log("✅ FCM token saved locally");
@@ -12,7 +12,7 @@ class FCMTokenStorage {
     }
   }
 
-  async getToken(): Promise<string | null> {
+  async getToken() {
     try {
       return await AsyncStorage.getItem(FCM_TOKEN_KEY);
     } catch (error) {

@@ -40,13 +40,13 @@ const OtpBasedLoginForm = () => {
   const isOtpComplete = otp.every((d) => d !== "");
 
   /* ---------------- LOAD FCM TOKEN ---------------- */
-  useEffect(() => {
-    const loadToken = async () => {
-      const t = await fcmTokenStorage.getToken();
-      setToken(t);
-    };
-    loadToken();
-  }, []);
+  // useEffect(() => {
+  //   const loadToken = async () => {
+  //     const t = await fcmTokenStorage.getToken();
+  //     setToken(t);
+  //   };
+  //   loadToken();
+  // }, []);
 
   /* ---------------- SEND OTP ---------------- */
   const handleSendOTP = async () => {
@@ -226,7 +226,7 @@ const Index = () => {
       </View>
 
       {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={0.5}>
+      <BottomDrawer heightPercent={0.4}>
         <OtpBasedLoginForm />
         <Text allowFontScaling={false} style={styles.bottomText}>
           {t("agree_terms")}
@@ -253,8 +253,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   logo: {
-    width: Math.min(width * 0.6, 340),
-    height: Math.min(width * 0.6, 340),
+    width: Math.min(width * 0.8, 400),
+    height: Math.min(width * 0.8, 400),
   },
 
   /* Form */
