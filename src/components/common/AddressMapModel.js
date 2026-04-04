@@ -15,8 +15,8 @@ import {
 import MapView, { Region } from "react-native-maps";
 import * as Location from "expo-location";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useAddressStore } from "@/store/address.store";
-
+import { useAddressStore } from "../../store/address.store";
+import { ENV } from "../../constants/env";
 import { Colors, fontStyle, Typography } from "../../theme";
 
 import SearchBar from "./SearchBar";
@@ -30,26 +30,22 @@ const DEFAULT_REGION = {
 
 export default function AddressPickerModal({ visible, onClose }) {
   const { setAddressData } = useAddressStore();
-
   const [region, setRegion] = useState(DEFAULT_REGION);
-
   const [loading, setLoading] = useState(true);
   const [showManualForm, setShowManualForm] = useState(false);
   const [manualAddress, setManualAddress] = useState({
-    shop: "",
+    room: "",
     floor: "",
     building: "",
-    pincode: "",
     landmark: "",
+    pincode: "",
   });
-
-  const [errors, setErrors] = useState < ValidationErrors > {};
+  const [errors, setErrors] = useState();
   const [isFormValid, setIsFormValid] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const lastRegionRef = (useRef < Region) | (null > null);
+  const lastRegionRef = useRef(null);
   const [selectedLocation, setSelectedLocation] = useState(null);
   // 🔥 ONLY IMPORTANT PARTS SHOWN (logic + fixes + autocomplete)
-
   const mapRef = useRef(null);
   const debounceRef = useRef(null);
   const searchTimeout = useRef(null);
@@ -80,7 +76,7 @@ export default function AddressPickerModal({ visible, onClose }) {
         controllerRef.current = new AbortController();
 
         const res = await fetch(
-          `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${text}&key=${process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY}&components=country:in`,
+          `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${text}&key=${ENV.MAP_API_KEY}&components=country:in`,
           { signal: controllerRef.current.signal },
         );
 
@@ -98,7 +94,7 @@ export default function AddressPickerModal({ visible, onClose }) {
   const handleSelectPlace = async (placeId) => {
     try {
       const res = await fetch(
-        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY}`,
+        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${ENV.MAP_API_KEY}`,
       );
 
       const data = await res.json();
@@ -306,7 +302,10 @@ export default function AddressPickerModal({ visible, onClose }) {
       const nextErrors = { ...prev, [field]: error };
 
       const hasEmptyRequired =
-        !nextAddress.building || !nextAddress.landmark || !nextAddress.pincode;
+        !nextAddress.room ||
+        !nextAddress.building ||
+        !nextAddress.landmark ||
+        !nextAddress.pincode;
 
       const hasErrors = Object.values(nextErrors).some(Boolean);
 
@@ -337,13 +336,14 @@ export default function AddressPickerModal({ visible, onClose }) {
     if (!isFormValid || !selectedLocation) return;
 
     const fullAddress = [
-      manualAddress.shop,
+      manualAddress.room,
+      manualAddress.floor,
       manualAddress.building,
       manualAddress.landmark,
       manualAddress.pincode,
       "India",
     ]
-      .filter()
+      .filter(Boolean)
       .join(", ");
 
     setSelectedLocation((prev) => {
@@ -447,7 +447,7 @@ export default function AddressPickerModal({ visible, onClose }) {
           </View>
           <View style={styles.locationPin}>
             <Image
-              source={require("@/assets/png/location-pin.png")}
+              source={require("../../../assets/png/location-pin.png")}
               style={styles.pinIcon}
             />
           </View>
@@ -559,14 +559,14 @@ export default function AddressPickerModal({ visible, onClose }) {
                   contentContainerStyle={styles.formContent}
                 >
                   {/* ROW */}
+                  {/* ROW */}
                   <View style={styles.inputRow}>
                     <TextInput
-                      placeholder="Shop / Plot No."
+                      placeholder="Room / Flat No."
                       style={[styles.input, styles.halfInput]}
-                      value={manualAddress.shop}
-                      placeholderTextColor="#464646"
+                      value={manualAddress.room}
                       onChangeText={(text) =>
-                        handleManualInputChange("shop", text)
+                        handleManualInputChange("room", text)
                       }
                     />
 
@@ -574,7 +574,6 @@ export default function AddressPickerModal({ visible, onClose }) {
                       placeholder="Floor"
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.floor}
-                      placeholderTextColor="#373737"
                       onChangeText={(text) =>
                         handleManualInputChange("floor", text)
                       }
@@ -897,13 +896,13 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    backgroundColor: "#ffffff",
+    backgroundColor: "#F9FAFB",
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 14,
     fontSize: 14,
     borderWidth: 1,
-    borderColor: "#c0c0c0",
+    borderColor: "#E5E7EB",
   },
 
   halfInput: {

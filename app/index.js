@@ -112,9 +112,8 @@ export default function Index() {
   if (!token) {
     return <Redirect href="/(auth)" />;
   }
-
-  if(token){
-    return <Redirect href=" /(onboard)"/>
+  if (token) {
+    return <Redirect href=" /(onboard)" />;
   }
   //   /* ---------------- TERMS ---------------- */
   //   if (!user || user.terms_accepted === 0) {

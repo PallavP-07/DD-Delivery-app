@@ -24,7 +24,10 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.dd.riderapp"
+      "package": "com.dd.riderapp",
+      "permissions": [
+        "CAMERA"
+      ]
     },
     "web": {
       "output": "static",

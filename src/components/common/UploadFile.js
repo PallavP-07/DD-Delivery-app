@@ -10,37 +10,14 @@ import {
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
-import { fontStyle, Typography } from "@/theme";
+import { fontStyle, Typography } from "../../theme";
 import Toast from "react-native-toast-message";
 
 /* ================= TYPES ================= */
 
-type FileType = "image" | "pdf" | "audio" | "csv" | "any";
-
-type NormalizedFile = {
-  uri: string;
-  name: string;
-  type: string;
-  size?: number;
-};
-
-type UploadButtonProps = {
-  label?: string;
-  bgColor?: string;
-  textColor?: string;
-  iconName?: keyof typeof Ionicons.glyphMap;
-  iconColor?: string;
-  height?: number;
-  borderRadius?: number;
-  fileType?: FileType;
-  onPick: (file: NormalizedFile) => void;
-  loading?: boolean;
-  maxSizeMB?: number; // optional size validation
-};
-
 /* ================= COMPONENT ================= */
 
-const UploadButton: React.FC<UploadButtonProps> = ({
+const UploadButton = ({
   label = "Upload here",
   bgColor = "#59C33C",
   textColor = "#000",
@@ -59,7 +36,7 @@ const UploadButton: React.FC<UploadButtonProps> = ({
 
   /* ================= NORMALIZER ================= */
 
-  const normalizeFile = (asset: any): NormalizedFile => {
+  const normalizeFile = (asset) => {
     return {
       uri: asset.uri,
       name: asset.name || asset.fileName || `file-${Date.now()}`,
@@ -73,7 +50,7 @@ const UploadButton: React.FC<UploadButtonProps> = ({
 
   /* ================= SIZE VALIDATION ================= */
 
-  const validateSize = (size?: number) => {
+  const validateSize = (size) => {
     if (!maxSizeMB || !size) return true;
 
     const maxBytes = maxSizeMB * 1024 * 1024;
@@ -131,7 +108,7 @@ const UploadButton: React.FC<UploadButtonProps> = ({
       }
 
       /* ---------- MIME MAP ---------- */
-      const typeMap: Record<FileType, string | string[]> = {
+      const typeMap = {
         pdf: "application/pdf",
         audio: ["audio/*", "audio/mpeg", "audio/mp3", "audio/m4a"],
         csv: ["text/csv", "application/csv", "application/vnd.ms-excel"],

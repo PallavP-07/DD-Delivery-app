@@ -4,7 +4,7 @@ import StepAccordion from "../../src/components/ui/OnBoardStepFormAccordion";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "../../src/theme";
 
-import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router } from "expo-router";
 /* ---------------- MAIN SCREEN ---------------- */
 
@@ -89,9 +89,9 @@ export default function AccordionScreen() {
                   }}
                   style={{
                     backgroundColor: Colors.primary,
-                    padding: 14,
-                    borderRadius: 10,
-                    marginTop: 10,
+                    paddingVertical: 8,
+                    paddingHorizontal: 16,
+                    borderRadius: 8,
                     justifyContent: "space-between",
                     alignItems: "center",
                     flexDirection: "row",
@@ -107,9 +107,10 @@ export default function AccordionScreen() {
                   >
                     Proceed
                   </Text>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={24}
+
+                  <MaterialIcons
+                    name="keyboard-arrow-right"
+                    size={32}
                     color={Colors.textLight}
                   />
                 </TouchableOpacity>

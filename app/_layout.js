@@ -39,9 +39,8 @@ export default function RootLayout() {
   usePendingOrderSound();
 
   useEffect(() => {
-    hydrateAuth();
+    hydrateAuth?.();
   }, []);
-
   /* ---------------- NETWORK ---------------- */
   useEffect(() => {
     const unsub = NetInfo.addEventListener((state) => {
@@ -72,10 +71,14 @@ export default function RootLayout() {
     initI18n().then(() => setReady(true));
   }, []);
 
-  if (!ready) return null;
+  if (!ready) {
+    return <GradientSplashScreen />;
+  }
   /* ---------------- SPLASH FLOW ---------------- */
-  const onGradientFinish = useCallback(() => {
-    SplashScreen.hideAsync().catch(() => {});
+  const onGradientFinish = useCallback(async () => {
+    try {
+      await SplashScreen.hideAsync();
+    } catch {}
     setPhase("app");
   }, []);
   //  usePushNotifications() ;

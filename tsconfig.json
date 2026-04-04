@@ -6,5 +6,5 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
-, "src/utils/scale.js", "app/+not-found.js"  ]
+  ]
 }

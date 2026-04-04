@@ -1,12 +1,7 @@
 import { create } from "zustand";
 import { authApi } from "../api/auth.api";
-import {
-  setToken,
-getToken,
-removeToken
-} from "../utils/storage";
+import { setToken, getToken, removeToken } from "../utils/storage";
 import { disconnectVendorSocket } from "../service/socket";
-
 export const useAuthStore = create((set, get) => ({
   token: null,
   user: null,
@@ -15,7 +10,6 @@ export const useAuthStore = create((set, get) => ({
   otpSessionId: null,
   isRegistered: null,
   profileFetched: false,
-
   /* ---------------- AUTH READY ---------------- */
   isAuthReady: () => {
     const { hydrated, token, profileFetched } = get();
@@ -65,7 +59,7 @@ export const useAuthStore = create((set, get) => ({
       });
       return res;
     } catch (e) {
-      console.log(e)
+      console.log(e);
       set({
         authLoading: false,
       });
@@ -78,7 +72,7 @@ export const useAuthStore = create((set, get) => ({
     try {
       set({ authLoading: true });
       const res = await authApi.verifyOtp(payload);
-      console.log(res)
+      console.log(res);
       // ✅ save token
       await setToken(res.token);
       set({
@@ -89,7 +83,7 @@ export const useAuthStore = create((set, get) => ({
       });
       return res;
     } catch (e) {
-       console.log(e)
+      console.log(e);
       set({ authLoading: false });
       throw e;
     }

@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontFamily: fontStyle.semiBold,
-    fontSize: Typography.h2,
+    fontSize: Typography.h3,
     color: Colors.textDark,
   },
   drawer: {

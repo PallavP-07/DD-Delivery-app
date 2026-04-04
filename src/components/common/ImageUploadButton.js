@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: 20,
     width: "100%",
-    aspectRatio: 1,
+    height: 120, // 👈 change from aspectRatio
     borderWidth: 1.5,
     borderStyle: "dashed",
     borderColor: Colors.primary,
@@ -187,7 +187,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.gray100,
     overflow: "hidden",
   },
-
   placeholder: {
     alignItems: "center",
     gap: 6,

@@ -1,6 +1,6 @@
 import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Colors, fontStyle, LineHeight, Typography } from "@/theme";
+import { Colors, fontStyle, LineHeight, Typography } from "../../theme";
 
 export default function StepAccordion({
   stepIndex,
@@ -88,13 +88,11 @@ export default function StepAccordion({
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-  
-  },
+  wrapper: {},
   wrapperActive: {
     flex: 1,
-      borderBottomColor:Colors.gray400,
-    borderBottomWidth:0.8,
+    borderBottomColor: Colors.gray400,
+    borderBottomWidth: 0.8,
   },
   header: {
     padding: 14,
@@ -126,22 +124,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stepText: {
-    fontSize: 14,
+    fontSize: Typography.body,
     textTransform: "uppercase",
     color: Colors.gray600,
     marginBottom: 4,
   },
   title: {
     fontFamily: fontStyle.medium,
-    fontSize: Typography.h2,
-    lineHeight: LineHeight.relaxed,
+    fontSize: Typography.h3,
     color: Colors.textDark,
   },
   shortDesc: {
-    marginTop: 4,
-    fontSize: 14,
-    lineHeight: 18,
-    fontFamily: fontStyle.regular,
+    fontSize: Typography.small,
+    fontFamily: fontStyle.small,
     color: Colors.gray600,
   },
   points: {
@@ -155,9 +150,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   body: {
-    padding: 16,
+    paddingHorizontal: 20,
+    paddingBottom: 10,
     flex: 1,
   },
-  bodyContent: {
-  },
+  bodyContent: {},
 });

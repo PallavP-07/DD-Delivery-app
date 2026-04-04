@@ -24,11 +24,9 @@ import {
 import Toast from "react-native-toast-message";
 const OTP_TIMER = 60;
 
-const OtpBasedLoginForm = () => {
+const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
   const phone = useField();
-
-  const [step, setStep] = useState("PHONE"); // ✅ FIXED
   const [otp, setOtp] = useState(Array(6).fill(""));
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
@@ -193,19 +191,21 @@ const OtpBasedLoginForm = () => {
             )}
           </Text>
 
-          <PrimaryButton
-            title={t("verify")}
-            fullWidth
-            loading={authLoading}
-            disabled={!isOtpComplete}
-            onPress={handleVerifyOtp}
-          />
+          <View style={styles.buttonGroup}>
+            <PrimaryButton
+              title={t("verify")}
+              fullWidth
+              loading={authLoading}
+              disabled={!isOtpComplete}
+              onPress={handleVerifyOtp}
+            />
 
-          <PrimaryButton
-            title={t("change_number")}
-            fullWidth
-            onPress={() => setStep("PHONE")}
-          />
+            <PrimaryButton
+              title={t("change_number")}
+              fullWidth
+              onPress={() => setStep("PHONE")}
+            />
+          </View>
         </>
       )}
     </View>
@@ -213,6 +213,7 @@ const OtpBasedLoginForm = () => {
 };
 const Index = () => {
   const { t } = useTranslation();
+  const [step, setStep] = useState("PHONE");
 
   return (
     <GradientScreen>
@@ -226,8 +227,8 @@ const Index = () => {
       </View>
 
       {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={0.4}>
-        <OtpBasedLoginForm />
+      <BottomDrawer heightPercent={step === "PHONE" ? 0.4 : 0.5}>
+        <OtpBasedLoginForm step={step} setStep={setStep} />
         <Text allowFontScaling={false} style={styles.bottomText}>
           {t("agree_terms")}
           <TouchableOpacity
@@ -256,7 +257,11 @@ const styles = StyleSheet.create({
     width: Math.min(width * 0.8, 400),
     height: Math.min(width * 0.8, 400),
   },
-
+  buttonGroup: {
+    marginTop: 20,
+    gap: 12,
+    width: "100%",
+  },
   /* Form */
   loginWrapper: {
     width: "100%",
@@ -278,12 +283,6 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
     marginTop: 6,
     fontFamily: fontStyle.semiBold,
-  },
-
-  buttonGroup: {
-    marginTop: 18,
-    gap: 14,
-    width: "100%",
   },
 
   /* Terms */
