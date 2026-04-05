@@ -13,8 +13,13 @@ import BottomDrawer from "../../src/components/ui/BottomDrawer";
 
 import { router } from "expo-router";
 import { Colors, fontStyle } from "../../src/theme";
+
 import { FloatingInput } from "../../src/components/common/FloatingInput";
+import SelectionItem from "../../src/components/common/selections/SelectionItem";
 import { Ionicons } from "@expo/vector-icons";
+
+import { useOnboardingStore } from "../../src/store/onboardingStore";
+import Toast from "react-native-toast-message";
 
 const MAX_CONTACTS = 5;
 
@@ -22,6 +27,8 @@ const ContactForm = () => {
   const [contacts, setContacts] = useState([
     { name: "", phone: "", relation: "" },
   ]);
+
+  const { submitEmergencyContacts, loading } = useOnboardingStore();
 
   /* ---------------- UPDATE FIELD ---------------- */
   const updateContact = (index, key, value) => {
@@ -43,9 +50,70 @@ const ContactForm = () => {
     setContacts(updated);
   };
 
+  /* ---------------- VALIDATION ---------------- */
+  const validateContacts = () => {
+    const numbersSet = new Set();
+
+    for (let i = 0; i < contacts.length; i++) {
+      const c = contacts[i];
+
+      if (!c.name || c.name.trim().length < 2) {
+        return `Contact ${i + 1}: Name must be at least 2 characters`;
+      }
+
+      if (!/^\d{10}$/.test(c.phone)) {
+        return `Contact ${i + 1}: Enter valid 10-digit phone number`;
+      }
+
+      if (numbersSet.has(c.phone)) {
+        return `Contact ${i + 1}: Duplicate phone number`;
+      }
+
+      numbersSet.add(c.phone);
+
+      if (!c.relation || c.relation.trim().length < 2) {
+        return `Contact ${i + 1}: Relation is required`;
+      }
+    }
+
+    return null;
+  };
+
   /* ---------------- SUBMIT ---------------- */
-  const handleSubmit = () => {
-    console.log("CONTACTS:", contacts);
+  const handleSubmit = async () => {
+    const error = validateContacts();
+
+    if (error) {
+      Toast.show({
+        type: "error",
+        text1: error,
+      });
+      return;
+    }
+
+    try {
+      const payload = {
+        contacts: contacts.map((c) => ({
+          name: c.name.trim(),
+          contact_number: c.phone,
+          relation: c.relation.trim(),
+        })),
+      };
+
+      await submitEmergencyContacts(payload);
+
+      Toast.show({
+        type: "success",
+        text1: "Contacts saved successfully",
+      });
+
+      router.back();
+    } catch (e) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to save contacts",
+      });
+    }
   };
 
   return (
@@ -54,12 +122,11 @@ const ContactForm = () => {
 
       <BottomDrawer heightPercent={0.9} headerTitle="Emergency Details">
         <ScrollView showsVerticalScrollIndicator={false}>
-          <Text style={styles.sectionTitle}>Emergency Number</Text>
+          <Text style={styles.sectionTitle}>Emergency Contacts</Text>
 
           {/* -------- CONTACT LIST -------- */}
           {contacts.map((item, index) => (
             <View key={index} style={styles.card}>
-              {/* Remove button (except first) */}
               {contacts.length > 1 && (
                 <TouchableOpacity
                   style={styles.removeBtn}
@@ -81,7 +148,13 @@ const ContactForm = () => {
                 required
                 type="number"
                 value={item.phone}
-                onChange={(v) => updateContact(index, "phone", v)}
+                onChange={(v) =>
+                  updateContact(
+                    index,
+                    "phone",
+                    v.replace(/[^0-9]/g, "").slice(0, 10),
+                  )
+                }
               />
 
               <FloatingInput
@@ -106,8 +179,14 @@ const ContactForm = () => {
           </Text>
 
           {/* -------- BUTTON -------- */}
-          <TouchableOpacity style={styles.button} onPress={handleSubmit}>
-            <Text style={styles.buttonText}>Save & Proceed</Text>
+          <TouchableOpacity
+            style={[styles.button, loading && { opacity: 0.6 }]}
+            disabled={loading}
+            onPress={handleSubmit}
+          >
+            <Text style={styles.buttonText}>
+              {loading ? "Saving..." : "Save & Proceed"}
+            </Text>
           </TouchableOpacity>
         </ScrollView>
       </BottomDrawer>

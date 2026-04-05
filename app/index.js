@@ -23,19 +23,15 @@ import * as SecureStore from "expo-secure-store";
 // });
 
 export default function Index() {
-  const token = useAuthStore((s) => s.token);
-  const user = useAuthStore((s) => s.user);
+  const { token, hydrate, fetchAppStatus, currentScreen } = useAuthStore();
   //   const { updateFcmToken } = useNotificationStore();
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
 
-  const hydrate = useAuthStore((s) => s.hydrate);
-
   useEffect(() => {
     hydrate();
   }, []);
-  //   const [branchId, setBranchId] = (useState < number) | (null > null);
   //   const [fcmInitialized, setFcmInitialized] = useState(false);
   useEffect(() => {
     (async () => {
@@ -44,7 +40,12 @@ export default function Index() {
       setLanguageChecked(true);
     })();
   }, []);
-  console.log(user);
+  useEffect(() => {
+    if (token) {
+      fetchAppStatus();
+    }
+  }, [token]);
+
   //   /* connect socket ONLY when both exist */
   //   useEffect(() => {
   //     if (!vendorId || !branchId) return;
@@ -89,19 +90,15 @@ export default function Index() {
   //     setupFCM();
   //   }, [token, fcmInitialized]);
   /* ---------------- HARD GATE ---------------- */
+  console.log(token, currentScreen);
+  /* ---------------- LANGUAGE FLOW ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;
   }
-
-  //   if (!isAuthReady()) {
-  //     return (
-  //       <AppLoader
-  //         label={
-  //           profileLoading ? "Getting your profile..." : "Preparing your app..."
-  //         }
-  //       />
-  //     );
-  //   }
+  // wait until appStatus comes
+  if (token && !currentScreen) {
+    return <AppLoader label="Preparing your app..." />;
+  }
 
   /* ---------------- LANGUAGE FLOW ---------------- */
   if (!hasLanguage) {
@@ -112,35 +109,24 @@ export default function Index() {
   if (!token) {
     return <Redirect href="/(auth)" />;
   }
-  if (token) {
-    return <Redirect href=" /(onboard)" />;
+
+  /* ---------------- APP FLOW (🔥 MAIN LOGIC) ---------------- */
+  switch (currentScreen) {
+    case "TERMS":
+      return <Redirect href="/(common)/term-condition" />;
+
+    case "PREFERRED_LOCATION":
+      return <Redirect href="/(common)/location-picker" />;
+
+    case "ONBOARDING":
+      return <Redirect href="/(onboard)" />;
+
+    case "UNDER_REVIEW":
+      return <Redirect href="/(common)/verification-screen" />;
+
+    case "DASHBOARD":
+      return <Redirect href="/(tabs)/orders" />;
+    default:
+      return <AppLoader label="Loading..." />;
   }
-  //   /* ---------------- TERMS ---------------- */
-  //   if (!user || user.terms_accepted === 0) {
-  //     return <Redirect href="/(auth)/term-condition" />;
-  //   }
-
-  //   /* ---------------- ONBOARDING DONE ---------------- */
-  //   if (user.onboarding_completed === 1) {
-  //     if (user.isAdminVerified === 0) {
-  //       return <Redirect href="/(verifications)/verify-vendor" />;
-  //     }
-  //     return <Redirect href="/(branch)" />;
-  //   }
-
-  //   /* ---------------- ONBOARDING IN PROGRESS ---------------- */
-  //   if (
-  //     token &&
-  //     user?.onboarding_completed === 0 &&
-  //     (workingModeLoading || selectedWorkingModeLoading)
-  //   ) {
-  //     return <AppLoader label="Preparing onboarding..." />;
-  //   }
-
-  //   if (!selectedWorkingMode || selectedWorkingMode.length === 0) {
-  //     return <Redirect href="/(onboarding)/onboardStep1" />;
-  //   }
-
-  //   return <Redirect href="/(onboarding)/onboardStep2" />;
-  // }
 }

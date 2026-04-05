@@ -7,6 +7,7 @@ export const ENDPOINTS = {
     ACCEPT_TERMS: `${BASE}/accept-terms`,
     GET_TERMS: (id) => `${BASE}/accept-terms/${id}`,
     SET_PREFERRED_AREA: `${BASE}/preferred-area`,
+    GET_STATUS_ONBOARD: `${BASE}/agent/onboard-status`,
   },
 
   ONBOARDING: {

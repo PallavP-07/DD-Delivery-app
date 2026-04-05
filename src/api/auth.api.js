@@ -11,4 +11,5 @@ export const authApi = {
   getTerms: (id) => api.get(ENDPOINTS.AUTH.GET_TERMS(id)),
 
   setPreferredArea: (data) => api.post(ENDPOINTS.AUTH.SET_PREFERRED_AREA, data),
+  getStatusOfOnboard: () => api.get(ENDPOINTS.AUTH.GET_STATUS_ONBOARD),
 };

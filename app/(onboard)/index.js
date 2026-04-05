@@ -1,57 +1,85 @@
-import React, { useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { View, ScrollView, Text, TouchableOpacity } from "react-native";
 import StepAccordion from "../../src/components/ui/OnBoardStepFormAccordion";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { Colors, fontStyle, Typography } from "../../src/theme";
-
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router } from "expo-router";
-/* ---------------- MAIN SCREEN ---------------- */
+import { useAuthStore } from "../../src/store/authStore";
+import { useFocusEffect } from "@react-navigation/native";
 
 export default function AccordionScreen() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [completed, setCompleted] = useState([]);
+  const [activeIndex, setActiveIndex] = useState(null);
+
+  const onboardingSteps = useAuthStore((s) => s.onboardingSteps);
+  const nextStep = useAuthStore((s) => s.appStatus?.onboarding?.next_step);
+  const refresh = useAuthStore((s) => s.refreshAppStatus);
 
   const steps = [
     {
-      id: "step1",
+      id: "basic_info",
       title: "Personal Information",
-      shortDisc:
-        "Add Basic details, Working Days & Health and Disability (Insurance Information)",
+      shortDisc: "Add Basic details...",
       screen: "/(onboard)/personal-details-form",
     },
     {
-      id: "step2",
+      id: "document_verification",
       title: "Documents verification",
       shortDisc: "Add Owner ID Proof",
       screen: "/(onboard)/documents-details-form",
     },
     {
-      id: "step3",
+      id: "vehicle_info",
       title: "Vehicle Details",
-      shortDisc: "Add Vehicle Registration Number and many more.",
+      shortDisc: "Add Vehicle Registration...",
       screen: "/(onboard)/vehicle-details-form",
     },
     {
-      id: "step4",
+      id: "bank_and_payment",
       title: "Bank & Payment Setup",
-      shortDisc: "Account Holder Name & payment time period",
+      shortDisc: "Account Holder Name...",
       screen: "/(onboard)/payment-details-form",
     },
-
     {
-      id: "step5",
+      id: "emergency_details",
       title: "Emergency Details",
-      shortDisc: "Location/ Owners details/ closing & oping hrs.",
+      shortDisc: "Emergency contact info",
       screen: "/(onboard)/emergency-contact-form",
     },
     {
-      id: "step6",
-      title: "DearDabba Delivery KIT",
-      shortDisc: "Provider Name, Policy Number, and Coverage Details",
+      id: "delivery_kit",
+      title: "Delivery KIT",
+      shortDisc: "Uniform details",
       screen: "/(onboard)/delivery-kit-form",
     },
   ];
+
+  /* ---------------- AUTO OPEN NEXT STEP ---------------- */
+  useEffect(() => {
+    if (!onboardingSteps || Object.keys(onboardingSteps).length === 0) return;
+
+    let found = false;
+
+    for (let i = 0; i < steps.length; i++) {
+      if (!onboardingSteps[steps[i].id]?.completed) {
+        setActiveIndex(i);
+        found = true;
+        break;
+      }
+    }
+
+    // if all completed → collapse
+    if (!found) {
+      setActiveIndex(null);
+    }
+  }, [onboardingSteps]);
+
+  /* ---------------- REFRESH ON SCREEN FOCUS ---------------- */
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, []),
+  );
 
   return (
     <GradientScreen>
@@ -63,8 +91,11 @@ export default function AccordionScreen() {
           }}
         >
           {steps.map((step, index) => {
+            const stepData = onboardingSteps?.[step.id] || {};
+
             const isActive = activeIndex === index;
-            const isCompleted = completed.includes(index);
+            const isCompleted = stepData?.completed || false;
+
             return (
               <StepAccordion
                 key={step.id}
@@ -73,15 +104,18 @@ export default function AccordionScreen() {
                 shortDisc={step.shortDisc}
                 isActive={isActive}
                 isCompleted={isCompleted}
+                points={stepData?.stars}
                 onPress={() => {
-                  if (isCompleted) return;
+                  if (isCompleted) return; // 🔥 lock completed
 
                   setActiveIndex((prev) => (prev === index ? null : index));
                 }}
               >
-                {/* 👉 PROCEED BUTTON */}
                 <TouchableOpacity
+                  disabled={isCompleted}
                   onPress={() => {
+                    if (isCompleted) return;
+
                     router.push({
                       pathname: step.screen,
                       params: { stepIndex: index },
@@ -89,28 +123,22 @@ export default function AccordionScreen() {
                   }}
                   style={{
                     backgroundColor: Colors.primary,
-                    paddingVertical: 8,
+                    paddingVertical: 10,
                     paddingHorizontal: 16,
                     borderRadius: 8,
+                    flexDirection: "row",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    flexDirection: "row",
+                    opacity: isCompleted ? 0.5 : 1,
                   }}
                 >
-                  <Text
-                    style={{
-                      color: Colors.textLight,
-                      textAlign: "center",
-                      fontFamily: fontStyle.regular,
-                      fontSize: Typography.body,
-                    }}
-                  >
-                    Proceed
+                  <Text style={{ color: Colors.textLight }}>
+                    {isCompleted ? "Completed" : "Proceed"}
                   </Text>
 
                   <MaterialIcons
                     name="keyboard-arrow-right"
-                    size={32}
+                    size={28}
                     color={Colors.textLight}
                   />
                 </TouchableOpacity>

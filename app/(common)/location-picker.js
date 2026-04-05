@@ -1,20 +1,17 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-} from "react-native";
-import SelectionItem from "../../src/components/common/selections/SelectionItem"; // adjust path
+import { View, Text, StyleSheet, ScrollView } from "react-native";
+import SelectionItem from "../../src/components/common/selections/SelectionItem";
 import { Colors, Spacing, Typography, fontStyle } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
+import { authApi } from "../../src/api/auth.api";
+import { useAuthStore } from "../../src/store/authStore";
+import { router } from "expo-router";
 
 const locations = [
   "Mira- bhayander , Thane",
   "Kalanagar, Bandra",
-  "Shika nagar - Grigaon, mumbai",
+  "Shika nagar - Girgaon, Mumbai",
   "Shatinagar-mira road, Mumbai",
   "Dahisar East, Mumbai",
   "Malad West, Mumbai",
@@ -33,36 +30,69 @@ const locations = [
 
 const LocationSelectionScreen = () => {
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSelect = (index) => {
-    setSelectedIndex(index); // only one selection allowed
+  const user = useAuthStore((s) => s.user);
+  const refresh = useAuthStore((s) => s.refreshAppStatus);
+
+  const handleSubmit = async () => {
+    if (selectedIndex === null || loading) return;
+
+    try {
+      setLoading(true);
+
+      const selectedLocation = locations[selectedIndex];
+
+      await authApi.setPreferredArea({
+        agent_id: user?.id,
+        preferred_area: selectedLocation,
+      });
+
+      // 🔥 refresh app state
+      await refresh();
+
+      // redirect handled by Index
+      router.replace("/");
+    } catch (e) {
+      console.log(e);
+      alert("Failed to save location. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <GradientScreen>
+      <View style={styles.container}>
+        {/* TITLE */}
+        <Text style={styles.title}>
+          Which Location You Would Prefer To Work In?
+        </Text>
 
-    <View style={styles.container}>
-      {/* Title */}
-      <Text style={styles.title}>
-        Which Location You Would Prefer To Work In ?
-      </Text>
+        {/* LIST */}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 120 }}
+        >
+          {locations.map((item, index) => (
+            <SelectionItem
+              key={index}
+              label={item}
+              selected={selectedIndex === index}
+              onPress={() => setSelectedIndex(index)}
+            />
+          ))}
+        </ScrollView>
 
-      {/* Scrollable List */}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 }}
-      >
-        {locations.map((item, index) => (
-          <SelectionItem
-            key={index}
-            label={item}
-            selected={selectedIndex === index}
-            onPress={() => handleSelect(index)}
-          />
-        ))}
-      </ScrollView>
-      <PrimaryButton title="Continue"  disabled={selectedIndex === null} fullWidth />
-    </View>
+        {/* BUTTON */}
+        <PrimaryButton
+          title="Continue"
+          fullWidth
+          disabled={selectedIndex === null || loading}
+          loading={loading}
+          onPress={handleSubmit}
+        />
+      </View>
     </GradientScreen>
   );
 };
@@ -74,14 +104,13 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 60,
-    marginBottom:40,
+    marginBottom: 40,
   },
 
   title: {
-    fontSize:Typography.h3,
+    fontSize: Typography.h3,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
-    marginBottom:Spacing.xl,
+    marginBottom: Spacing.xl,
   },
-
 });

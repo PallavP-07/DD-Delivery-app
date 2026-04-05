@@ -2,15 +2,25 @@ import { create } from "zustand";
 import { authApi } from "../api/auth.api";
 import { setToken, getToken, removeToken } from "../utils/storage";
 import { disconnectVendorSocket } from "../service/socket";
+
 export const useAuthStore = create((set, get) => ({
+  /* ================= STATE ================= */
   token: null,
   user: null,
+
   authLoading: false,
   hydrated: false,
-  otpSessionId: null,
-  isRegistered: null,
   profileFetched: false,
-  /* ---------------- AUTH READY ---------------- */
+
+  isRegistered: null,
+
+  // 🔥 App status (MAIN THING)
+  appStatus: null,
+  currentScreen: null,
+  onboardingSteps: {},
+  uiFlags: {},
+
+  /* ================= AUTH READY ================= */
   isAuthReady: () => {
     const { hydrated, token, profileFetched } = get();
     if (!hydrated) return false;
@@ -18,10 +28,11 @@ export const useAuthStore = create((set, get) => ({
     return profileFetched;
   },
 
-  /* ---------------- HYDRATE ---------------- */
+  /* ================= HYDRATE ================= */
   hydrate: async () => {
     try {
       const token = await getToken();
+
       if (!token) {
         set({
           token: null,
@@ -31,12 +42,15 @@ export const useAuthStore = create((set, get) => ({
         });
         return;
       }
+
       set({
         token,
+        hydrated: true,
         profileFetched: false,
       });
     } catch (e) {
       console.log("Hydrate error:", e);
+
       set({
         token: null,
         user: null,
@@ -46,63 +60,119 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  /* ---------------- SEND OTP ---------------- */
+  /* ================= FETCH APP STATUS ================= */
+  fetchAppStatus: async () => {
+    try {
+      const res = await authApi.getStatusOfOnboard();
+      console.log(res);
+      // ⚠️ IMPORTANT FIX
+      const data = res.data;
+
+      set({
+        appStatus: data,
+        user: data?.agent,
+        currentScreen: data?.current_screen || null,
+        onboardingSteps: data?.onboarding?.steps || {},
+        uiFlags: data?.ui_flags || {},
+        profileFetched: true,
+      });
+
+      return data;
+    } catch (error) {
+      console.log("App status error:", error);
+      throw error;
+    }
+  },
+
+  /* ================= SEND OTP ================= */
   sendOtp: async (phone) => {
     try {
       set({ authLoading: true });
+
       const res = await authApi.loginOrRegister({
         mobile_number: phone,
       });
+
       set({
-        isRegistered: res.isRegistered ?? null,
+        isRegistered: res?.isRegistered ?? null,
         authLoading: false,
       });
+
       return res;
     } catch (e) {
       console.log(e);
-      set({
-        authLoading: false,
-      });
+
+      set({ authLoading: false });
+
       throw e;
     }
   },
 
-  /* ---------------- VERIFY OTP ---------------- */
+  /* ================= VERIFY OTP ================= */
   verifyOtp: async (payload) => {
     try {
       set({ authLoading: true });
+
       const res = await authApi.verifyOtp(payload);
-      console.log(res);
-      // ✅ save token
+
+      // ✅ Save token
       await setToken(res.token);
+
       set({
         token: res.token,
-        user: res?.agent,
-        profileFetched: true,
+
         authLoading: false,
       });
+
+      // 🔥 Fetch full app state after login
+      await get().fetchAppStatus();
+
       return res;
     } catch (e) {
       console.log(e);
+
       set({ authLoading: false });
+
       throw e;
     }
   },
-  /* ---------------- LOGOUT ---------------- */
+
+  /* ================= LOGOUT ================= */
   logout: async () => {
     try {
       await removeToken();
       disconnectVendorSocket();
+
       set({
         token: null,
         user: null,
         isRegistered: null,
         hydrated: true,
         profileFetched: false,
-        authLoading: false,
+
+        // reset app state
+        appStatus: null,
+        currentScreen: null,
+        onboardingSteps: {},
+        uiFlags: {},
       });
     } catch (e) {
       console.log("Logout error:", e);
     }
+  },
+
+  /* ================= HELPERS ================= */
+
+  // 🔥 Get current screen directly
+  getCurrentScreen: () => get().currentScreen,
+
+  // 🔥 Check step completion
+  isStepCompleted: (step) => {
+    return get().onboardingSteps?.[step]?.completed || false;
+  },
+
+  // 🔥 Force refresh (after form submit)
+  refreshAppStatus: async () => {
+    return await get().fetchAppStatus();
   },
 }));

@@ -14,6 +14,8 @@ import BottomDrawer from "../../src/components/ui/BottomDrawer";
 
 import { router } from "expo-router";
 import { Colors, fontStyle, Radius } from "../../src/theme";
+import { useOnboardingStore } from "../../src/store/onboardingStore";
+import Toast from "react-native-toast-message";
 
 const sizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 
@@ -53,13 +55,15 @@ const kitData = [
 const DeliveryKitForm = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [selection, setSelection] = useState({});
-  const [style, setStyle] = useState("full");
-
+  const { submitDeliveryKit, loading } = useOnboardingStore();
   /* ---------------- SELECT SIZE ---------------- */
   const selectSize = (id, size) => {
     setSelection((prev) => ({
       ...prev,
-      [id]: { ...prev[id], size },
+      [id]: {
+        size,
+        selected: true,
+      },
     }));
   };
 
@@ -67,35 +71,57 @@ const DeliveryKitForm = () => {
   const toggleBag = () => {
     setSelection((prev) => ({
       ...prev,
-      bag: { selected: !prev?.bag?.selected },
+      bag: {
+        selected: !prev?.bag?.selected,
+      },
     }));
   };
 
   /* ---------------- SAVE ITEM ---------------- */
   const saveItem = () => {
-    if (!selectedItem) return;
-    if (selectedItem?.hasStyle) {
-      setSelection((prev) => ({
-        ...prev,
-        [selectedItem.id]: {
-          ...prev[selectedItem.id],
-          style,
-        },
-      }));
-    }
-
     setSelectedItem(null);
   };
 
-  /* ---------------- FINAL SUBMIT ---------------- */
-  const handleSubmit = () => {
-    const payload = Object.keys(selection).map((key) => ({
-      type: key,
-      ...selection[key],
-    }));
+  /* ---------------- FINAL PAYLOAD ---------------- */
+  const handleSubmit = async () => {
+    try {
+      const payload = Object.keys(selection)
+        .filter((key) => selection[key]?.selected)
+        .map((key) => {
+          const item = selection[key];
 
-    console.log("FINAL PAYLOAD:", payload);
+          return item.size
+            ? { type: key, size: item.size, selected: true }
+            : { type: key, selected: true };
+        });
+
+      // 🔥 API CALL
+      const res = await submitDeliveryKit(payload);
+
+      console.log("API RESPONSE:", res);
+
+      // ✅ SUCCESS TOAST
+      Toast.show({
+        type: "success",
+        text1: "Success 🎉",
+        text2: "Delivery kit submitted successfully",
+      });
+      setSelection({});
+    } catch (error) {
+      console.log("Submit Error:", error);
+
+      // ❌ ERROR TOAST
+      Toast.show({
+        type: "error",
+        text1: "Error",
+        text2: error?.response?.data?.message || "Something went wrong",
+      });
+    }
   };
+
+  const isAnySelected = Object.keys(selection).some(
+    (key) => selection[key]?.selected,
+  );
 
   return (
     <GradientScreen>
@@ -105,39 +131,46 @@ const DeliveryKitForm = () => {
         <ScrollView showsVerticalScrollIndicator={false}>
           {/* -------- LIST -------- */}
           {!selectedItem &&
-            kitData.map((item) => (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.listCard}
-                onPress={() =>
-                  item.isBoolean ? toggleBag() : setSelectedItem(item)
-                }
-              >
-                <Image source={item.image} style={styles.icon} />
+            kitData.map((item) => {
+              const selected = selection[item.id];
 
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.itemTitle}>{item.name}</Text>
-                  <Text style={styles.subText}>
-                    {item.isBoolean
-                      ? selection?.bag?.selected
-                        ? "Selected"
-                        : "Tap to select"
-                      : "Choose your size"}
-                  </Text>
-                </View>
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.listCard}
+                  onPress={() =>
+                    item.isBoolean ? toggleBag() : setSelectedItem(item)
+                  }
+                >
+                  <Image source={item.image} style={styles.icon} />
 
-                {/* Selected indicator */}
-                {selection[item.id] && (
-                  <Text style={{ color: Colors.primary }}>✔</Text>
-                )}
-              </TouchableOpacity>
-            ))}
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.itemTitle}>{item.name}</Text>
+
+                    <Text style={styles.subText}>
+                      {item.isBoolean
+                        ? selection?.bag?.selected
+                          ? "Added ✔"
+                          : "Tap to add"
+                        : selected?.size
+                          ? `Selected: ${selected.size} ✔`
+                          : "Choose your size"}
+                    </Text>
+                  </View>
+
+                  {selected?.selected && (
+                    <Text style={{ color: Colors.primary }}>✔</Text>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
 
           {/* -------- DETAIL -------- */}
           {selectedItem && (
             <View style={styles.detailCard}>
               <Image source={selectedItem.image} style={styles.bigImage} />
-              {/* TABLE */}
+
+              {/* SIZE TABLE */}
               {selectedItem.chest && (
                 <>
                   <View style={styles.tableRow}>
@@ -169,45 +202,58 @@ const DeliveryKitForm = () => {
                 </>
               )}
 
-              {/* SIZE */}
-              <Text style={styles.sizeTitle}>Select Your Size</Text>
+              {/* SIZE SELECT */}
+              {!selectedItem.isBoolean && (
+                <>
+                  <Text style={styles.sizeTitle}>Select Your Size</Text>
 
-              <View style={styles.sizeRow}>
-                {sizes.map((s) => (
-                  <TouchableOpacity
-                    key={s}
-                    style={[
-                      styles.sizeChip,
-                      selection[selectedItem.id]?.size === s &&
-                        styles.activeSize,
-                    ]}
-                    onPress={() => selectSize(selectedItem.id, s)}
-                  >
-                    <Text
-                      style={{
-                        color:
-                          selection[selectedItem.id]?.size === s
-                            ? "#fff"
-                            : "#000",
-                      }}
-                    >
-                      {s}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                  <View style={styles.sizeRow}>
+                    {sizes.map((s) => (
+                      <TouchableOpacity
+                        key={s}
+                        style={[
+                          styles.sizeChip,
+                          selection[selectedItem.id]?.size === s &&
+                            styles.activeSize,
+                        ]}
+                        onPress={() => selectSize(selectedItem.id, s)}
+                      >
+                        <Text
+                          style={{
+                            color:
+                              selection[selectedItem.id]?.size === s
+                                ? "#fff"
+                                : "#000",
+                          }}
+                        >
+                          {s}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
 
-              {/* BUTTONS */}
+              {/* DONE BUTTON */}
               <TouchableOpacity style={styles.nextBtn} onPress={saveItem}>
-                <Text style={{ color: "#fff" }}>Next</Text>
+                <Text style={{ color: "#fff" }}>Done</Text>
               </TouchableOpacity>
             </View>
           )}
 
-          {/* FINAL SUBMIT */}
+          {/* -------- FINAL SUBMIT -------- */}
           {!selectedItem && (
-            <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit}>
-              <Text style={{ color: "#fff" }}>Submit</Text>
+            <TouchableOpacity
+              style={[
+                styles.submitBtn,
+                (!isAnySelected || loading) && { backgroundColor: "#ccc" },
+              ]}
+              disabled={!isAnySelected || loading}
+              onPress={handleSubmit}
+            >
+              <Text style={{ color: "#fff" }}>
+                {loading ? "Submitting..." : "Submit"}
+              </Text>
             </TouchableOpacity>
           )}
         </ScrollView>
@@ -217,8 +263,6 @@ const DeliveryKitForm = () => {
 };
 
 export default DeliveryKitForm;
-
-/* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
   listCard: {
@@ -235,7 +279,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     marginRight: 12,
-    objectFit: "contain",
+    resizeMode: "contain",
   },
 
   itemTitle: {
@@ -258,24 +302,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 180,
     resizeMode: "contain",
-  },
-
-  row: {
-    flexDirection: "row",
-    marginTop: 10,
-  },
-
-  styleBtn: {
-    flex: 1,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: "#eee",
-    marginHorizontal: 4,
-    alignItems: "center",
-  },
-
-  activeStyle: {
-    backgroundColor: Colors.primary,
   },
 
   tableRow: {

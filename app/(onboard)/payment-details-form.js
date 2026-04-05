@@ -17,6 +17,9 @@ import { Colors, fontStyle } from "../../src/theme";
 import { FloatingInput } from "../../src/components/common/FloatingInput";
 import SelectionItem from "../../src/components/common/selections/SelectionItem";
 
+import { useOnboardingStore } from "../../src/store/onboardingStore";
+import Toast from "react-native-toast-message";
+
 const PaymentForm = () => {
   const [form, setForm] = useState({
     account_name: "",
@@ -25,13 +28,68 @@ const PaymentForm = () => {
     payout_cycle: "daily",
   });
 
+  const { submitBankDetails, loading } = useOnboardingStore();
+
   const updateField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
+  /* ---------------- VALIDATION ---------------- */
+
+  const validateForm = () => {
+    // Account holder name
+    if (!form.account_name || form.account_name.trim().length < 3) {
+      return "Account holder name must be at least 3 characters";
+    }
+
+    // Account number (9–18 digits typical India)
+    if (!/^\d{9,18}$/.test(form.account_number)) {
+      return "Account number must be 9–18 digits";
+    }
+
+    // IFSC (India format)
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(form.ifsc.toUpperCase())) {
+      return "Invalid IFSC code (e.g. SBIN0001234)";
+    }
+
+    return null;
+  };
 
   /* ---------------- SUBMIT ---------------- */
-  const handleSubmit = () => {
-    console.log("PAYLOAD:", form);
+
+  const handleSubmit = async () => {
+    const error = validateForm();
+
+    if (error) {
+      Toast.show({
+        type: "error",
+        text1: error,
+      });
+      return;
+    }
+
+    try {
+      // 🔥 Normalize + Map to backend payload
+      const payload = {
+        account_holder_name: form.account_name.trim(),
+        account_number: form.account_number,
+        ifsc_code: form.ifsc.toUpperCase(),
+        payout_period: form.payout_cycle,
+      };
+
+      await submitBankDetails(payload);
+
+      Toast.show({
+        type: "success",
+        text1: "Bank details saved successfully",
+      });
+
+      router.back();
+    } catch (e) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to save bank details",
+      });
+    }
   };
 
   return (
@@ -40,12 +98,12 @@ const PaymentForm = () => {
 
       <BottomDrawer heightPercent={0.9} headerTitle="Bank & Payment Setup">
         <ScrollView showsVerticalScrollIndicator={false}>
-          {/* -------- HEADER -------- */}
+          {/* HEADER */}
           <Text style={styles.subText}>
             DearDabba to Delivery partner Payment Setup
           </Text>
 
-          {/* -------- BANK DETAILS -------- */}
+          {/* ACCOUNT NAME */}
           <Text style={styles.sectionTitle}>Bank Account Holder Name</Text>
 
           <FloatingInput
@@ -55,59 +113,52 @@ const PaymentForm = () => {
             onChange={(v) => updateField("account_name", v)}
           />
 
+          {/* ACCOUNT NUMBER */}
           <FloatingInput
             label="Account Number"
             required
+            keyboardType="number-pad"
             value={form.account_number}
-            onChange={(v) => updateField("account_number", v)}
+            onChange={(v) =>
+              updateField("account_number", v.replace(/[^0-9]/g, ""))
+            }
           />
 
+          {/* IFSC */}
           <FloatingInput
             label="IFSC Code"
             required
             value={form.ifsc}
-            onChange={(v) => updateField("ifsc", v)}
+            onChange={(v) => updateField("ifsc", v.toUpperCase())}
           />
 
-          {/* -------- PAYMENT PERIOD -------- */}
-          <Text style={styles.sectionTitle}>Select Your Time– Period</Text>
+          {/* PAYOUT */}
+          <Text style={styles.sectionTitle}>Select Your Time–Period</Text>
 
-          <SelectionItem
-            label="Daily"
-            type="radio"
-            selected={form.payout_cycle === "daily"}
-            onPress={() => updateField("payout_cycle", "daily")}
-          />
+          {["daily", "weekly", "fortnightly", "monthly"].map((item) => (
+            <SelectionItem
+              key={item}
+              label={item.charAt(0).toUpperCase() + item.slice(1)}
+              type="radio"
+              selected={form.payout_cycle === item}
+              onPress={() => updateField("payout_cycle", item)}
+            />
+          ))}
 
-          <SelectionItem
-            label="Weekly"
-            type="radio"
-            selected={form.payout_cycle === "weekly"}
-            onPress={() => updateField("payout_cycle", "weekly")}
-          />
-
-          <SelectionItem
-            label="Fortnightly"
-            type="radio"
-            selected={form.payout_cycle === "fortnightly"}
-            onPress={() => updateField("payout_cycle", "fortnightly")}
-          />
-
-          <SelectionItem
-            label="Monthly"
-            type="radio"
-            selected={form.payout_cycle === "monthly"}
-            onPress={() => updateField("payout_cycle", "monthly")}
-          />
-
-          {/* -------- INFO TEXT -------- */}
+          {/* INFO */}
           <Text style={styles.infoText}>
-            Your payment will be created by 11:59 pm
+            Your payment will be processed by 11:59 PM
           </Text>
 
-          {/* -------- BUTTON -------- */}
-          <TouchableOpacity style={styles.button} onPress={handleSubmit}>
-            <Text style={styles.buttonText}>Save & Proceed</Text>
+          {/* BUTTON */}
+          <TouchableOpacity
+            style={[styles.button, loading && { opacity: 0.6 }]}
+            disabled={loading}
+            onPress={handleSubmit}
+          >
+            <Text style={styles.buttonText}>
+              {loading ? "Saving..." : "Save & Proceed"}
+            </Text>
           </TouchableOpacity>
         </ScrollView>
       </BottomDrawer>

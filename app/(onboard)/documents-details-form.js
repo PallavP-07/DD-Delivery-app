@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import {
   View,
   Text,
@@ -12,115 +12,166 @@ import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import BottomDrawer from "../../src/components/ui/BottomDrawer";
 import UploadButton from "../../src/components/common/UploadFile";
+
 import { router, useLocalSearchParams } from "expo-router";
+import { useOnboardingStore } from "../../src/store/onboardingStore";
+import Toast from "react-native-toast-message";
 import { Colors, fontStyle } from "../../src/theme";
 import { Ionicons } from "@expo/vector-icons";
+
+const MAX_SIZE = 5 * 1024 * 1024;
 
 const DocumentForm = () => {
   const params = useLocalSearchParams();
 
-  const [aadharFront, setAadharFront] = useState(null);
-  const [aadharBack, setAadharBack] = useState(null);
-  const [pan, setPan] = useState(null);
-  const [license, setLicense] = useState(null);
-  const [selfie, setSelfie] = useState(null);
+  const {
+    documentFiles,
+    setDocumentFile,
+    uploadDocuments,
+    loading,
+    resetDocumentFiles,
+  } = useOnboardingStore();
 
-  /* ---------- RECEIVE SELFIE FROM CAMERA ---------- */
+  const { aadharFront, aadharBack, pan, license, selfie } = documentFiles;
+
+  /* ---------- HANDLE SELFIE RETURN ---------- */
   useEffect(() => {
-    if (params?.selfieUri && !selfie?.uri) {
-      setSelfie({ uri: params.selfieUri });
+    if (params?.selfieUri) {
+      setDocumentFile("selfie", { uri: params.selfieUri });
     }
   }, [params?.selfieUri]);
 
-  /* ---------- PREVIEW ---------- */
-  const renderPreview = (file, onRemove) => {
-    if (!file) return null;
+  /* ---------- VALIDATION ---------- */
+  const validateFile = (file, name) => {
+    if (!file) return `${name} is required`;
 
-    return (
-      <View style={styles.previewBox}>
-        <Image source={{ uri: file.uri }} style={styles.previewImage} />
+    if (file?.fileSize && file.fileSize > MAX_SIZE) {
+      return `${name} must be less than 5MB`;
+    }
 
-        <TouchableOpacity style={styles.removeBtn} onPress={onRemove}>
-          <Ionicons name="close" size={16} color="#fff" />
-        </TouchableOpacity>
-
-        <Text style={styles.uploadedText}>Uploaded ✕</Text>
-      </View>
-    );
+    return null;
   };
+
+  const validateAll = () => {
+    const checks = [
+      validateFile(aadharFront, "Aadhar Front"),
+      validateFile(aadharBack, "Aadhar Back"),
+      validateFile(pan, "PAN Card"),
+      validateFile(selfie, "Selfie"),
+    ];
+
+    return checks.find((e) => e !== null) || null;
+  };
+
+  /* ---------- FORM DATA ---------- */
+  const createFormData = () => {
+    const formData = new FormData();
+
+    const append = (key, file) => {
+      formData.append(key, {
+        uri: file.uri,
+        name: `${key}.jpg`,
+        type: "image/jpeg",
+      });
+    };
+
+    append("aadhaar_front", aadharFront);
+    append("aadhaar_back", aadharBack);
+    append("pan_card", pan);
+    append("person_image", selfie);
+
+    if (license) append("driving_licence", license);
+
+    return formData;
+  };
+
+  /* ---------- SUBMIT ---------- */
+  const handleSubmit = async () => {
+    const error = validateAll();
+
+    if (error) {
+      Toast.show({ type: "error", text1: error });
+      return;
+    }
+
+    try {
+      const formData = createFormData();
+
+      await uploadDocuments(formData);
+
+      Toast.show({
+        type: "success",
+        text1: "Documents uploaded successfully",
+      });
+
+      resetDocumentFiles(); // 🔥 clear after success
+      router.back();
+    } catch (e) {
+      Toast.show({
+        type: "error",
+        text1: "Upload failed",
+      });
+    }
+  };
+
+  const renderPreview = (file, key) => (
+    <View style={styles.previewBox}>
+      <Image source={{ uri: file.uri }} style={styles.previewImage} />
+
+      <TouchableOpacity
+        style={styles.removeBtn}
+        onPress={() => setDocumentFile(key, null)}
+      >
+        <Ionicons name="close" size={16} color="#fff" />
+      </TouchableOpacity>
+
+      <Text style={styles.uploadedText}>Uploaded ✕</Text>
+    </View>
+  );
+
+  const isDisabled = !aadharFront || !aadharBack || !pan || !selfie || loading;
 
   return (
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
       <BottomDrawer heightPercent={0.86} headerTitle="Documents verification">
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {/* -------- AADHAR FRONT -------- */}
-          <Text style={styles.title}>Owner Aadhar Front *</Text>
+        <ScrollView>
+          <Text style={styles.hint}>Max file size: 5MB</Text>
 
+          <Text style={styles.title}>Aadhar Front *</Text>
           {!aadharFront ? (
             <UploadButton
-              label="Upload aadhar front"
-              fileType="image"
-              bgColor="#E6F3E3"
-              textColor={Colors.primary}
-              onPick={setAadharFront}
+              onPick={(file) => setDocumentFile("aadharFront", file)}
             />
           ) : (
-            renderPreview(aadharFront, () => setAadharFront(null))
+            renderPreview(aadharFront, "aadharFront")
           )}
 
-          {/* -------- AADHAR BACK -------- */}
-          <Text style={styles.title}>Owner Aadhar Back *</Text>
-
+          <Text style={styles.title}>Aadhar Back *</Text>
           {!aadharBack ? (
             <UploadButton
-              label="Upload aadhar back"
-              fileType="image"
-              bgColor="#E6F3E3"
-              textColor={Colors.primary}
-              onPick={setAadharBack}
+              onPick={(file) => setDocumentFile("aadharBack", file)}
             />
           ) : (
-            renderPreview(aadharBack, () => setAadharBack(null))
+            renderPreview(aadharBack, "aadharBack")
           )}
 
-          {/* -------- PAN -------- */}
-          <Text style={styles.title}>Owner PAN Card *</Text>
-
+          <Text style={styles.title}>PAN Card *</Text>
           {!pan ? (
-            <UploadButton
-              label="Upload PAN card"
-              fileType="image"
-              bgColor="#E6F3E3"
-              textColor={Colors.primary}
-              onPick={setPan}
-            />
+            <UploadButton onPick={(file) => setDocumentFile("pan", file)} />
           ) : (
-            renderPreview(pan, () => setPan(null))
+            renderPreview(pan, "pan")
           )}
 
-          {/* -------- LICENSE -------- */}
-          <Text style={styles.title}>Add Driving License</Text>
-          <Text style={styles.sub}>Optional for cycle delivery partners</Text>
-
+          <Text style={styles.title}>Driving License (Optional)</Text>
           {!license ? (
-            <UploadButton
-              label="Upload license"
-              fileType="image"
-              bgColor="#E6F3E3"
-              textColor={Colors.primary}
-              onPick={setLicense}
-            />
+            <UploadButton onPick={(file) => setDocumentFile("license", file)} />
           ) : (
-            renderPreview(license, () => setLicense(null))
+            renderPreview(license, "license")
           )}
 
-          {/* -------- SELFIE -------- */}
-          <Text style={styles.title}>
-            Upload a live selfie for verification
-          </Text>
-
+          <Text style={styles.title}>Selfie *</Text>
           <TouchableOpacity
             style={styles.selfieBox}
             onPress={() => router.push("/(onboard)/camera")}
@@ -128,16 +179,18 @@ const DocumentForm = () => {
             {selfie ? (
               <Image source={{ uri: selfie.uri }} style={styles.selfieImg} />
             ) : (
-              <>
-                <Ionicons name="person-circle-outline" size={40} color="#aaa" />
-                <Text style={styles.uploadText}>Upload Photo</Text>
-              </>
+              <Text>Upload Photo</Text>
             )}
           </TouchableOpacity>
 
-          {/* -------- BUTTON -------- */}
-          <TouchableOpacity style={styles.button}>
-            <Text style={styles.buttonText}>Save & Proceed</Text>
+          <TouchableOpacity
+            style={[styles.button, isDisabled && { opacity: 0.5 }]}
+            disabled={isDisabled}
+            onPress={handleSubmit}
+          >
+            <Text style={styles.buttonText}>
+              {loading ? "Uploading..." : "Save & Proceed"}
+            </Text>
           </TouchableOpacity>
         </ScrollView>
       </BottomDrawer>

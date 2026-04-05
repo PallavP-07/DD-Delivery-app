@@ -19,9 +19,28 @@ import { PrimaryButton } from "../../src/components/common/primaryButton";
 import { useAddressStore } from "../../src/store/address.store";
 import AddressPickerModal from "../../src/components/common/AddressMapModel";
 import { ENV } from "../../src/constants/env";
+import CustomCalendar from "../../src/components/common/CustomCalendar";
+import { Modal } from "react-native";
+import { useOnboardingStore } from "../../src/store/onboardingStore";
+import Toast from "react-native-toast-message";
+
+const shiftMap = {
+  morning: "Morning",
+  afternoon: "Afternoon",
+  evening: "Evening",
+  night: "Night",
+  lateNight: "Late Night",
+  pickupDropDay: "Pickup Day",
+  pickupDropNight: "Pickup Night",
+};
+const genderOptions = [
+  { label: "Male", value: "male" },
+  { label: "Female", value: "female" },
+];
 const PersonalDetailsForm = () => {
   /* ---------------- STATE ---------------- */
   const { addressData } = useAddressStore();
+  const { submitBasicInfo, loading } = useOnboardingStore();
   const [form, setForm] = useState({
     fullName: "",
     mobile: "",
@@ -29,7 +48,6 @@ const PersonalDetailsForm = () => {
     email: "",
     dob: "",
     age: "",
-    gender: "",
     address: "",
     company: "",
     insuranceNumber: "",
@@ -39,37 +57,107 @@ const PersonalDetailsForm = () => {
   const [isHandicap, setIsHandicap] = useState("no");
   const [hasInsurance, setHasInsurance] = useState("yes");
   const [profileImage, setProfileImage] = useState(null);
-  const [deliveryTypes, setDeliveryTypes] = useState({
-    restaurant: false,
-    tiffin: false,
-    homeChef: false,
-    catering: true,
-  });
+  // const [deliveryType, setDeliveryType] = useState(null);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(null);
   const [showAddressModal, setShowAddressModal] = useState(false);
-  const [workingDays, setWorkingDays] = useState({
-    morning: false,
-    afternoon: false,
-    evening: false,
-    night: true,
-    lateNight: false,
-    pickup: false,
-    pickupDrop: false,
-  });
+  const [workingDay, setWorkingDay] = useState(null);
+  const [gender, setGender] = useState(null);
 
   /* ---------------- HANDLERS ---------------- */
   console.log(addressData);
+  const validateForm = () => {
+    if (!form.fullName) return "Full name is required";
+
+    if (!/^\d{10}$/.test(form.mobile)) return "Enter valid mobile number";
+
+    if (!whatsappSame && !/^\d{10}$/.test(form.whatsapp))
+      return "Enter valid WhatsApp number";
+
+    if (!form.email || !/\S+@\S+\.\S+/.test(form.email))
+      return "Enter valid email";
+
+    if (!form.dob) return "Select date of birth";
+
+    if (!form.gender) return "Enter gender";
+
+    // if (!addressData || !addressData?.lat || !addressData?.lng)
+    //   return "Select address from map";
+
+    // if (!deliveryType) return "Select delivery type";
+
+    if (!workingDay) return "Select working shift";
+
+    return null;
+  };
+
+  const createPayload = () => {
+    return {
+      full_name: form.fullName,
+      mobile_no: form.mobile,
+      whatsApp_number: whatsappSame ? form.mobile : form.whatsapp,
+      email: form.email,
+      DOB: form.dob,
+      age: form.age,
+      gender: gender,
+      city: addressData?.city || "Delhi",
+      is_handicap: isHandicap === "yes" ? 1 : 0,
+      is_health_insurance: hasInsurance === "yes" ? 1 : 0,
+      insurance_number: form.insuranceNumber,
+      insurance_company: form.company,
+      work_shift: shiftMap[workingDay],
+      room: addressData?.room || "101",
+      floor: addressData?.floor || "1",
+      building_complex_name: addressData?.building || "ABC",
+      pin_code: addressData?.pincode || "000000",
+      landmark: addressData?.landmark || "",
+      longitude: addressData?.lng || "72.8777",
+      latitude: addressData?.lat || "19.0760",
+    };
+  };
   const updateField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const toggleDelivery = (key) => {
-    setDeliveryTypes((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  const handleSubmit = async () => {
+    const error = validateForm();
 
-  const toggleWorkingDay = (key) => {
-    setWorkingDays((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+    if (error) {
+      alert(error);
+      return;
+    }
 
+    try {
+      const payload = createPayload();
+
+      const formData = new FormData();
+
+      Object.keys(payload).forEach((key) => {
+        formData.append(key, String(payload[key]));
+      });
+
+      if (profileImage) {
+        formData.append("profile_picture", {
+          uri: profileImage.uri,
+          name: "profile.jpg",
+          type: "image/jpeg",
+        });
+      }
+
+      // 🔥 CALL ZUSTAND STORE
+      const res = await submitBasicInfo(formData);
+      console.log(res);
+      Toast.show({
+        type: "success",
+        text1: "Success",
+      });
+
+      router.back(); // or next screen
+    } catch (e) {
+      console.log(e);
+      alert("Something went wrong");
+    }
+  };
   /* ---------------- UI ---------------- */
   useEffect(() => {
     console.log(ENV.MAP_API_KEY);
@@ -141,12 +229,14 @@ const PersonalDetailsForm = () => {
             onChange={(v) => updateField("email", v)}
           />
 
-          <FloatingInput
-            label="Date of Birth"
-            value={form.dob}
-            onChange={(v) => updateField("dob", v)}
-          />
-
+          <TouchableOpacity onPress={() => setShowCalendar(true)}>
+            <FloatingInput
+              label="Date of Birth"
+              value={form.dob}
+              editable={false}
+              pointerEvents="none"
+            />
+          </TouchableOpacity>
           <View style={styles.row}>
             <View style={{ flex: 1, marginRight: 8 }}>
               <FloatingInput
@@ -157,10 +247,15 @@ const PersonalDetailsForm = () => {
             </View>
 
             <View style={{ flex: 1, marginLeft: 8 }}>
-              <FloatingInput
-                label="Gender"
-                value={form.gender}
-                onChange={(v) => updateField("gender", v)}
+              <CommonDropdown
+                label="Select Gender"
+                value={gender}
+                options={genderOptions}
+                onSelect={(item) => {
+                  setGender(item);
+                  updateField("gender", item.value); // 🔥 important for payload
+                }}
+                error={!form.gender ? "Gender is required" : null}
               />
             </View>
           </View>
@@ -240,69 +335,114 @@ const PersonalDetailsForm = () => {
           )}
 
           {/* ---------------- DELIVERY TYPE ---------------- */}
-          <Text style={styles.sectionTitle}>Select Delivery Type</Text>
+          {/* <Text style={styles.sectionTitle}>Select Delivery Type</Text>
 
           <SelectionItem
             label="Restaurant"
-            selected={deliveryTypes.restaurant}
-            onPress={() => toggleDelivery("restaurant")}
+            selected={deliveryType === "restaurant"}
+            onPress={() => setDeliveryType("restaurant")}
           />
           <SelectionItem
             label="Tiffin services"
-            selected={deliveryTypes.tiffin}
-            onPress={() => toggleDelivery("tiffin")}
+            selected={deliveryType === "tiffin"}
+            onPress={() => setDeliveryType("tiffin")}
           />
           <SelectionItem
             label="Home chef"
-            selected={deliveryTypes.homeChef}
-            onPress={() => toggleDelivery("homeChef")}
-          />
-          <SelectionItem
+            selected={deliveryType === "homeChef"}
+            onPress={() => setDeliveryType("homeChef")}
+          /> */}
+
+          {/* <SelectionItem
             label="Small Catering"
             selected={deliveryTypes.catering}
             onPress={() => toggleDelivery("catering")}
-          />
+          /> */}
 
           {/* ---------------- WORKING DAYS ---------------- */}
           <Text style={styles.sectionTitle}>Working Days</Text>
 
           <SelectionItem
             label="Morning Shift (6am - 11am)"
-            selected={workingDays.morning}
-            onPress={() => toggleWorkingDay("morning")}
+            selected={workingDay === "morning"}
+            onPress={() => setWorkingDay("morning")}
           />
+
           <SelectionItem
             label="Afternoon Shift (11am - 4pm)"
-            selected={workingDays.afternoon}
-            onPress={() => toggleWorkingDay("afternoon")}
+            selected={workingDay === "afternoon"}
+            onPress={() => setWorkingDay("afternoon")}
           />
+
           <SelectionItem
             label="Evening Shift (4pm - 7pm)"
-            selected={workingDays.evening}
-            onPress={() => toggleWorkingDay("evening")}
+            selected={workingDay === "evening"}
+            onPress={() => setWorkingDay("evening")}
           />
           <SelectionItem
             label="Night Shift (7pm - 12am)"
-            selected={workingDays.night}
-            onPress={() => toggleWorkingDay("night")}
+            selected={workingDay === "night"}
+            onPress={() => setWorkingDay("night")}
           />
+
           <SelectionItem
             label="Late Night (12am - 6am)"
-            selected={workingDays.lateNight}
-            onPress={() => toggleWorkingDay("lateNight")}
+            selected={workingDay === "lateNight"}
+            onPress={() => setWorkingDay("lateNight")}
+          />
+
+          <SelectionItem
+            label="Pickup & Drop (Tiffin Service) (7am - 2pm)"
+            selected={workingDay === "pickupDropDay"}
+            onPress={() => setWorkingDay("pickupDropDay")}
           />
           <SelectionItem
-            label="Pickup"
-            selected={workingDays.pickup}
-            onPress={() => toggleWorkingDay("pickup")}
+            label="Pickup & Drop (Tiffin Service) (2pm - 9pm)"
+            selected={workingDay === "pickupDropNight"}
+            onPress={() => setWorkingDay("pickupDropNight")}
           />
-          <SelectionItem
-            label="Pickup & Drop"
-            selected={workingDays.pickupDrop}
-            onPress={() => toggleWorkingDay("pickupDrop")}
+
+          <PrimaryButton
+            fullWidth
+            title="Save & Proceed"
+            onPress={handleSubmit}
           />
-          <PrimaryButton fullWidth title="Save & Proceed" />
         </ScrollView>
+        <Modal visible={showCalendar} transparent animationType="slide">
+          <View style={styles.modalOverlay}>
+            {/* 👇 CLICK OUTSIDE CLOSE */}
+            <TouchableOpacity
+              style={{ flex: 1 }}
+              onPress={() => setShowCalendar(false)}
+            />
+
+            {/* 👇 PREVENT CLOSE */}
+            <View style={styles.bottomSheet}>
+              <CustomCalendar
+                mode="past"
+                selectedDate={selectedDate}
+                onSelect={(date) => setSelectedDate(date)}
+              />
+
+              <TouchableOpacity
+                style={styles.doneBtn}
+                onPress={() => {
+                  if (!selectedDate) return;
+
+                  updateField("dob", selectedDate);
+
+                  const birthYear = new Date(selectedDate).getFullYear();
+                  const currentYear = new Date().getFullYear();
+                  updateField("age", currentYear - birthYear);
+
+                  setShowCalendar(false);
+                }}
+              >
+                <Text style={styles.doneText}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
         <AddressPickerModal
           visible={showAddressModal}
           onClose={() => setShowAddressModal(false)}
@@ -355,5 +495,46 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontFamily: fontStyle.medium,
+  },
+
+  doneBtn: {
+    backgroundColor: Colors.primary,
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 10,
+    alignItems: "center",
+  },
+
+  doneText: {
+    color: "#fff",
+    fontSize: 16,
+    fontFamily: fontStyle.medium,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end", // 🔥 important
+  },
+
+  bottomSheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    paddingBottom: 80,
+    maxHeight: "80%",
+  },
+
+  doneBtn: {
+    backgroundColor: Colors.primary,
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 10,
+    alignItems: "center",
+  },
+
+  doneText: {
+    color: "#fff",
+    fontSize: 16,
   },
 });
