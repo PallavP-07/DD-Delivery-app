@@ -29,11 +29,19 @@ export const ENDPOINTS = {
     TOGGLE_ONLINE: `${BASE}/agent/online-offline`,
   },
 
-  WALLET: {
-    // future endpoints
+  DASHBOARD: {
+    AGENT_DASHBOARD: `${BASE}/agent-dashboard`, // ✅ moved here (cleaner)
+  },
+
+  AGENT: {
+    TOGGLE_ONLINE: `${BASE}/agent/online-offline`, // ✅ PUT
   },
 
   PROFILE: {
+    GET_PROFILE: `${BASE}/agent/profile`,
+  },
+
+  WALLET: {
     // future endpoints
   },
 };

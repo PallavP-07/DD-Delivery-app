@@ -18,6 +18,8 @@ import { useOnboardingStore } from "../../src/store/onboardingStore";
 
 // 👉 use any toast lib (react-native-toast-message recommended)
 import Toast from "react-native-toast-message";
+import CustomCalendar from "../../src/components/common/CustomCalendar";
+import { Modal } from "react-native";
 
 const currentYear = new Date().getFullYear();
 
@@ -82,7 +84,8 @@ const VehicleDetailsForm = () => {
     engine_number: "",
     chassis_number: "",
   });
-
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(null);
   const { submitVehicleDetails, loading } = useOnboardingStore();
 
   const updateField = (key, value) => {
@@ -222,12 +225,15 @@ const VehicleDetailsForm = () => {
             onChange={(v) => updateField("vehicle_insurance_details", v)}
           />
 
-          <FloatingInput
-            label="Expiration Date (YYYY-MM-DD)"
-            required
-            value={form.insurance_expiration_date}
-            onChange={(v) => updateField("insurance_expiration_date", v)}
-          />
+          <TouchableOpacity onPress={() => setShowCalendar(true)}>
+            <FloatingInput
+              label="Insurance Expiry Date"
+              required
+              value={form.insurance_expiration_date}
+              editable={false}
+              pointerEvents="none"
+            />
+          </TouchableOpacity>
 
           <FloatingInput
             label="Engine Number"
@@ -253,6 +259,36 @@ const VehicleDetailsForm = () => {
             </Text>
           </TouchableOpacity>
         </ScrollView>
+        <Modal visible={showCalendar} transparent animationType="slide">
+          <View style={styles.modalOverlay}>
+            {/* CLICK OUTSIDE CLOSE */}
+            <TouchableOpacity
+              style={{ flex: 1 }}
+              onPress={() => setShowCalendar(false)}
+            />
+
+            <View style={styles.bottomSheet}>
+              {/* 🔥 IMPORTANT: future mode */}
+              <CustomCalendar
+                mode="future"
+                selectedDate={selectedDate}
+                onSelect={(date) => setSelectedDate(date)}
+              />
+
+              <TouchableOpacity
+                style={styles.doneBtn}
+                onPress={() => {
+                  if (!selectedDate) return;
+
+                  updateField("insurance_expiration_date", selectedDate);
+                  setShowCalendar(false);
+                }}
+              >
+                <Text style={styles.doneText}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
       </BottomDrawer>
     </GradientScreen>
   );
@@ -283,6 +319,34 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   buttonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontFamily: fontStyle.medium,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end",
+  },
+
+  bottomSheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    paddingBottom: 80,
+    maxHeight: "80%",
+  },
+
+  doneBtn: {
+    backgroundColor: Colors.primary,
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 10,
+    alignItems: "center",
+  },
+
+  doneText: {
     color: "#fff",
     fontSize: 16,
     fontFamily: fontStyle.medium,

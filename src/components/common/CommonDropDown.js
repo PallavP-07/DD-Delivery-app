@@ -163,7 +163,9 @@ export default function CommonDropdown({
         </TouchableOpacity>
 
         {/* ✅ ERROR MESSAGE (like FloatingInput) */}
-        {error && <Text style={styles.errorText}>{error}</Text>}
+        <Text style={[styles.errorText, { opacity: error ? 1 : 0 }]}>
+          {error || "placeholder"}
+        </Text>
       </View>
 
       {/* Dropdown Modal */}

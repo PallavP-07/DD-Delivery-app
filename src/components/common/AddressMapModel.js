@@ -98,7 +98,6 @@ export default function AddressPickerModal({ visible, onClose }) {
       );
 
       const data = await res.json();
-
       const loc = data.result.geometry.location;
 
       const newRegion = {
@@ -110,13 +109,15 @@ export default function AddressPickerModal({ visible, onClose }) {
 
       setRegion(newRegion);
       mapRef.current?.animateToRegion(newRegion, 1000);
+
       setSelectedLocation({
         latitude: loc.lat,
         longitude: loc.lng,
         displayAddress: data.result.formatted_address,
-        fullAddress: "",
-        isComplete: false,
+        fullAddress: data.result.formatted_address, // ✅ FIX
+        isComplete: true, // ✅ FIX
       });
+
       setSearchText(data.result.name);
       setSuggestions([]);
     } catch (err) {
@@ -147,7 +148,7 @@ export default function AddressPickerModal({ visible, onClose }) {
 
   const resetManualForm = () => {
     setManualAddress({
-      shop: "",
+      room: "",
       floor: "",
       building: "",
       pincode: "",
@@ -229,7 +230,6 @@ export default function AddressPickerModal({ visible, onClose }) {
     }
   };
   const onRegionChangeComplete = useCallback((reg) => {
-    // 🚀 prevent unnecessary API calls
     if (
       lastRegionRef.current &&
       Math.abs(lastRegionRef.current.latitude - reg.latitude) < 0.0005
@@ -239,16 +239,13 @@ export default function AddressPickerModal({ visible, onClose }) {
 
     lastRegionRef.current = reg;
 
-    // 🔥 RESET manual address when map moves
     setSelectedLocation({
       latitude: reg.latitude,
       longitude: reg.longitude,
       displayAddress: "Fetching...",
-      fullAddress: "",
+      fullAddress: "", // ✅ FIX
       isComplete: false,
     });
-
-    setSuggestions([]);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
@@ -257,7 +254,7 @@ export default function AddressPickerModal({ visible, onClose }) {
         const geo = await Location.reverseGeocodeAsync(reg);
 
         const addr = geo?.[0]
-          ? [geo[0].name, geo[0].street, geo[0].city].filter().join(", ")
+          ? [geo[0].name, geo[0].street, geo[0].city].filter(Boolean).join(", ")
           : "Selected location";
 
         setSelectedLocation((prev) =>
@@ -265,6 +262,7 @@ export default function AddressPickerModal({ visible, onClose }) {
             ? {
                 ...prev,
                 displayAddress: addr,
+                fullAddress: addr, // ✅ FIX
               }
             : prev,
         );
@@ -346,32 +344,40 @@ export default function AddressPickerModal({ visible, onClose }) {
       .filter(Boolean)
       .join(", ");
 
-    setSelectedLocation((prev) => {
-      if (!prev) return prev;
-
-      return {
-        ...prev,
-        fullAddress,
-        isComplete: true,
-      };
+    setAddressData({
+      room: manualAddress.room,
+      floor: manualAddress.floor,
+      building: manualAddress.building,
+      landmark: manualAddress.landmark,
+      pincode: manualAddress.pincode,
+      latitude: selectedLocation.latitude.toString(),
+      longitude: selectedLocation.longitude.toString(),
     });
 
     setShowManualForm(false);
   };
+
   const handleDoneWithMap = () => {
     if (!selectedLocation) return;
+    if (!selectedLocation?.latitude || !selectedLocation?.longitude) return;
 
-    // ❗ If not filled → open form
-    if (!selectedLocation.isComplete) {
+    if (!manualAddress.building || !manualAddress.pincode) {
+      Alert.alert("Please complete address details");
       setShowManualForm(true);
       return;
     }
+    let finalAddress = selectedLocation.fullAddress;
 
-    setAddressData({
-      address: selectedLocation.fullAddress,
+    // fallback
+    if (!finalAddress) {
+      finalAddress = selectedLocation.displayAddress;
+    }
+
+    setAddressData((prev) => ({
+      ...prev,
       latitude: selectedLocation.latitude.toString(),
       longitude: selectedLocation.longitude.toString(),
-    });
+    }));
 
     onClose();
   };
@@ -498,7 +504,7 @@ export default function AddressPickerModal({ visible, onClose }) {
             <TouchableOpacity
               style={[
                 styles.doneBtn,
-                !selectedLocation?.isComplete && styles.doneBtnDisabled,
+                !selectedLocation && styles.doneBtnDisabled,
               ]}
               onPress={handleDoneWithMap}
             >

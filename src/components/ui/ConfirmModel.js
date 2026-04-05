@@ -1,4 +1,4 @@
-import { Colors, fontStyle, Typography } from "@/theme";
+import { Colors, fontStyle, Typography } from "../../theme";
 import React from "react";
 import {
   Modal,
@@ -10,18 +10,6 @@ import {
   ImageSourcePropType,
 } from "react-native";
 
-interface Props {
-  visible: boolean;
-  title: string;
-  description?: string;
-  image?: ImageSourcePropType;
-  confirmText?: string;
-  cancelText?: string;
-  confirmColor?: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
 const ConfirmModal = ({
   visible,
   title,
@@ -32,7 +20,7 @@ const ConfirmModal = ({
   confirmColor = Colors.primary,
   onConfirm,
   onCancel,
-}: Props) => {
+}) => {
   return (
     <Modal
       visible={visible}

@@ -89,6 +89,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         type: "success",
         text1: "Login Successful",
       });
+      router.replace("/");
     } catch (e) {
       Toast.show({
         type: "error",

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -14,9 +14,18 @@ import * as Location from "expo-location";
 import { Colors, fontStyle, Radius, Typography } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { LinearGradient } from "expo-linear-gradient";
+import { useAgentStore } from "../../src/store/agentStore";
 
 const Orders = () => {
-  const [isOnline, setIsOnline] = useState(false);
+  const { getProfile, profile, loading, toggleOnlineStatus } = useAgentStore();
+
+  useEffect(() => {
+    getProfile(); // 🔥 fetch data
+  }, []);
+
+  console.log(profile);
+
+  const isOnline = profile?.is_online === 1;
   const getLocation = async () => {
     const { status } = await Location.requestForegroundPermissionsAsync();
     if (status !== "granted") {
@@ -64,7 +73,9 @@ const Orders = () => {
               />
 
               <View>
-                <Text style={styles.name}>Kate</Text>
+                <Text style={styles.name}>
+                  {profile?.personal_info?.full_name || "User"}
+                </Text>
                 <Text style={styles.sub}>0 orders delivered</Text>
               </View>
             </View>
@@ -77,7 +88,13 @@ const Orders = () => {
           <View style={styles.switchWrapper}>
             <Switch
               value={isOnline}
-              onValueChange={setIsOnline}
+              onValueChange={async (value) => {
+                try {
+                  await toggleOnlineStatus(value);
+                } catch (err) {
+                  console.log(err);
+                }
+              }}
               trackColor={{
                 false: "#ccc",
                 true: "#2E7D32",

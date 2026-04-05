@@ -5,6 +5,7 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
+  Platform,
 } from "react-native";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
@@ -18,6 +19,7 @@ import ImageUploadButton from "../../src/components/common/ImageUploadButton";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
 import { useAddressStore } from "../../src/store/address.store";
 import AddressPickerModal from "../../src/components/common/AddressMapModel";
+import CommonDropdown from "../../src/components/common/CommonDropDown";
 import { ENV } from "../../src/constants/env";
 import CustomCalendar from "../../src/components/common/CustomCalendar";
 import { Modal } from "react-native";
@@ -64,8 +66,6 @@ const PersonalDetailsForm = () => {
   const [workingDay, setWorkingDay] = useState(null);
   const [gender, setGender] = useState(null);
 
-  /* ---------------- HANDLERS ---------------- */
-  console.log(addressData);
   const validateForm = () => {
     if (!form.fullName) return "Full name is required";
 
@@ -79,8 +79,7 @@ const PersonalDetailsForm = () => {
 
     if (!form.dob) return "Select date of birth";
 
-    if (!form.gender) return "Enter gender";
-
+    if (!gender.value) return "Select gender";
     // if (!addressData || !addressData?.lat || !addressData?.lng)
     //   return "Select address from map";
 
@@ -91,6 +90,19 @@ const PersonalDetailsForm = () => {
     return null;
   };
 
+  const getFullAddress = () => {
+    if (!addressData) return "";
+
+    return [
+      addressData.room,
+      addressData.floor,
+      addressData.building,
+      addressData.landmark,
+      addressData.pincode,
+    ]
+      .filter(Boolean)
+      .join(", ");
+  };
   const createPayload = () => {
     return {
       full_name: form.fullName,
@@ -99,20 +111,22 @@ const PersonalDetailsForm = () => {
       email: form.email,
       DOB: form.dob,
       age: form.age,
-      gender: gender,
-      city: addressData?.city || "Delhi",
+      gender: gender?.value,
+      city: addressData?.landmark || "",
       is_handicap: isHandicap === "yes" ? 1 : 0,
       is_health_insurance: hasInsurance === "yes" ? 1 : 0,
       insurance_number: form.insuranceNumber,
       insurance_company: form.company,
       work_shift: shiftMap[workingDay],
-      room: addressData?.room || "101",
-      floor: addressData?.floor || "1",
-      building_complex_name: addressData?.building || "ABC",
-      pin_code: addressData?.pincode || "000000",
-      landmark: addressData?.landmark || "",
-      longitude: addressData?.lng || "72.8777",
-      latitude: addressData?.lat || "19.0760",
+
+      // ✅ ADDRESS (CORRECT)
+      room: addressData?.room,
+      floor: addressData?.floor,
+      building_complex_name: addressData?.building,
+      pin_code: addressData?.pincode,
+      landmark: addressData?.landmark,
+      longitude: addressData?.longitude,
+      latitude: addressData?.latitude,
     };
   };
   const updateField = (key, value) => {
@@ -138,15 +152,18 @@ const PersonalDetailsForm = () => {
 
       if (profileImage) {
         formData.append("profile_picture", {
-          uri: profileImage.uri,
-          name: "profile.jpg",
-          type: "image/jpeg",
+          uri:
+            Platform.OS === "android"
+              ? profileImage.uri
+              : profileImage.uri.replace("file://", ""),
+          name: `profile_${Date.now()}.jpg`,
+          type: profileImage.type || "image/jpeg",
         });
       }
-
+      console.log(formData);
       // 🔥 CALL ZUSTAND STORE
       const res = await submitBasicInfo(formData);
-      console.log(res);
+      console.log(res.data);
       Toast.show({
         type: "success",
         text1: "Success",
@@ -158,10 +175,7 @@ const PersonalDetailsForm = () => {
       alert("Something went wrong");
     }
   };
-  /* ---------------- UI ---------------- */
-  useEffect(() => {
-    console.log(ENV.MAP_API_KEY);
-  }, []);
+
   return (
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
@@ -248,14 +262,12 @@ const PersonalDetailsForm = () => {
 
             <View style={{ flex: 1, marginLeft: 8 }}>
               <CommonDropdown
-                label="Select Gender"
+                label="Gender"
                 value={gender}
                 options={genderOptions}
                 onSelect={(item) => {
-                  setGender(item);
-                  updateField("gender", item.value); // 🔥 important for payload
+                  setGender(item); // 🔥 important for payload
                 }}
-                error={!form.gender ? "Gender is required" : null}
               />
             </View>
           </View>
@@ -266,7 +278,7 @@ const PersonalDetailsForm = () => {
             <FloatingInput
               label="Complete Address"
               required
-              value={form.address}
+              value={getFullAddress()}
               onChange={() => {}}
               editable={false}
               pointerEvents="none"
@@ -482,6 +494,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
+    justifyContent: "space-between",
   },
   button: {
     backgroundColor: Colors.primary,

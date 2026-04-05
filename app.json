@@ -18,6 +18,11 @@
       "bundleIdentifier": "com.dd.riderapp"
     },
     "android": {
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyDv5eWEBYKF1hYsbbR2-N1UFW9Ysl-qApA"
+        }
+      },
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/dark_orange_enhanced.png"

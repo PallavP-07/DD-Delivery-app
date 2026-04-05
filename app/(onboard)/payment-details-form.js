@@ -96,7 +96,7 @@ const PaymentForm = () => {
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
-      <BottomDrawer heightPercent={0.9} headerTitle="Bank & Payment Setup">
+      <BottomDrawer heightPercent={0.85} headerTitle="Bank & Payment Setup">
         <ScrollView showsVerticalScrollIndicator={false}>
           {/* HEADER */}
           <Text style={styles.subText}>

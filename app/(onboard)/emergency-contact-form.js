@@ -120,7 +120,7 @@ const ContactForm = () => {
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
-      <BottomDrawer heightPercent={0.9} headerTitle="Emergency Details">
+      <BottomDrawer heightPercent={0.85} headerTitle="Emergency Details">
         <ScrollView showsVerticalScrollIndicator={false}>
           <Text style={styles.sectionTitle}>Emergency Contacts</Text>
 

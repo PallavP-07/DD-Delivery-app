@@ -23,7 +23,8 @@ import * as SecureStore from "expo-secure-store";
 // });
 
 export default function Index() {
-  const { token, hydrate, fetchAppStatus, currentScreen } = useAuthStore();
+  const { token, hydrate, fetchAppStatus, currentScreen, hydrated } =
+    useAuthStore();
   //   const { updateFcmToken } = useNotificationStore();
   /* ---------------- LANGUAGE ---------------- */
   const [languageChecked, setLanguageChecked] = useState(false);
@@ -90,7 +91,11 @@ export default function Index() {
   //     setupFCM();
   //   }, [token, fcmInitialized]);
   /* ---------------- HARD GATE ---------------- */
-  console.log(token, currentScreen);
+  console.log(token);
+
+  if (!hydrated) {
+    return <AppLoader label="Initializing..." />;
+  }
   /* ---------------- LANGUAGE FLOW ---------------- */
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;
