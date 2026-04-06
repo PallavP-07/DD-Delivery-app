@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Image,
   TouchableOpacity,
+  Platform,
 } from "react-native";
 
 import GradientScreen from "../../src/components/layout/ScreenLayout";
@@ -38,14 +39,19 @@ const DocumentForm = () => {
   useEffect(() => {
     if (params?.selfieUri) {
       setDocumentFile("selfie", { uri: params.selfieUri });
+
+      // 🔥 prevent stale param reuse
+      router.setParams({ selfieUri: undefined });
     }
   }, [params?.selfieUri]);
 
-  /* ---------- VALIDATION ---------- */
+  /* ---------- FILE VALIDATION ---------- */
   const validateFile = (file, name) => {
     if (!file) return `${name} is required`;
 
-    if (file?.fileSize && file.fileSize > MAX_SIZE) {
+    const size = file?.fileSize || file?.size;
+
+    if (size && size > MAX_SIZE) {
       return `${name} must be less than 5MB`;
     }
 
@@ -68,10 +74,15 @@ const DocumentForm = () => {
     const formData = new FormData();
 
     const append = (key, file) => {
+      if (!file?.uri) return;
+
       formData.append(key, {
-        uri: file.uri,
-        name: `${key}.jpg`,
-        type: "image/jpeg",
+        uri:
+          Platform.OS === "android"
+            ? file.uri
+            : file.uri.replace("file://", ""),
+        name: file.name || `${key}.jpg`,
+        type: file.type || "image/jpeg",
       });
     };
 
@@ -104,8 +115,12 @@ const DocumentForm = () => {
         text1: "Documents uploaded successfully",
       });
 
-      resetDocumentFiles(); // 🔥 clear after success
-      router.back();
+      resetDocumentFiles();
+
+      // 🔥 smooth back navigation
+      setTimeout(() => {
+        router.back();
+      }, 400);
     } catch (e) {
       Toast.show({
         type: "error",
@@ -114,6 +129,7 @@ const DocumentForm = () => {
     }
   };
 
+  /* ---------- PREVIEW ---------- */
   const renderPreview = (file, key) => (
     <View style={styles.previewBox}>
       <Image source={{ uri: file.uri }} style={styles.previewImage} />
@@ -136,9 +152,10 @@ const DocumentForm = () => {
       <CommonHeader onBackPress={() => router.back()} />
 
       <BottomDrawer heightPercent={0.86} headerTitle="Documents verification">
-        <ScrollView>
+        <ScrollView contentContainerStyle={{ padding: 16 }}>
           <Text style={styles.hint}>Max file size: 5MB</Text>
 
+          {/* ---------- AADHAR FRONT ---------- */}
           <Text style={styles.title}>Aadhar Front *</Text>
           {!aadharFront ? (
             <UploadButton
@@ -148,6 +165,7 @@ const DocumentForm = () => {
             renderPreview(aadharFront, "aadharFront")
           )}
 
+          {/* ---------- AADHAR BACK ---------- */}
           <Text style={styles.title}>Aadhar Back *</Text>
           {!aadharBack ? (
             <UploadButton
@@ -157,6 +175,7 @@ const DocumentForm = () => {
             renderPreview(aadharBack, "aadharBack")
           )}
 
+          {/* ---------- PAN ---------- */}
           <Text style={styles.title}>PAN Card *</Text>
           {!pan ? (
             <UploadButton onPick={(file) => setDocumentFile("pan", file)} />
@@ -164,6 +183,7 @@ const DocumentForm = () => {
             renderPreview(pan, "pan")
           )}
 
+          {/* ---------- LICENSE ---------- */}
           <Text style={styles.title}>Driving License (Optional)</Text>
           {!license ? (
             <UploadButton onPick={(file) => setDocumentFile("license", file)} />
@@ -171,6 +191,7 @@ const DocumentForm = () => {
             renderPreview(license, "license")
           )}
 
+          {/* ---------- SELFIE ---------- */}
           <Text style={styles.title}>Selfie *</Text>
           <TouchableOpacity
             style={styles.selfieBox}
@@ -183,6 +204,7 @@ const DocumentForm = () => {
             )}
           </TouchableOpacity>
 
+          {/* ---------- SUBMIT ---------- */}
           <TouchableOpacity
             style={[styles.button, isDisabled && { opacity: 0.5 }]}
             disabled={isDisabled}

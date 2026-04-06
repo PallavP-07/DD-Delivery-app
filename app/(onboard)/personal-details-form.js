@@ -25,6 +25,7 @@ import CustomCalendar from "../../src/components/common/CustomCalendar";
 import { Modal } from "react-native";
 import { useOnboardingStore } from "../../src/store/onboardingStore";
 import Toast from "react-native-toast-message";
+import { useAuthStore } from "../../src/store/authStore";
 
 const shiftMap = {
   morning: "Morning",
@@ -39,13 +40,29 @@ const genderOptions = [
   { label: "Male", value: "male" },
   { label: "Female", value: "female" },
 ];
+
+const calculateAge = (dob) => {
+  const birthDate = new Date(dob);
+  const today = new Date();
+
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+
+  return age;
+};
 const PersonalDetailsForm = () => {
   /* ---------------- STATE ---------------- */
   const { addressData } = useAddressStore();
   const { submitBasicInfo, loading } = useOnboardingStore();
+  const user = useAuthStore((s) => s.user);
+  console.log(user);
   const [form, setForm] = useState({
     fullName: "",
-    mobile: "",
+    mobile: user?.mobile_number,
     whatsapp: "",
     email: "",
     dob: "",
@@ -89,7 +106,11 @@ const PersonalDetailsForm = () => {
 
     return null;
   };
-
+  useEffect(() => {
+    if (whatsappSame) {
+      updateField("whatsapp", form.mobile);
+    }
+  }, [whatsappSame, form.mobile]);
   const getFullAddress = () => {
     if (!addressData) return "";
 
@@ -106,11 +127,11 @@ const PersonalDetailsForm = () => {
   const createPayload = () => {
     return {
       full_name: form.fullName,
-      mobile_no: form.mobile,
+      mobile_no: user?.mobile_number,
       whatsApp_number: whatsappSame ? form.mobile : form.whatsapp,
       email: form.email,
       DOB: form.dob,
-      age: form.age,
+      age: Number(form.age),
       gender: gender?.value,
       city: addressData?.landmark || "",
       is_handicap: isHandicap === "yes" ? 1 : 0,
@@ -147,9 +168,10 @@ const PersonalDetailsForm = () => {
       const formData = new FormData();
 
       Object.keys(payload).forEach((key) => {
-        formData.append(key, String(payload[key]));
+        if (payload[key] !== undefined && payload[key] !== null) {
+          formData.append(key, String(payload[key]));
+        }
       });
-
       if (profileImage) {
         formData.append("profile_picture", {
           uri:
@@ -168,8 +190,9 @@ const PersonalDetailsForm = () => {
         type: "success",
         text1: "Success",
       });
-
-      router.back(); // or next screen
+      setTimeout(() => {
+        router.back(); // ✅ go back to onboarding screen
+      }, 500);
     } catch (e) {
       console.log(e);
       alert("Something went wrong");
@@ -202,6 +225,7 @@ const PersonalDetailsForm = () => {
           <FloatingInput
             label="Mobile Number"
             required
+            editable={false}
             type="number"
             value={form.mobile}
             onChange={(v) => updateField("mobile", v)}
@@ -256,6 +280,7 @@ const PersonalDetailsForm = () => {
               <FloatingInput
                 label="Age"
                 value={form.age}
+                editable={false}
                 onChange={(v) => updateField("age", v)}
               />
             </View>
@@ -417,6 +442,8 @@ const PersonalDetailsForm = () => {
           <PrimaryButton
             fullWidth
             title="Save & Proceed"
+            loading={loading}
+            disabled={loading}
             onPress={handleSubmit}
           />
         </ScrollView>
@@ -442,10 +469,7 @@ const PersonalDetailsForm = () => {
                   if (!selectedDate) return;
 
                   updateField("dob", selectedDate);
-
-                  const birthYear = new Date(selectedDate).getFullYear();
-                  const currentYear = new Date().getFullYear();
-                  updateField("age", currentYear - birthYear);
+                  updateField("age", String(calculateAge(selectedDate)));
 
                   setShowCalendar(false);
                 }}

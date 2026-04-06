@@ -98,7 +98,7 @@ const VehicleDetailsForm = () => {
 
     if (!form.registration_num) return "Registration number is required";
 
-    if (!vehicleNumberRegex.test(form.registration_num.toUpperCase()))
+    if (!vehicleNumberRegex.test(form.registration_num))
       return "Invalid registration number (e.g. MH12AB1234)";
 
     if (!form.licence_plate_number) return "License plate number is required";
@@ -116,12 +116,11 @@ const VehicleDetailsForm = () => {
 
     if (!form.color) return "Vehicle color is required";
 
-    if (!form.engine_number || form.engine_number.length < 6)
-      return "Engine number is too short";
+    if (!form.engine_number || form.engine_number.length < 10)
+      return "Engine number must be at least 10 characters";
 
-    if (!form.chassis_number || form.chassis_number.length < 6)
-      return "Chassis number is too short";
-
+    if (!form.chassis_number || form.chassis_number.length < 10)
+      return "Chassis number must be at least 10 characters";
     const dateError = validateInsuranceDate(form.insurance_expiration_date);
     if (dateError) return dateError;
 
@@ -156,13 +155,16 @@ const VehicleDetailsForm = () => {
       });
     }
   };
-
+  const Hint = ({ text }) => <Text style={styles.hintText}>{text}</Text>;
   return (
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
       <BottomDrawer heightPercent={0.85} headerTitle="Vehicle Details">
-        <ScrollView showsVerticalScrollIndicator={false}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ padding: 16 }}
+        >
           <Text style={styles.sectionTitle}>Vehicle Details</Text>
 
           <Text style={styles.desc}>
@@ -175,20 +177,23 @@ const VehicleDetailsForm = () => {
             value={form.vehicle_type}
             onChange={(v) => updateField("vehicle_type", v)}
           />
-
+          <Hint text="Enter type like Bike or Car" />
           <FloatingInput
             label="Vehicle Registration Number"
             required
             value={form.registration_num}
-            onChange={(v) => updateField("registration_num", v)}
+            onChange={(v) => updateField("registration_num", v.toUpperCase())}
           />
-
+          <Hint text="Format: MH12AB1234" />
           <FloatingInput
             label="License Plate Number"
             required
             value={form.licence_plate_number}
-            onChange={(v) => updateField("licence_plate_number", v)}
+            onChange={(v) =>
+              updateField("licence_plate_number", v.toUpperCase())
+            }
           />
+          <Hint text="Same as vehicle number (e.g. DL8CAF1234)" />
 
           <FloatingInput
             label="Owner Name"
@@ -196,22 +201,23 @@ const VehicleDetailsForm = () => {
             value={form.owner_name}
             onChange={(v) => updateField("owner_name", v)}
           />
-
+          <Hint text="Name as per RC book" />
           <FloatingInput
             label="Model"
             required
             value={form.model}
             onChange={(v) => updateField("model", v)}
           />
-
+          <Hint text="e.g. Activa 6G, Swift VXI" />
           <FloatingInput
             label="Year of Manufacture"
             required
             type="number"
+            maxLength={4}
             value={form.manufacture_year}
             onChange={(v) => updateField("manufacture_year", v)}
           />
-
+          <Hint text="Enter 4-digit year (e.g. 2022)" />
           <FloatingInput
             label="Color"
             required
@@ -224,7 +230,7 @@ const VehicleDetailsForm = () => {
             value={form.vehicle_insurance_details}
             onChange={(v) => updateField("vehicle_insurance_details", v)}
           />
-
+          <Hint text="Optional: Insurance company or policy details" />
           <TouchableOpacity onPress={() => setShowCalendar(true)}>
             <FloatingInput
               label="Insurance Expiry Date"
@@ -233,6 +239,7 @@ const VehicleDetailsForm = () => {
               editable={false}
               pointerEvents="none"
             />
+            <Hint text="Select a future expiry date" />
           </TouchableOpacity>
 
           <FloatingInput
@@ -241,14 +248,14 @@ const VehicleDetailsForm = () => {
             value={form.engine_number}
             onChange={(v) => updateField("engine_number", v)}
           />
-
+          <Hint text="Minimum 10 characters (as per RC)" />
           <FloatingInput
             label="Chassis Number"
             required
             value={form.chassis_number}
             onChange={(v) => updateField("chassis_number", v)}
           />
-
+          <Hint text="Usually 17 characters (VIN number)" />
           <TouchableOpacity
             style={[styles.button, loading && { opacity: 0.6 }]}
             disabled={loading}
@@ -350,5 +357,12 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontFamily: fontStyle.medium,
+  },
+  hintText: {
+    fontSize: 12,
+    color: Colors.gray500,
+    marginTop: -6,
+    marginBottom: 8,
+    fontFamily: fontStyle.regular,
   },
 });

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { FloatingInput } from "../../src/components/common/FloatingInput";
 import { OtpInput } from "../../src/components/common/OtpInput";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
@@ -16,14 +17,19 @@ import {
   Dimensions,
   Image,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  Animated,
+  useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
 const OTP_TIMER = 60;
-
+const { height } = Dimensions.get("window");
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
   const phone = useField();
@@ -31,7 +37,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
   const [token, setToken] = useState(null);
-
+  const currentScreen = useAuthStore((s) => s.currentScreen);
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
 
   const isPhoneValid = phone.value.length === 10;
@@ -45,7 +51,11 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   //   };
   //   loadToken();
   // }, []);
-
+  useEffect(() => {
+    if (currentScreen) {
+      router.replace("/"); // 🔥 go to root
+    }
+  }, [currentScreen]);
   /* ---------------- SEND OTP ---------------- */
   const handleSendOTP = async () => {
     const isValid = phone.validate(Validators.mobile);
@@ -89,7 +99,6 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         type: "success",
         text1: "Login Successful",
       });
-      router.replace("/");
     } catch (e) {
       Toast.show({
         type: "error",
@@ -197,7 +206,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
               title={t("verify")}
               fullWidth
               loading={authLoading}
-              disabled={!isOtpComplete}
+              disabled={!isOtpComplete || authLoading}
               onPress={handleVerifyOtp}
             />
 
@@ -216,31 +225,99 @@ const Index = () => {
   const { t } = useTranslation();
   const [step, setStep] = useState("PHONE");
 
+  const { height } = useWindowDimensions();
+
+  const animatedHeight = useRef(new Animated.Value(height * 0.4)).current;
+
+  // 🔥 Base height per step
+  const getBaseHeight = () => {
+    if (step === "PHONE") return height * 0.4;
+    if (step === "OTP") return height * 0.5;
+    return height * 0.4;
+  };
+
+  // ✅ Animate when step changes
+  useEffect(() => {
+    Animated.timing(animatedHeight, {
+      toValue: getBaseHeight(),
+      duration: 250,
+      useNativeDriver: false,
+    }).start();
+  }, [step, height]);
+
+  // ✅ Keyboard handling (FIXED)
+  useEffect(() => {
+    const showSub = Keyboard.addListener("keyboardDidShow", () => {
+      Animated.timing(animatedHeight, {
+        toValue:
+          step === "OTP"
+            ? height * 0.6 // 🔥 bigger for OTP
+            : height * 0.5, // 🔥 smaller for phone
+        duration: 250,
+        useNativeDriver: false,
+      }).start();
+    });
+
+    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
+      Animated.timing(animatedHeight, {
+        toValue: getBaseHeight(), // 🔥 go back to step height
+        duration: 250,
+        useNativeDriver: false,
+      }).start();
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [step, height]);
+
   return (
     <GradientScreen>
-      {/* Header */}
-      <View style={styles.header}>
-        <Image
-          source={require("../../assets/png/logo.webp")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-      </View>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        {/* 🔝 HEADER */}
+        <View style={{ flex: 1 }}>
+          <View style={styles.header}>
+            <Image
+              source={require("../../assets/png/logo.webp")}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
+        </View>
 
-      {/* Bottom Drawer */}
-      <BottomDrawer heightPercent={step === "PHONE" ? 0.4 : 0.5}>
-        <OtpBasedLoginForm step={step} setStep={setStep} />
-        <Text allowFontScaling={false} style={styles.bottomText}>
-          {t("agree_terms")}
-          <TouchableOpacity
-            onPress={() => router.push("/(auth)/termCondition")}
+        {/* 🔽 BOTTOM CARD */}
+        <Animated.View
+          style={[
+            styles.bottomCard,
+            {
+              height: animatedHeight,
+            },
+          ]}
+        >
+          <ScrollView
+            contentContainerStyle={{
+              paddingBottom: 40, // 🔥 prevents hidden content
+            }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <Text allowFontScaling={false} style={styles.termCondi}>
-              {t("terms_conditions")}
+            <OtpBasedLoginForm step={step} setStep={setStep} />
+
+            <Text style={styles.bottomText}>
+              {t("agree_terms")}
+              <TouchableOpacity
+                onPress={() => router.push("/(auth)/termCondition")}
+              >
+                <Text style={styles.termCondi}>{t("terms_conditions")}</Text>
+              </TouchableOpacity>
             </Text>
-          </TouchableOpacity>
-        </Text>
-      </BottomDrawer>
+          </ScrollView>
+        </Animated.View>
+      </KeyboardAvoidingView>
     </GradientScreen>
   );
 };
@@ -263,13 +340,31 @@ const styles = StyleSheet.create({
     gap: 12,
     width: "100%",
   },
+
+  bottomCard: {
+    position: "absolute",
+    bottom: 0,
+    width: "100%",
+    backgroundColor: Colors.card,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    padding: 20,
+  },
+
+  scrollContent: {
+    paddingBottom: 20,
+  },
+
+  drawerContent: {
+    flex: 1, // 🔑 VERY IMPORTANT
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 10,
+  },
   /* Form */
   loginWrapper: {
-    width: "100%",
-    maxWidth: 420,
-    alignSelf: "center",
+    width: "100%", // instead of flex:1
     alignItems: "center",
-    marginVertical: 8,
   },
 
   title: {

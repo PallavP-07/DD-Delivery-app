@@ -102,9 +102,11 @@ export default function Index() {
   }
   // wait until appStatus comes
   if (token && !currentScreen) {
+    return <AppLoader label="Syncing your account..." />;
+  }
+  if (token && !currentScreen && !hydrated) {
     return <AppLoader label="Preparing your app..." />;
   }
-
   /* ---------------- LANGUAGE FLOW ---------------- */
   if (!hasLanguage) {
     return <Redirect href="/select-language-screen" />;
