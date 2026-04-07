@@ -1,123 +1,93 @@
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
 import { useAuthStore } from "../src/store/authStore";
-// import { useOnboardingStore } from "../src/store/onboarding.store";
 import AppLoader from "../src/components/common/AppLoader";
 import { useEffect, useState } from "react";
-// import { connectVendorSocket } from "../src/service/socket";
-// import { getBranch } from "../src/utils/storage";
-// import { getApp } from "@react-native-firebase/app";
-// import FirebaseMessagingService from "../src/service/pushNotificationService";
-// import { useNotificationStore } from "../src/store/notificationStore";
-// import FCMTokenStorage from "../src/utils/fcmTokenStorage";
+import FirebaseMessagingService from "../src/service/pushNotificationService";
+import FCMTokenStorage from "../src/utils/fcmTokenStorage";
 import * as SecureStore from "expo-secure-store";
-// import {
-//   getMessaging,
-//   setBackgroundMessageHandler,
-// } from "@react-native-firebase/messaging";
-
-// const messaging = getMessaging(getApp());
-
-// // Background/Killed state handler
-// setBackgroundMessageHandler(messaging, async (remoteMessage) => {
-//   console.log("🌙 Background/Killed notification:", remoteMessage);
-// });
-
+import { registerBackgroundHandler } from "../src/config/firebaseBackground";
 export default function Index() {
-  const { token, hydrate, fetchAppStatus, currentScreen, hydrated } =
+  const { token, fetchAppStatus, currentScreen, hydrated, profileFetched } =
     useAuthStore();
-  //   const { updateFcmToken } = useNotificationStore();
-  /* ---------------- LANGUAGE ---------------- */
+
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
+  const [fcmInitialized, setFcmInitialized] = useState(false);
 
+  /* ---------------- LANGUAGE CHECK ---------------- */
   useEffect(() => {
-    hydrate();
-  }, []);
-  //   const [fcmInitialized, setFcmInitialized] = useState(false);
-  useEffect(() => {
-    (async () => {
+    const checkLanguage = async () => {
       const lang = await SecureStore.getItemAsync("LANGUAGE");
       setHasLanguage(Boolean(lang));
       setLanguageChecked(true);
-    })();
+    };
+
+    checkLanguage();
   }, []);
+  useEffect(() => {
+    registerBackgroundHandler();
+  }, []);
+  /* ---------------- FETCH APP STATUS ---------------- */
   useEffect(() => {
     if (token) {
       fetchAppStatus();
     }
   }, [token]);
 
-  //   /* connect socket ONLY when both exist */
-  //   useEffect(() => {
-  //     if (!vendorId || !branchId) return;
-  //     connectVendorSocket(String(vendorId), String(branchId));
-  //   }, [vendorId, branchId]);
+  /* ---------------- FCM SETUP (AFTER LOGIN + READY) ---------------- */
+  useEffect(() => {
+    if (!token || !profileFetched || fcmInitialized) return;
 
-  //   useEffect(() => {
-  //     if (!token) return;
+    const setupFCM = async () => {
+      console.log("🚀 Initializing FCM...");
 
-  //     const setupFCM = async () => {
-  //       console.log("🚀 Setting up FCM after login");
-  //       if (fcmInitialized) return; // 👈 move inside
+      const permission = await FirebaseMessagingService.requestPermission();
+      if (!permission) return;
 
-  //       const permission = await FirebaseMessagingService.requestPermission();
+      const fcmToken = await FirebaseMessagingService.getToken();
+      console.log("📲 TOKEN:", fcmToken);
 
-  //       if (!permission) {
-  //         console.log("❌ Notification permission denied");
-  //         return;
-  //       }
+      FirebaseMessagingService.listenForeground();
+      FirebaseMessagingService.listenNotificationOpened();
+      FirebaseMessagingService.listenTokenRefresh();
+      FirebaseMessagingService.checkInitialNotification();
 
-  //       const fcmToken = await FirebaseMessagingService.getFCMToken();
+      setFcmInitialized(true);
+    };
 
-  //       if (!fcmToken) return;
-  //       console.log;
-  //       const storedToken = await FCMTokenStorage.getToken();
+    setupFCM();
+  }, [token, profileFetched]);
+  /* ---------------- LOADING STATES ---------------- */
 
-  //       if (!storedToken || storedToken !== fcmToken) {
-  //         await updateFcmToken({ fcm_token: fcmToken });
-  //       } else {
-  //         // 🔥 ALSO SEND if user just logged in
-  //         await updateFcmToken({ fcm_token: fcmToken });
-  //       }
-
-  //       FirebaseMessagingService.listenForeground();
-  //       FirebaseMessagingService.listenNotificationOpened();
-  //       FirebaseMessagingService.listenTokenRefresh();
-  //       FirebaseMessagingService.checkInitialNotification();
-
-  //       setFcmInitialized(true); // ✅ prevent re-run
-  //     };
-
-  //     setupFCM();
-  //   }, [token, fcmInitialized]);
-  /* ---------------- HARD GATE ---------------- */
-  console.log(token);
-
+  // App hydration
   if (!hydrated) {
     return <AppLoader label="Initializing..." />;
   }
-  /* ---------------- LANGUAGE FLOW ---------------- */
+
+  // Language check
   if (!languageChecked) {
     return <AppLoader label="Loading preferences..." />;
   }
-  // wait until appStatus comes
-  if (token && !currentScreen) {
+
+  // Wait for backend app state
+  if (token && !profileFetched) {
     return <AppLoader label="Syncing your account..." />;
   }
-  if (token && !currentScreen && !hydrated) {
-    return <AppLoader label="Preparing your app..." />;
-  }
+
   /* ---------------- LANGUAGE FLOW ---------------- */
+
   if (!hasLanguage) {
     return <Redirect href="/select-language-screen" />;
   }
 
   /* ---------------- AUTH FLOW ---------------- */
+
   if (!token) {
     return <Redirect href="/(auth)" />;
   }
 
-  /* ---------------- APP FLOW (🔥 MAIN LOGIC) ---------------- */
+  /* ---------------- APP FLOW ---------------- */
+
   switch (currentScreen) {
     case "TERMS":
       return <Redirect href="/(common)/term-condition" />;
@@ -133,6 +103,7 @@ export default function Index() {
 
     case "DASHBOARD":
       return <Redirect href="/(tabs)/orders" />;
+
     default:
       return <AppLoader label="Loading..." />;
   }

@@ -1,34 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const FCM_TOKEN_KEY = "FCM_DEVICE_TOKEN";
+const KEY = "FCM_DEVICE_TOKEN";
 
-class FCMTokenStorage {
-  async saveToken(token) {
-    try {
-      await AsyncStorage.setItem(FCM_TOKEN_KEY, token);
-      console.log("✅ FCM token saved locally");
-    } catch (error) {
-      console.error("❌ Error saving FCM token:", error);
-    }
-  }
+export const saveToken = async (token) => {
+  await AsyncStorage.setItem(KEY, token);
+};
 
-  async getToken() {
-    try {
-      return await AsyncStorage.getItem(FCM_TOKEN_KEY);
-    } catch (error) {
-      console.error("❌ Error getting FCM token:", error);
-      return null;
-    }
-  }
+export const getToken = async () => {
+  return await AsyncStorage.getItem(KEY);
+};
 
-  async removeToken() {
-    try {
-      await AsyncStorage.removeItem(FCM_TOKEN_KEY);
-      console.log("🗑 FCM token removed from storage");
-    } catch (error) {
-      console.error("❌ Error removing FCM token:", error);
-    }
-  }
-}
-
-export default new FCMTokenStorage();
+export const removeToken = async () => {
+  await AsyncStorage.removeItem(KEY);
+};

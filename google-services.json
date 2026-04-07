@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "710883953538",
+    "project_id": "dear-dabba-vendor",
+    "storage_bucket": "dear-dabba-vendor.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:710883953538:android:e1b14f879e923db2b91d9b",
+        "android_client_info": {
+          "package_name": "com.dd.riderapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPPWkoxYGKIb6UihzukJbH1tvrVPL1gI4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:710883953538:android:0a92203bde9545eab91d9b",
+        "android_client_info": {
+          "package_name": "com.ddbba.vendor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPPWkoxYGKIb6UihzukJbH1tvrVPL1gI4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:710883953538:android:0df42c0e744f697bb91d9b",
+        "android_client_info": {
+          "package_name": "com.vendor.deardabba"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPPWkoxYGKIb6UihzukJbH1tvrVPL1gI4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
