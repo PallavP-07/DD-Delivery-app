@@ -29,7 +29,6 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 const OTP_TIMER = 60;
-const { height } = Dimensions.get("window");
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
   const phone = useField();
@@ -43,14 +42,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   const isPhoneValid = phone.value.length === 10;
   const isOtpComplete = otp.every((d) => d !== "");
 
-  /* ---------------- LOAD FCM TOKEN ---------------- */
-  // useEffect(() => {
-  //   const loadToken = async () => {
-  //     const t = await fcmTokenStorage.getToken();
-  //     setToken(t);
-  //   };
-  //   loadToken();
-  // }, []);
+
   useEffect(() => {
     if (currentScreen) {
       router.replace("/"); // 🔥 go to root
@@ -110,7 +102,6 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   /* ---------------- TIMER (FIXED) ---------------- */
   useEffect(() => {
     if (step !== "OTP") return;
-
     const interval = setInterval(() => {
       setTimer((prev) => {
         if (prev <= 1) {
@@ -227,58 +218,66 @@ const Index = () => {
 
   const { height } = useWindowDimensions();
 
-  const animatedHeight = useRef(new Animated.Value(height * 0.4)).current;
+  /* ---------------- ANIMATIONS ---------------- */
 
-  // 🔥 Base height per step
+  const animatedHeight = useRef(new Animated.Value(height * 0.4)).current;
+  const translateY = useRef(new Animated.Value(0)).current;
+
+  /* ---------------- STEP HEIGHT ---------------- */
+
   const getBaseHeight = () => {
-    if (step === "PHONE") return height * 0.4;
-    if (step === "OTP") return height * 0.5;
-    return height * 0.4;
+    if (step === "PHONE") return height * 0.40;
+    if (step === "OTP") return height * 0.45;
+    return height * 0.40;
   };
 
-  // ✅ Animate when step changes
+  /* ---------------- HEIGHT ANIMATION ---------------- */
+
   useEffect(() => {
     Animated.timing(animatedHeight, {
       toValue: getBaseHeight(),
-      duration: 250,
+      duration: 300,
       useNativeDriver: false,
     }).start();
-  }, [step, height]);
+  }, [step]);
 
-  // ✅ Keyboard handling (FIXED)
-  useEffect(() => {
-    const showSub = Keyboard.addListener("keyboardDidShow", () => {
-      Animated.timing(animatedHeight, {
-        toValue:
-          step === "OTP"
-            ? height * 0.6 // 🔥 bigger for OTP
-            : height * 0.5, // 🔥 smaller for phone
-        duration: 250,
-        useNativeDriver: false,
-      }).start();
-    });
+  /* ---------------- KEYBOARD ANIMATION (SMOOTH) ---------------- */
 
-    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
-      Animated.timing(animatedHeight, {
-        toValue: getBaseHeight(), // 🔥 go back to step height
-        duration: 250,
-        useNativeDriver: false,
-      }).start();
-    });
+useEffect(() => {
+  const showSub = Keyboard.addListener("keyboardWillShow", (e) => {
+    Animated.timing(translateY, {
+      toValue:
+        step === "OTP"
+          ? -e.endCoordinates.height * 0.6
+          : -e.endCoordinates.height * 0.5,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  });
 
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, [step, height]);
+  const hideSub = Keyboard.addListener("keyboardWillHide", () => {
+    Animated.timing(translateY, {
+      toValue: 0,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  });
+
+  return () => {
+    showSub.remove();
+    hideSub.remove();
+  };
+}, [step]); // 👈 important
+
+  /* ---------------- UI ---------------- */
 
   return (
     <GradientScreen>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* 🔝 HEADER */}
+        {/* HEADER */}
         <View style={{ flex: 1 }}>
           <View style={styles.header}>
             <Image
@@ -289,19 +288,18 @@ const Index = () => {
           </View>
         </View>
 
-        {/* 🔽 BOTTOM CARD */}
+        {/* BOTTOM CARD */}
         <Animated.View
           style={[
             styles.bottomCard,
             {
               height: animatedHeight,
+              transform: [{ translateY }],
             },
           ]}
         >
           <ScrollView
-            contentContainerStyle={{
-              paddingBottom: 40, // 🔥 prevents hidden content
-            }}
+            contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -312,7 +310,9 @@ const Index = () => {
               <TouchableOpacity
                 onPress={() => router.push("/(auth)/termCondition")}
               >
-                <Text style={styles.termCondi}>{t("terms_conditions")}</Text>
+                <Text style={styles.termCondi}>
+                  {t("terms_conditions")}
+                </Text>
               </TouchableOpacity>
             </Text>
           </ScrollView>

@@ -79,9 +79,23 @@ export const useAuthStore = create((set, get) => ({
 
       return data;
     } catch (error) {
-      console.log("App status error:", error);
-      throw error;
-    }
+  console.log("App status error:", error);
+    set({
+      appStatus: null,
+      user: null,
+      currentScreen: "", 
+      onboardingSteps: {},
+      uiFlags: {},
+      profileFetched: true,
+    });
+
+  // fallback
+  set({
+    profileFetched: true,
+  });
+
+  return { error: true };
+}
   },
 
   /* ================= SEND OTP ================= */

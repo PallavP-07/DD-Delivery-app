@@ -2,10 +2,9 @@ import { Redirect } from "expo-router";
 import { useAuthStore } from "../src/store/authStore";
 import AppLoader from "../src/components/common/AppLoader";
 import { useEffect, useState } from "react";
-import FirebaseMessagingService from "../src/service/pushNotificationService";
-import FCMTokenStorage from "../src/utils/fcmTokenStorage";
+// import FirebaseMessagingService from "../src/service/pushNotificationService";
+// import { registerBackgroundHandler } from "../src/config/firebaseBackground";
 import * as SecureStore from "expo-secure-store";
-import { registerBackgroundHandler } from "../src/config/firebaseBackground";
 export default function Index() {
   const { token, fetchAppStatus, currentScreen, hydrated, profileFetched } =
     useAuthStore();
@@ -24,9 +23,9 @@ export default function Index() {
 
     checkLanguage();
   }, []);
-  useEffect(() => {
-    registerBackgroundHandler();
-  }, []);
+  // useEffect(() => {
+  //   registerBackgroundHandler();
+  // }, []);
   /* ---------------- FETCH APP STATUS ---------------- */
   useEffect(() => {
     if (token) {
@@ -35,28 +34,34 @@ export default function Index() {
   }, [token]);
 
   /* ---------------- FCM SETUP (AFTER LOGIN + READY) ---------------- */
-  useEffect(() => {
-    if (!token || !profileFetched || fcmInitialized) return;
 
-    const setupFCM = async () => {
-      console.log("🚀 Initializing FCM...");
 
-      const permission = await FirebaseMessagingService.requestPermission();
-      if (!permission) return;
+  // useEffect(() => {
+  //   if (!token || !profileFetched || fcmInitialized) return;
 
-      const fcmToken = await FirebaseMessagingService.getToken();
-      console.log("📲 TOKEN:", fcmToken);
+  //   const setupFCM = async () => {
+  //     console.log("🚀 Initializing FCM...");
 
-      FirebaseMessagingService.listenForeground();
-      FirebaseMessagingService.listenNotificationOpened();
-      FirebaseMessagingService.listenTokenRefresh();
-      FirebaseMessagingService.checkInitialNotification();
+  //     const permission = await FirebaseMessagingService.requestPermission();
+  //     if (!permission) return;
 
-      setFcmInitialized(true);
-    };
+  //     const fcmToken = await FirebaseMessagingService.getToken();
+  //     console.log("📲 TOKEN:", fcmToken);
 
-    setupFCM();
-  }, [token, profileFetched]);
+  //     FirebaseMessagingService.listenForeground();
+  //     FirebaseMessagingService.listenNotificationOpened();
+  //     FirebaseMessagingService.listenTokenRefresh();
+  //     FirebaseMessagingService.checkInitialNotification();
+
+  //     setFcmInitialized(true);
+  //   };
+
+  //   setupFCM();
+  // }, [token, profileFetched]);
+
+
+
+
   /* ---------------- LOADING STATES ---------------- */
 
   // App hydration
@@ -81,7 +86,7 @@ export default function Index() {
   }
 
   /* ---------------- AUTH FLOW ---------------- */
-
+console.log(token)
   if (!token) {
     return <Redirect href="/(auth)" />;
   }

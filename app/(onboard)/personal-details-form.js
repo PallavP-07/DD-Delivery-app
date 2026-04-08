@@ -59,7 +59,7 @@ const PersonalDetailsForm = () => {
   const { addressData } = useAddressStore();
   const { submitBasicInfo, loading } = useOnboardingStore();
   const user = useAuthStore((s) => s.user);
-  console.log(user);
+ console.log(addressData)
   const [form, setForm] = useState({
     fullName: "",
     mobile: user?.mobile_number,

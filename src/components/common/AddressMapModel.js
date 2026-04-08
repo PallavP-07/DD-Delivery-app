@@ -115,7 +115,7 @@ export default function AddressPickerModal({ visible, onClose }) {
         longitude: loc.lng,
         displayAddress: data.result.formatted_address,
         fullAddress: data.result.formatted_address, // ✅ FIX
-        isComplete: true, // ✅ FIX
+      
       });
 
       setSearchText(data.result.name);
@@ -167,13 +167,6 @@ export default function AddressPickerModal({ visible, onClose }) {
 
       setLoading(true);
       resetManualForm();
-      // setManualAddress({
-      //   shop: "",
-      //   floor: "",
-      //   building: "",
-      //   pincode: "",
-      //   landmark: "",
-      // });
       setErrors({});
       setIsFormValid(false);
       loadLocation();
@@ -220,7 +213,7 @@ export default function AddressPickerModal({ visible, onClose }) {
             .filter()
             .join(", "),
           fullAddress: "",
-          isComplete: false,
+       
         });
       }
     } catch (error) {
@@ -299,11 +292,10 @@ export default function AddressPickerModal({ visible, onClose }) {
     setErrors((prev) => {
       const nextErrors = { ...prev, [field]: error };
 
-      const hasEmptyRequired =
-        !nextAddress.room ||
-        !nextAddress.building ||
-        !nextAddress.landmark ||
-        !nextAddress.pincode;
+     const hasEmptyRequired =
+  !nextAddress.building ||
+  !nextAddress.landmark ||
+  !nextAddress.pincode;
 
       const hasErrors = Object.values(nextErrors).some(Boolean);
 
@@ -315,8 +307,7 @@ export default function AddressPickerModal({ visible, onClose }) {
 
   const handleManualInputChange = useCallback(
     (field, value) => {
-      const clean =
-        field === "pincode" ? value.replace(/\D/g, "") : value.trim();
+      const clean = field === "pincode" ? value.replace(/\D/g, "") : value;
 
       setManualAddress((prev) => {
         const nextAddress = { ...prev, [field]: clean };
@@ -330,57 +321,58 @@ export default function AddressPickerModal({ visible, onClose }) {
     [validateField],
   );
 
-  const handleSaveManual = () => {
-    if (!isFormValid || !selectedLocation) return;
+const handleSaveManual = () => {
+  if (!selectedLocation) return;
 
-    const fullAddress = [
-      manualAddress.room,
-      manualAddress.floor,
-      manualAddress.building,
-      manualAddress.landmark,
-      manualAddress.pincode,
-      "India",
-    ]
-      .filter(Boolean)
-      .join(", ");
+  // ✅ save to store (your format)
+  setAddressData({
+    room: manualAddress.room,
+    floor: manualAddress.floor,
+    building: manualAddress.building,
+    landmark: manualAddress.landmark,
+    pincode: manualAddress.pincode,
+    latitude: selectedLocation.latitude.toString(),
+    longitude: selectedLocation.longitude.toString(),
+  });
 
-    setAddressData({
-      room: manualAddress.room,
-      floor: manualAddress.floor,
-      building: manualAddress.building,
-      landmark: manualAddress.landmark,
-      pincode: manualAddress.pincode,
-      latitude: selectedLocation.latitude.toString(),
-      longitude: selectedLocation.longitude.toString(),
-    });
+  // ✅ update UI (important)
+  const display = [
+    manualAddress.room,
+    manualAddress.building,
+    manualAddress.landmark,
+    manualAddress.pincode,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
-    setShowManualForm(false);
-  };
+  setSelectedLocation((prev) =>
+    prev
+      ? {
+          ...prev,
+          displayAddress: display || prev.displayAddress,
+        }
+      : prev
+  );
 
-  const handleDoneWithMap = () => {
-    if (!selectedLocation) return;
-    if (!selectedLocation?.latitude || !selectedLocation?.longitude) return;
+  setShowManualForm(false);
+};
 
-    if (!manualAddress.building || !manualAddress.pincode) {
-      Alert.alert("Please complete address details");
-      setShowManualForm(true);
-      return;
-    }
-    let finalAddress = selectedLocation.fullAddress;
+const handleDoneWithMap = () => {
+  if (!selectedLocation) return;
 
-    // fallback
-    if (!finalAddress) {
-      finalAddress = selectedLocation.displayAddress;
-    }
+  // ❗ minimal validation (not strict)
+  if (!manualAddress.building || !manualAddress.pincode) {
+    setShowManualForm(true);
+    return;
+  }
 
-    setAddressData((prev) => ({
-      ...prev,
-      latitude: selectedLocation.latitude.toString(),
-      longitude: selectedLocation.longitude.toString(),
-    }));
+  setAddressData({
+    latitude: selectedLocation.latitude.toString(),
+    longitude: selectedLocation.longitude.toString(),
+  });
 
-    onClose();
-  };
+  onClose();
+};
   if (loading) {
     return (
       <Modal visible={visible} transparent statusBarTranslucent>
@@ -411,7 +403,7 @@ export default function AddressPickerModal({ visible, onClose }) {
           <MapView
             style={StyleSheet.absoluteFillObject}
             ref={mapRef}
-            initialRegion={region}
+            region={region || DEFAULT_REGION}
             onRegionChangeComplete={onRegionChangeComplete}
             showsUserLocation
             showsMyLocationButton={false}
@@ -477,20 +469,15 @@ export default function AddressPickerModal({ visible, onClose }) {
         <View style={styles.bottomContent}>
           <View style={styles.addressPreview}>
             <Text style={styles.addressLabel}>
-              {selectedLocation?.isComplete
-                ? "Complete Address"
-                : "Selected Location"}
+              {manualAddress.building ? "Complete Address" : "Selected Location"
+            }
             </Text>
-            <Text style={styles.addressText}>
-              {selectedLocation?.isComplete
-                ? selectedLocation.fullAddress
-                : selectedLocation?.displayAddress || "Move map to select"}
-            </Text>
-            {selectedLocation?.isComplete && (
-              <Text style={{ color: "#22c55e", fontSize: 12, marginTop: 4 }}>
-                ✓ Address completed
-              </Text>
-            )}
+      <Text style={styles.addressText}>
+  {manualAddress.building
+    ? `${manualAddress.building}, ${manualAddress.pincode}`
+    : selectedLocation?.displayAddress || "Move map to select"}
+</Text>
+    
           </View>
 
           <View style={styles.buttonsRow}>
@@ -502,10 +489,14 @@ export default function AddressPickerModal({ visible, onClose }) {
               <Text style={styles.manualBtnText}>Full Address</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[
-                styles.doneBtn,
-                !selectedLocation && styles.doneBtnDisabled,
-              ]}
+             disabled={
+  !manualAddress.building || !manualAddress.pincode
+}
+          style={[
+  styles.doneBtn,
+  (!manualAddress.building || !manualAddress.pincode) &&
+    styles.doneBtnDisabled,
+]}
               onPress={handleDoneWithMap}
             >
               <Text style={styles.doneBtnText}>Done</Text>
@@ -529,12 +520,12 @@ export default function AddressPickerModal({ visible, onClose }) {
             {/* KEYBOARD SAFE AREA */}
             <View style={{ flex: 1, justifyContent: "flex-end" }}>
               <View
-                style={[styles.manualSheet, { marginBottom: keyboardHeight }]}
+                style={[styles.manualSheet, { paddingBottom: 0.6 }]}
               >
                 {/* HEADER */}
                 <View style={styles.sheetHeader}>
                   <View>
-                    <Text style={styles.sheetTitle}>Restaurant Address</Text>
+                    <Text style={styles.sheetTitle}>Personal Address</Text>
                     <Text
                       style={{
                         fontSize: 12,
@@ -542,8 +533,7 @@ export default function AddressPickerModal({ visible, onClose }) {
                         marginBottom: 10,
                       }}
                     >
-                      📍 Location is picked from map. Fill remaining address
-                      details.
+                      Fill Remaining Address Details.
                     </Text>
                   </View>
 
@@ -565,12 +555,12 @@ export default function AddressPickerModal({ visible, onClose }) {
                   contentContainerStyle={styles.formContent}
                 >
                   {/* ROW */}
-                  {/* ROW */}
                   <View style={styles.inputRow}>
                     <TextInput
-                      placeholder="Room / Flat No."
+                      placeholder="Room No"
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.room}
+                      placeholderTextColor="#464646"
                       onChangeText={(text) =>
                         handleManualInputChange("room", text)
                       }
@@ -580,6 +570,7 @@ export default function AddressPickerModal({ visible, onClose }) {
                       placeholder="Floor"
                       style={[styles.input, styles.halfInput]}
                       value={manualAddress.floor}
+                      placeholderTextColor="#373737"
                       onChangeText={(text) =>
                         handleManualInputChange("floor", text)
                       }
@@ -649,10 +640,10 @@ export default function AddressPickerModal({ visible, onClose }) {
                   <TouchableOpacity
                     style={[
                       styles.saveBtn,
-                      !isFormValid && styles.saveBtnDisabled,
+                      
                     ]}
                     onPress={handleSaveManual}
-                    disabled={!isFormValid}
+                    // disabled={!isFormValid}
                   >
                     <Text style={styles.saveBtnText}>Save & Continue</Text>
                   </TouchableOpacity>
@@ -869,8 +860,8 @@ const styles = StyleSheet.create({
 
   sheetHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
     marginBottom: 16,
+    justifyContent: "space-between",
   },
 
   sheetTitle: {
@@ -880,10 +871,9 @@ const styles = StyleSheet.create({
   },
 
   cancelHeaderText: {
-    color: "#3c3c3c",
+    color: Colors.brandRed,
     fontSize: Typography.small,
-    fontFamily: fontStyle.regular,
-    marginEnd: 20,
+    fontFamily: fontStyle.semiBold,
   },
 
   /* ================= FORM ================= */
@@ -902,13 +892,13 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#ffffff",
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 14,
     fontSize: 14,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "#c0c0c0",
   },
 
   halfInput: {

@@ -181,8 +181,8 @@ const VehicleDetailsForm = () => {
           <FloatingInput
             label="Vehicle Registration Number"
             required
-            value={form.registration_num}
-            onChange={(v) => updateField("registration_num", v.toUpperCase())}
+           value={form.registration_num?.toUpperCase()}
+            onChange={(v) => updateField("registration_num", v)}
           />
           <Hint text="Format: MH12AB1234" />
           <FloatingInput
