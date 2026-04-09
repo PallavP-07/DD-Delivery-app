@@ -47,7 +47,7 @@ const TermCondition = () => {
       setLoading(false);
     }
   };
-  console.log(user);
+
   return (
     <GradientScreen>
       <CommonHeader title="Terms & Conditions" />

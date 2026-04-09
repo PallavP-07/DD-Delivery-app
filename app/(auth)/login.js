@@ -42,14 +42,12 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   const isPhoneValid = phone.value.length === 10;
   const isOtpComplete = otp.every((d) => d !== "");
 
-
   /* ---------------- SEND OTP ---------------- */
   const handleSendOTP = async () => {
     const isValid = phone.validate(Validators.mobile);
     if (!isValid) return;
 
     try {
-      console.log(phone.value);
       await sendOtp(phone.value);
 
       Toast.show({
@@ -87,7 +85,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         text1: "Login Successful",
       });
 
-      router.push("/")
+      router.push("/");
     } catch (e) {
       Toast.show({
         type: "error",
@@ -223,9 +221,9 @@ const Index = () => {
   /* ---------------- STEP HEIGHT ---------------- */
 
   const getBaseHeight = () => {
-    if (step === "PHONE") return height * 0.40;
+    if (step === "PHONE") return height * 0.4;
     if (step === "OTP") return height * 0.45;
-    return height * 0.40;
+    return height * 0.4;
   };
 
   /* ---------------- HEIGHT ANIMATION ---------------- */
@@ -240,31 +238,31 @@ const Index = () => {
 
   /* ---------------- KEYBOARD ANIMATION (SMOOTH) ---------------- */
 
-useEffect(() => {
-  const showSub = Keyboard.addListener("keyboardWillShow", (e) => {
-    Animated.timing(translateY, {
-      toValue:
-        step === "OTP"
-          ? -e.endCoordinates.height * 0.6
-          : -e.endCoordinates.height * 0.5,
-      duration: 300,
-      useNativeDriver: true,
-    }).start();
-  });
+  useEffect(() => {
+    const showSub = Keyboard.addListener("keyboardWillShow", (e) => {
+      Animated.timing(translateY, {
+        toValue:
+          step === "OTP"
+            ? -e.endCoordinates.height * 0.6
+            : -e.endCoordinates.height * 0.5,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    });
 
-  const hideSub = Keyboard.addListener("keyboardWillHide", () => {
-    Animated.timing(translateY, {
-      toValue: 0,
-      duration: 300,
-      useNativeDriver: true,
-    }).start();
-  });
+    const hideSub = Keyboard.addListener("keyboardWillHide", () => {
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    });
 
-  return () => {
-    showSub.remove();
-    hideSub.remove();
-  };
-}, [step]); // 👈 important
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [step]); // 👈 important
 
   /* ---------------- UI ---------------- */
 
@@ -307,9 +305,7 @@ useEffect(() => {
               <TouchableOpacity
                 onPress={() => router.push("/(auth)/termCondition")}
               >
-                <Text style={styles.termCondi}>
-                  {t("terms_conditions")}
-                </Text>
+                <Text style={styles.termCondi}>{t("terms_conditions")}</Text>
               </TouchableOpacity>
             </Text>
           </ScrollView>

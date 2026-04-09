@@ -59,7 +59,7 @@ const PersonalDetailsForm = () => {
   const { addressData } = useAddressStore();
   const { submitBasicInfo, loading } = useOnboardingStore();
   const user = useAuthStore((s) => s.user);
-  console.log(addressData);
+
   const [form, setForm] = useState({
     fullName: "",
     mobile: user?.mobile_number,
@@ -124,11 +124,11 @@ const PersonalDetailsForm = () => {
       .filter(Boolean)
       .join(", ");
   };
-useEffect(() => {
-  if (showCalendar && form.dob) {
-    setSelectedDate(form.dob);
-  }
-}, [showCalendar]);
+  useEffect(() => {
+    if (showCalendar && form.dob) {
+      setSelectedDate(form.dob);
+    }
+  }, [showCalendar]);
   const toggleDeliveryType = (type) => {
     setDeliveryType((prev) => {
       // If tiffin selected → clear others
@@ -474,14 +474,15 @@ useEffect(() => {
               />
             </>
           )}
-
-          <PrimaryButton
-            fullWidth
-            title="Save & Proceed"
-            loading={loading}
-            disabled={loading}
-            onPress={handleSubmit}
-          />
+          <View style={{ marginTop: 20 }}>
+            <PrimaryButton
+              fullWidth
+              title="Save & Proceed"
+              loading={loading}
+              disabled={loading}
+              onPress={handleSubmit}
+            />
+          </View>
         </ScrollView>
         <Modal visible={showCalendar} transparent animationType="slide">
           <View style={styles.modalOverlay}>

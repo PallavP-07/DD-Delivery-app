@@ -8,115 +8,173 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Dimensions,
+  AppState,
 } from "react-native";
 import * as Location from "expo-location";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { Colors, fontStyle, Radius, Typography } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
-import { LinearGradient } from "expo-linear-gradient";
 import { useAgentStore } from "../../src/store/agentStore";
+import OrdersBottomSheet from "../../src/components/common/OrdersBottomSheet";
+import { useRef } from "react";
+import { Animated } from "react-native";
+import { useRouter } from "expo-router";
+import {
+  requestLocationPermission,
+  checkLocationEnabled,
+  startLiveTracking,
+  startBackgroundTracking,
+  stopBackgroundTracking,
+} from "../../src/service/locationService";
+import LocationBlocked from "../../src/components/common/LocationBlocker";
+const { width } = Dimensions.get("window");
+
+const isSmallDevice = width < 360;
+const isTablet = width >= 768;
 
 const Orders = () => {
-  const { getProfile, profile, loading, toggleOnlineStatus } = useAgentStore();
+  const { getProfile, profile, toggleOnlineStatus } = useAgentStore();
+  const [locationEnabled, setLocationEnabled] = useState(true);
+  const router = useRouter();
 
+  const activeOrders = [
+    { id: "ORD001", status: "accepted" },
+    { id: "ORD002", status: "picked" },
+  ];
+
+  const hasActiveOrders = activeOrders.length > 0;
   useEffect(() => {
-    getProfile(); // 🔥 fetch data
+    getProfile();
   }, []);
 
-  console.log(profile);
-
   const isOnline = profile?.is_online === 1;
-  const getLocation = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission denied");
-      return null;
-    }
-    const location = await Location.getCurrentPositionAsync({});
-    return location.coords;
-  };
+
   const handleSOS = async () => {
-    const coords = await getLocation();
-    if (!coords) return;
-    const payload = {
-      latitude: coords.latitude,
-      longitude: coords.longitude,
-      time: new Date().toISOString(),
+    try {
+      const location = await Location.getCurrentPositionAsync({});
+      const coords = location.coords;
+
+      console.log("🚨 SOS location:", coords);
+
+      Alert.alert("SOS Sent", "Help request sent successfully");
+    } catch (e) {
+      Alert.alert("Error", "Unable to fetch location");
+    }
+  };
+  const blinkAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", async (state) => {
+      if (state === "active") {
+        const enabled = await checkLocationEnabled();
+        setLocationEnabled(enabled);
+      }
+    });
+
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!isOnline) return;
+
+    let subscription;
+
+    const initLocation = async () => {
+      const hasPermission = await requestLocationPermission();
+      if (!hasPermission) return;
+
+      const isEnabled = await checkLocationEnabled();
+      if (!isEnabled) return;
+
+      subscription = await startLiveTracking();
+
+      try {
+        await startBackgroundTracking();
+      } catch (e) {
+        console.log("❌ BG error:", e.message);
+      }
     };
-    console.log("SOS SENT:", payload);
-    Alert.alert("SOS Sent", "Help request has been sent successfully");
-  };
 
-  const handleSOSPress = () => {
-    Alert.alert(
-      "Emergency SOS",
-      "Do you want to send your location to support?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Send", onPress: handleSOS },
-      ],
-    );
-  };
+    initLocation();
+
+    return () => {
+      subscription?.remove();
+      stopBackgroundTracking();
+    };
+  }, [isOnline]);
+  useEffect(() => {
+    if (!isOnline) return;
+
+    const interval = setInterval(async () => {
+      const enabled = await checkLocationEnabled();
+      setLocationEnabled(enabled);
+    }, 15000); // slower = better UX
+
+    return () => clearInterval(interval);
+  }, [isOnline]);
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(blinkAnim, {
+          toValue: 0.2,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(blinkAnim, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ]),
+    ).start();
+  }, []);
+
+  if (!locationEnabled) {
+    return <LocationBlocked />;
+  }
   return (
-    <GradientScreen>
-      <View style={styles.container}>
-        {/* -------- HEADER -------- */}
-        <LinearGradient
-          colors={isOnline ? ["#5BB834", "#3e7d24"] : ["#9E9E9E", "#BDBDBD"]}
-          style={styles.header}
-        >
-          <View style={styles.userRow}>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Image
-                source={{ uri: "https://i.pravatar.cc/1600" }}
-                style={styles.avatar}
-              />
-
-              <View>
-                <Text style={styles.name}>
-                  {profile?.personal_info?.full_name || "User"}
-                </Text>
-                <Text style={styles.sub}>0 orders delivered</Text>
+    <>
+      <GradientScreen>
+        <View style={styles.container}>
+          {/* HEADER */}
+          <LinearGradient
+            colors={isOnline ? ["#69c243", "#56b72c"] : ["#9E9E9E", "#BDBDBD"]}
+            style={styles.header}
+          >
+            <View style={styles.userRow}>
+              <View style={styles.userInfo}>
+                <Image
+                  source={{ uri: "https://i.pravatar.cc/300" }}
+                  style={styles.avatar}
+                />
+                <View>
+                  <Text style={styles.name}>
+                    {profile?.personal_info?.full_name || "User"}
+                  </Text>
+                  <Text style={styles.sub}>0 orders delivered</Text>
+                </View>
               </View>
+
+              <TouchableOpacity style={styles.sos} onPress={handleSOS}>
+                <Text style={styles.sosText}>SOS</Text>
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity style={styles.sos} onPress={handleSOSPress}>
-              <Text style={styles.sosText}>SOS</Text>
-            </TouchableOpacity>
-          </View>
 
-          {/* STATUS */}
-          <View style={styles.switchWrapper}>
-            <Switch
-              value={isOnline}
-              onValueChange={async (value) => {
-                try {
-                  await toggleOnlineStatus(value);
-                } catch (err) {
-                  console.log(err);
-                }
-              }}
-              trackColor={{
-                false: "#ccc",
-                true: "#2E7D32",
-              }}
-              thumbColor={"#fff"}
-            />
+            <View style={styles.switchWrapper}>
+              <Switch value={isOnline} onValueChange={toggleOnlineStatus} />
+              <Text style={styles.statusText}>
+                {isOnline ? "Online" : "Offline"}
+              </Text>
+            </View>
+          </LinearGradient>
 
-            <Text
-              style={[styles.statusText, { color: isOnline ? "#fff" : "#333" }]}
-            >
-              {isOnline ? "Online" : "Offline"}
-            </Text>
-          </View>
-        </LinearGradient>
-        {/* -------- BODY -------- */}
-        <ScrollView
-          contentContainerStyle={{ paddingBottom: 120 }}
-          showsVerticalScrollIndicator={false}
-        >
+          {/* BODY */}
+
           <View style={[styles.content, !isOnline && styles.disabled]}>
-            {/* -------- CARDS -------- */}
-            <View style={styles.cardRow}>
+            {/* CARDS */}
+            <View style={styles.cardContainer}>
               {/* BIG CARD */}
               <LinearGradient
                 colors={["#2E7D32", "#66BB6A"]}
@@ -130,7 +188,7 @@ const Orders = () => {
 
                   <Image
                     source={require("../../assets/png/rider.png")}
-                    style={styles.cardImage}
+                    style={styles.bigImage}
                   />
                 </View>
               </LinearGradient>
@@ -138,10 +196,10 @@ const Orders = () => {
               {/* SMALL CARDS */}
               <View style={styles.sideCards}>
                 <LinearGradient
-                  colors={["#ffffff", "#F1F8E9"]}
+                  colors={["#fff", "#F1F8E9"]}
                   style={styles.smallCard}
                 >
-                  <View style={styles.smallCardContent}>
+                  <View style={styles.smallRow}>
                     <Image
                       source={require("../../assets/png/tips.png")}
                       style={styles.smallImg}
@@ -154,43 +212,74 @@ const Orders = () => {
                 </LinearGradient>
 
                 <LinearGradient
-                  colors={["#ffffff", "#E3F2FD"]}
+                  colors={["#fff", "#E3F2FD"]}
                   style={styles.smallCard}
                 >
-                  <View style={styles.smallCardContent}>
+                  <View style={styles.smallRow}>
                     <Image
                       source={require("../../assets/png/wallet.png")}
                       style={styles.smallImg}
                     />
                     <View>
-                      <Text style={styles.cardLabel}>Wallet Balance</Text>
+                      <Text style={styles.cardLabel}>Wallet</Text>
                       <Text style={styles.value}>₹0</Text>
                     </View>
                   </View>
                 </LinearGradient>
               </View>
             </View>
-            {/* -------- ILLUSTRATION -------- */}
-            <View style={styles.illustrationBox}>
-              <Image
-                source={
-                  isOnline
-                    ? require("../../assets/png/online.png")
-                    : require("../../assets/png/offline.png")
-                }
-                style={styles.illustration}
-              />
 
-              <Text style={styles.bottomText}>
-                {isOnline
-                  ? "No Delivery has been assign yet"
-                  : "You are offline"}
-              </Text>
+            {/* ILLUSTRATION */}
+            <View style={styles.illustrationBox}>
+              {hasActiveOrders ? (
+                <TouchableOpacity
+                  style={styles.activeOrderBox}
+                  onPress={() => router.push("/(orders)/active-orders")}
+                >
+                  <View style={styles.rowBetween}>
+                    <Text style={styles.activeText}>
+                      {activeOrders.length} Active Orders
+                    </Text>
+
+                    <Animated.View
+                      style={[
+                        styles.blinkDot,
+                        {
+                          opacity: blinkAnim,
+                          transform: [{ scale: blinkAnim }],
+                        },
+                      ]}
+                    />
+                  </View>
+
+                  <Text style={styles.subText}>
+                    Tap to manage your deliveries
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <>
+                  <Image
+                    source={
+                      isOnline
+                        ? require("../../assets/png/online.png")
+                        : require("../../assets/png/offline.png")
+                    }
+                    style={styles.illustration}
+                  />
+
+                  <Text style={styles.bottomText}>
+                    {isOnline
+                      ? "No deliveries assigned yet"
+                      : "You are offline"}
+                  </Text>
+                </>
+              )}
             </View>
           </View>
-        </ScrollView>
-      </View>
-    </GradientScreen>
+        </View>
+      </GradientScreen>
+      <OrdersBottomSheet />
+    </>
   );
 };
 
@@ -204,8 +293,8 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    paddingTop: 10,
-    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingHorizontal: 16,
     paddingBottom: 20,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
@@ -213,95 +302,80 @@ const styles = StyleSheet.create({
 
   userRow: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    alignItems: "center",
+  },
+
+  userInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
 
   avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 2,
-    borderColor: "#fff",
+    width: isTablet ? 60 : 48,
+    height: isTablet ? 60 : 48,
+    borderRadius: 50,
   },
 
   name: {
-    fontSize: Typography.h3,
-    color: Colors.textLight,
+    fontSize: isTablet ? 20 : 16,
+    color: "#fff",
     fontFamily: fontStyle.semiBold,
   },
 
   sub: {
-    fontSize: Typography.small,
-    color: Colors.textLight,
-  },
-
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    marginTop: 16,
-  },
-
-  statusText: {
-    marginLeft: 10,
-    fontSize: Typography.body,
-    fontFamily: fontStyle.semiBold,
+    fontSize: 12,
+    color: "#eee",
   },
 
   sos: {
-    backgroundColor: "#FF3B30",
+    backgroundColor: "#ff3b30",
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-    elevation: 4,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
 
   sosText: {
-    color: Colors.textLight,
-    fontSize: Typography.small,
-    fontFamily: fontStyle.regular,
+    color: "#fff",
+    fontSize: 12,
   },
+
   switchWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    alignSelf: "flex-end",
+    marginTop: 10,
   },
+
+  statusText: {
+    marginLeft: 8,
+    color: "#fff",
+  },
+
+  scroll: {
+    paddingBottom: 120,
+  },
+
   content: {
     padding: 16,
   },
-  overlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(200,200,200,0.3)",
-    zIndex: 10,
-  },
+
   disabled: {
-    opacity: 0.5, // ✅ offline grey effect
-  },
-  cardRow: {
-    flexDirection: "row",
-    gap: 14,
+    opacity: 0.5,
   },
 
-  /* BIG CARD */
+  /* CARDS */
+  cardContainer: {
+    flexDirection: isSmallDevice ? "column" : "row",
+    gap: 12,
+    marginTop: 20,
+  },
+
   bigCard: {
     flex: 1,
-    height: 170,
-    borderRadius: 22,
+    borderRadius: 20,
     padding: 16,
-    justifyContent: "center",
-
-    shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    minHeight: 140,
   },
 
   bigCardContent: {
@@ -310,86 +384,104 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  /* SMALL SIDE */
+  bigImage: {
+    width: isTablet ? 100 : 70,
+    height: isTablet ? 100 : 70,
+    resizeMode: "contain",
+  },
+
   sideCards: {
     flex: 1,
-    height: 170,
     justifyContent: "space-between",
     gap: 10,
   },
 
   smallCard: {
-    flex: 1,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 12,
-    justifyContent: "center",
-
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    flex: 1,
   },
 
-  smallCardContent: {
+  smallRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
 
-  /* IMAGES */
-  cardImage: {
-    width: 80,
-    height: 80,
-    resizeMode: "contain",
-  },
-
   smallImg: {
-    width: 34,
-    height: 34,
-    resizeMode: "contain",
+    width: 32,
+    height: 32,
   },
 
-  /* TEXT */
   cardLabelWhite: {
-    fontSize: 13,
+    fontSize: 12,
     color: "#E8F5E9",
-    fontFamily: fontStyle.medium,
-    marginBottom: 4,
   },
 
   bigValueWhite: {
-    fontSize: 42,
+    fontSize: isTablet ? 40 : 32,
     color: "#fff",
-    fontFamily: fontStyle.bold,
-    letterSpacing: 1,
+    fontWeight: "bold",
   },
 
   cardLabel: {
     fontSize: 12,
     color: "#666",
-    fontFamily: fontStyle.medium,
   },
 
   value: {
-    fontSize: 20,
-    color: "#1B1B1B",
-    fontFamily: fontStyle.bold,
+    fontSize: 18,
+    fontWeight: "bold",
   },
+
   illustrationBox: {
     alignItems: "center",
-    marginTop: 40,
+    marginTop: 10,
   },
 
   illustration: {
-    width: 260,
-    height: 260,
+    width: "80%",
+    height: undefined,
+    aspectRatio: 1,
     resizeMode: "contain",
   },
 
   bottomText: {
     marginTop: 16,
-    fontSize: 16,
-    color: "#333",
+    fontSize: Typography.body,
+    color: Colors.textDark,
+    fontFamily: fontStyle.semiBold,
+    textAlign: "center",
+  },
+
+  activeOrderBox: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderRadius: 16,
+    elevation: 4,
+    width: "100%",
+    marginTop: 20,
+  },
+
+  activeText: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: Colors.primary,
+  },
+
+  subText: {
+    marginTop: 6,
+    color: "#666",
+  },
+  rowBetween: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  blinkDot: {
+    width: 20,
+    height: 20,
+    borderRadius: Radius.round,
+    backgroundColor: Colors.primary,
   },
 });

@@ -60,14 +60,14 @@ const ProfileScreen = () => {
     },
     {
       label: t("my_payment"),
-      icon: <MaterialIcons name="payments" size={moderateScale(22)} />,
+      icon: (
+        <MaterialIcons name="account-balance-wallet" size={moderateScale(22)} />
+      ),
       onPress: () => router.push("/(profile)/payment-screen"),
     },
     {
-      label: t("transfer_ownership"),
-      icon: (
-        <Ionicons name="swap-horizontal-outline" size={moderateScale(22)} />
-      ),
+      label: t("Gigs"),
+      icon: <Ionicons name="briefcase-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/transfer-ownership"),
     },
     {
@@ -76,13 +76,13 @@ const ProfileScreen = () => {
       onPress: () => router.push("/(profile)/app-setting"),
     },
     {
-      label: t("learning"),
-      icon: <Ionicons name="school-outline" size={moderateScale(22)} />,
+      label: t("My Delivery"),
+      icon: <Ionicons name="cube-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/learning-center"),
     },
     {
-      label: t("refer_app"),
-      icon: <Ionicons name="share-social-outline" size={moderateScale(22)} />,
+      label: t("Wallet"),
+      icon: <Ionicons name="wallet-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/refer-app"),
     },
     {

@@ -94,7 +94,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {!isConnected && <OfflineScreen />}
-      <View style={{ flex: 1, backgroundColor: Colors.primary }}>
+      <View style={{ flex: 1, backgroundColor: Colors.lightBackground }}>
         <Slot />
         <Toast config={toastConfig} />
       </View>

@@ -15,7 +15,12 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.dd.riderapp"
+      "bundleIdentifier": "com.dd.riderapp",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "infoPlist": {
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Allow location for delivery tracking",
+        "NSLocationWhenInUseUsageDescription": "Allow location access"
+      }
     },
     "android": {
       "config": {
@@ -31,7 +36,10 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.dd.riderapp",
       "permissions": [
-        "CAMERA"
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "googleServicesFile": "./google-services.json",
@@ -41,9 +49,7 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
-      "@react-native-firebase/app",
-      "@react-native-firebase/messaging"
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
