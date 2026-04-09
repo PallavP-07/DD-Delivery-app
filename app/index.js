@@ -88,7 +88,7 @@ export default function Index() {
   /* ---------------- AUTH FLOW ---------------- */
 console.log(token)
   if (!token) {
-    return <Redirect href="/(auth)" />;
+    return <Redirect href="/(auth)/login" />;
   }
 
   /* ---------------- APP FLOW ---------------- */

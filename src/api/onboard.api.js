@@ -20,7 +20,11 @@ export const onboardingApi = {
 
   /* ---------------- VEHICLE DETAILS ---------------- */
   vehicleDetails: (data) =>
-    api.post(ENDPOINTS.ONBOARDING.VEHICLE_DETAILS, data),
+    api.post(ENDPOINTS.ONBOARDING.VEHICLE_DETAILS, data, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
 
   /* ---------------- BANK DETAILS ---------------- */
   bankDetails: (data) => api.post(ENDPOINTS.ONBOARDING.BANK_DETAILS, data),
@@ -31,4 +35,5 @@ export const onboardingApi = {
 
   /* ---------------- DELIVERY KIT ---------------- */
   deliveryKit: (data) => api.post(ENDPOINTS.ONBOARDING.DELIVERY_KIT, data),
+  deliveryKitAddress:(data)=> api.post(ENDPOINTS.ONBOARDING.DELIVERY_KIT_ADDRESS,data),
 };

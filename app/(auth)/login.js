@@ -43,11 +43,6 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   const isOtpComplete = otp.every((d) => d !== "");
 
 
-  useEffect(() => {
-    if (currentScreen) {
-      router.replace("/"); // 🔥 go to root
-    }
-  }, [currentScreen]);
   /* ---------------- SEND OTP ---------------- */
   const handleSendOTP = async () => {
     const isValid = phone.validate(Validators.mobile);
@@ -91,6 +86,8 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         type: "success",
         text1: "Login Successful",
       });
+
+      router.push("/")
     } catch (e) {
       Toast.show({
         type: "error",

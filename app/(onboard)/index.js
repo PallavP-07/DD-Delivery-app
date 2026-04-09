@@ -70,8 +70,13 @@ export default function AccordionScreen() {
 
     // if all completed → collapse
     if (!found) {
-      setActiveIndex(null);
-    }
+    setActiveIndex(null);
+
+    // small delay (optional but safer)
+    setTimeout(() => {
+      router.replace("/(common)/verification-screen"); // 👈 change to your home route
+    }, 300);
+  }
   }, [onboardingSteps]);
 
   /* ---------------- REFRESH ON SCREEN FOCUS ---------------- */
@@ -106,7 +111,7 @@ export default function AccordionScreen() {
                 isCompleted={isCompleted}
                 points={stepData?.stars}
                 onPress={() => {
-                  if (isCompleted) return; // 🔥 lock completed
+                  if (isCompleted) return;
 
                   setActiveIndex((prev) => (prev === index ? null : index));
                 }}
@@ -115,7 +120,6 @@ export default function AccordionScreen() {
                   disabled={isCompleted}
                   onPress={() => {
                     if (isCompleted) return;
-
                     router.push({
                       pathname: step.screen,
                       params: { stepIndex: index },

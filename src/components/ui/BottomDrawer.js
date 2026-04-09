@@ -1,12 +1,11 @@
 import React from "react";
 import {
-  Keyboard,
-  Platform,
   StyleSheet,
   Text,
-  TouchableWithoutFeedback,
   View,
   useWindowDimensions,
+  Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
@@ -21,62 +20,61 @@ import {
 
 export default function BottomDrawer({
   children,
-  heightPercent = 0.7,
+  heightPercent = 0.85, // safer default
   headerTitle,
 }) {
   const { height, width } = useWindowDimensions();
-
   const isTablet = width >= 768;
 
-  // responsive height
-  const drawerHeight =
-    height * (isTablet ? heightPercent * 0.8 : heightPercent);
+  // ✅ limit height (prevents going above screen)
+  const maxHeight = height * (isTablet ? 0.7 : 0.9);
+  const drawerHeight = Math.min(height * heightPercent, maxHeight);
 
   return (
-    <View style={[styles.wrapper, Shadows.lg]}>
+    <View style={[styles.wrapper]}>
       {headerTitle && (
         <View style={styles.header}>
-          <Text allowFontScaling={false} style={styles.headerTitle}>
-            {headerTitle}
-          </Text>
+          <Text style={styles.headerTitle}>{headerTitle}</Text>
         </View>
       )}
 
-      <View style={[styles.drawer, { height: drawerHeight }]}>
-        <KeyboardAwareScrollView
-          enableOnAndroid
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}
-          extraScrollHeight={Platform.OS === "ios" ? 24 : 40}
-          contentContainerStyle={[styles.content, { flexGrow: 1 }]}
-        >
-          {children}
-        </KeyboardAwareScrollView>
-      </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <View style={[styles.drawer, { maxHeight: drawerHeight }]}>
+          <KeyboardAwareScrollView
+            enableOnAndroid
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+            extraScrollHeight={80}
+            contentContainerStyle={styles.content}
+          >
+            {children}
+          </KeyboardAwareScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   wrapper: {
     flex: 1,
     justifyContent: "flex-end",
   },
 
-  // overlay: {
-  //   ...StyleSheet.absoluteFillObject,
-  //   backgroundColor: Colors.overlay, // nicer dim effect
-  // },
-
   header: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
   },
+
   headerTitle: {
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.h3,
     color: Colors.textDark,
   },
+
   drawer: {
     backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xxl,
@@ -86,7 +84,8 @@ const styles = StyleSheet.create({
   },
 
   content: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.xxl,
+    paddingBottom: 100, // 👈 important for keyboard space
   },
 });

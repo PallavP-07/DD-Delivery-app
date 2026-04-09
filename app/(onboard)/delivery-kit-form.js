@@ -16,6 +16,7 @@ import { router } from "expo-router";
 import { Colors, fontStyle, Radius } from "../../src/theme";
 import { useOnboardingStore } from "../../src/store/onboardingStore";
 import Toast from "react-native-toast-message";
+import { useAuthStore } from "../../src/store/authStore";
 
 const sizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 
@@ -23,13 +24,20 @@ const kitData = [
   {
     id: "tshirt",
     name: "T-shirt",
-    image: require("../../assets/cloth-kits/img-1.png"),
+    image: require("../../assets/png/t-shirt.png"),
     chest: [39, 41, 42.5, 44, 45.5, 48.5],
     length: [28.5, 29, 29.5, 29.75, 30, 31],
   },
   {
     id: "shirt",
     name: "Full Shirt",
+    image: require("../../assets/png/full-sleeve.png"),
+    chest: [39, 41, 42.5, 44, 45.5, 48.5],
+    length: [28.5, 29, 29.5, 29.75, 30, 31],
+  },
+  {
+    id: "jacket",
+    name: "Jacket",
     image: require("../../assets/png/full-sleeve.png"),
     chest: [39, 41, 42.5, 44, 45.5, 48.5],
     length: [28.5, 29, 29.5, 29.75, 30, 31],
@@ -55,8 +63,10 @@ const kitData = [
 const DeliveryKitForm = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [selection, setSelection] = useState({});
-  const { submitDeliveryKit, loading } = useOnboardingStore();
+  const { submitDeliveryKit, loading, address,submitDeliveryKitAddress } = useOnboardingStore();
+  const {user }=useAuthStore();
   /* ---------------- SELECT SIZE ---------------- */
+
   const selectSize = (id, size) => {
     setSelection((prev) => ({
       ...prev,
@@ -85,7 +95,7 @@ const DeliveryKitForm = () => {
   /* ---------------- FINAL PAYLOAD ---------------- */
   const handleSubmit = async () => {
     try {
-      const payload = Object.keys(selection)
+      const kitPayload = Object.keys(selection)
         .filter((key) => selection[key]?.selected)
         .map((key) => {
           const item = selection[key];
@@ -95,26 +105,31 @@ const DeliveryKitForm = () => {
             : { type: key, selected: true };
         });
 
-      // 🔥 API CALL
-      const res = await submitDeliveryKit(payload);
+      const addressPayload = {
+        agent_id :user.id,
+        mobile_number : address.mobile,
+        address: address.address,
+        pincode: address.pincode,
+        city: address.city,
+        state: address.state,
+      };
+      await Promise.all([
+        submitDeliveryKit(kitPayload),
+        submitDeliveryKitAddress(addressPayload),
+      ]);
 
-      console.log("API RESPONSE:", res);
-
-      // ✅ SUCCESS TOAST
       Toast.show({
         type: "success",
-        text1: "Success 🎉",
-        text2: "Delivery kit submitted successfully",
+        text1: "Request submitted 🎉",
       });
-      setSelection({});
+         setTimeout(() => {
+            router.back(); 
+          }, 500);
     } catch (error) {
-      console.log("Submit Error:", error);
-
-      // ❌ ERROR TOAST
+      console.log(error)
       Toast.show({
         type: "error",
-        text1: "Error",
-        text2: error?.response?.data?.message || "Something went wrong",
+        text1: "Something went wrong",
       });
     }
   };
@@ -241,6 +256,16 @@ const DeliveryKitForm = () => {
             </View>
           )}
 
+          <TouchableOpacity
+            style={styles.addressBtn}
+            onPress={() => router.push("/kit-delivery-address")}
+          >
+            <Text style={styles.addressText}>
+              {address
+                ? `${address.city} ✔`
+                : "Enter Delivery Address"}
+            </Text>
+          </TouchableOpacity>
           {/* -------- FINAL SUBMIT -------- */}
           {!selectedItem && (
             <TouchableOpacity
@@ -248,7 +273,7 @@ const DeliveryKitForm = () => {
                 styles.submitBtn,
                 (!isAnySelected || loading) && { backgroundColor: "#ccc" },
               ]}
-              disabled={!isAnySelected || loading}
+              disabled={!isAnySelected || loading || !address}
               onPress={handleSubmit}
             >
               <Text style={{ color: "#fff" }}>
@@ -357,5 +382,18 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     alignItems: "center",
+  },
+  addressBtn: {
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    padding: 14,
+    borderRadius: 12,
+    marginTop: 10,
+  },
+
+  addressText: {
+    color: Colors.primary,
+    fontFamily: fontStyle.medium,
+    textAlign: "center",
   },
 });

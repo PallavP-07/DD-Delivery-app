@@ -64,7 +64,6 @@ export const useAuthStore = create((set, get) => ({
   fetchAppStatus: async () => {
     try {
       const res = await authApi.getStatusOfOnboard();
-      console.log(res);
       // ⚠️ IMPORTANT FIX
       const data = res.data;
 

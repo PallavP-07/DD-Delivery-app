@@ -76,7 +76,7 @@ export default function CommonDropdown({
   const openDropdown = () => {
     buttonRef.current?.measureInWindow((x, y, width, height) => {
       setPosition({
-        top: y + height + 38,
+        top: y + height + 40,
         left: Math.max(16, Math.min(x, screenWidth - width - 16)),
         width,
       });
@@ -163,9 +163,9 @@ export default function CommonDropdown({
         </TouchableOpacity>
 
         {/* ✅ ERROR MESSAGE (like FloatingInput) */}
-        <Text style={[styles.errorText, { opacity: error ? 1 : 0 }]}>
+        {/* <Text style={[styles.errorText, { opacity: error ? 1 : 0 }]}>
           {error || "placeholder"}
-        </Text>
+        </Text> */}
       </View>
 
       {/* Dropdown Modal */}
@@ -207,7 +207,7 @@ export default function CommonDropdown({
 // ===============================
 const styles = StyleSheet.create({
   button: {
-    height: 52,
+     height: 56,
     paddingHorizontal: 16,
     borderRadius: 12,
     backgroundColor: "#fff",
@@ -215,7 +215,9 @@ const styles = StyleSheet.create({
     borderColor: Colors.gray300,
     flexDirection: "row",
     alignItems: "center",
+     marginVertical: 12,
     justifyContent: "space-between",
+   
   },
   buttonActive: {
     borderColor: Colors.darkGreen,
@@ -235,6 +237,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 8,
+    
   },
   buttonText: {
     fontSize: Typography.body,

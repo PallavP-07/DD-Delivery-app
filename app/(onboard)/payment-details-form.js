@@ -12,7 +12,7 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import BottomDrawer from "../../src/components/ui/BottomDrawer";
 
 import { router } from "expo-router";
-import { Colors, fontStyle } from "../../src/theme";
+import { Colors, fontStyle, Typography } from "../../src/theme";
 
 import { FloatingInput } from "../../src/components/common/FloatingInput";
 import SelectionItem from "../../src/components/common/selections/SelectionItem";
@@ -96,8 +96,9 @@ const PaymentForm = () => {
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
-      <BottomDrawer heightPercent={0.85} headerTitle="Bank & Payment Setup">
-        <ScrollView showsVerticalScrollIndicator={false}>
+      <BottomDrawer heightPercent={0.8} headerTitle="Bank & Payment Setup">
+<View style={{padding:10}}>
+
           {/* HEADER */}
           <Text style={styles.subText}>
             DearDabba to Delivery partner Payment Setup
@@ -129,13 +130,13 @@ const PaymentForm = () => {
             label="IFSC Code"
             required
             value={form.ifsc}
-            onChange={(v) => updateField("ifsc", v.toUpperCase())}
+            onChange={(v) => updateField("ifsc", v)}
           />
 
           {/* PAYOUT */}
           <Text style={styles.sectionTitle}>Select Your Time–Period</Text>
 
-          {["daily", "weekly", "fortnightly", "monthly"].map((item) => (
+          {["weekly", "fortnightly", "monthly"].map((item) => (
             <SelectionItem
               key={item}
               label={item.charAt(0).toUpperCase() + item.slice(1)}
@@ -160,7 +161,8 @@ const PaymentForm = () => {
               {loading ? "Saving..." : "Save & Proceed"}
             </Text>
           </TouchableOpacity>
-        </ScrollView>
+    
+</View>
       </BottomDrawer>
     </GradientScreen>
   );
@@ -172,9 +174,11 @@ export default PaymentForm;
 
 const styles = StyleSheet.create({
   subText: {
-    fontSize: 13,
-    color: Colors.gray600,
+    fontSize: Typography.body,
+    color: Colors.textDark,
+    fontFamily:fontStyle.regular,
     marginBottom: 12,
+    padding:10,
   },
 
   sectionTitle: {

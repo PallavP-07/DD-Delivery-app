@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { View, StyleSheet, Text, TouchableOpacity } from "react-native";
 import { Calendar } from "react-native-calendars";
 import dayjs from "dayjs";
+import { Modal, FlatList } from "react-native";
 import { Colors } from "../../theme";
 
 const CustomCalendar = ({
@@ -14,7 +15,7 @@ const CustomCalendar = ({
   const today = dayjs().format("YYYY-MM-DD");
 
   const [currentMonth, setCurrentMonth] = useState(today);
-
+const [showPicker, setShowPicker] = useState(false);
   /* ---------------- LIMITS ---------------- */
   const computedMinDate = useMemo(() => {
     if (mode === "future") return today;
@@ -55,6 +56,7 @@ const CustomCalendar = ({
   return (
     <View style={styles.container}>
       <Calendar
+      key={currentMonth}
         current={currentMonth}
         minDate={computedMinDate}
         maxDate={computedMaxDate}
@@ -65,13 +67,16 @@ const CustomCalendar = ({
           if (isDisabled(day.dateString)) return;
           onSelect?.(day.dateString);
         }}
-        renderHeader={(date) => (
-          <View style={styles.header}>
-            <Text style={styles.headerText}>
-              {dayjs(date).format("MMMM YYYY")}
-            </Text>
-          </View>
-        )}
+   renderHeader={(date) => (
+  <TouchableOpacity
+    onPress={() => setShowPicker(true)}
+    style={styles.header}
+  >
+    <Text style={styles.headerText}>
+      {dayjs(date).format("MMMM YYYY")}
+    </Text>
+  </TouchableOpacity>
+)}
         theme={{
           calendarBackground: "#fff",
           textSectionTitleColor: "#999",
@@ -103,6 +108,36 @@ const CustomCalendar = ({
           );
         }}
       />
+      <Modal visible={showPicker} transparent animationType="slide">
+  <View style={styles.modalContainer}>
+    <View style={styles.modalContent}>
+      
+      {/* YEAR LIST */}
+      <FlatList
+        data={Array.from({ length: 100 }, (_, i) => dayjs().year() - i)}
+        keyExtractor={(item) => item.toString()}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            onPress={() => {
+              const newDate = dayjs()
+  .year(item)
+  .month(dayjs(currentMonth).month())
+  .date(1)
+  .format("YYYY-MM-DD")
+
+              setCurrentMonth(newDate);
+              setShowPicker(false);
+            }}
+            style={styles.pickerItem}
+          >
+            <Text>{item}</Text>
+          </TouchableOpacity>
+        )}
+      />
+
+    </View>
+  </View>
+</Modal>
     </View>
   );
 };
@@ -119,6 +154,11 @@ const styles = StyleSheet.create({
   header: {
     alignItems: "center",
     marginBottom: 10,
+    backgroundColor: Colors.lightBackground,
+    borderRadius:10,
+    padding:10,
+    borderWidth:1,
+    borderColor:Colors.primary
   },
 
   headerText: {
@@ -152,4 +192,23 @@ const styles = StyleSheet.create({
   disabledText: {
     color: "#ccc",
   },
+  modalContainer: {
+  flex: 1,
+  backgroundColor: "rgba(0,0,0,0.5)",
+  justifyContent: "center",
+},
+
+modalContent: {
+  backgroundColor: "#fff",
+  margin: 20,
+  borderRadius: 12,
+  maxHeight: "70%",
+},
+
+pickerItem: {
+  padding: 16,
+  borderBottomWidth: 1,
+  borderColor: "#eee",
+},
 });
+

@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
+  Modal,
 } from "react-native";
 
 import GradientScreen from "../../src/components/layout/ScreenLayout";
@@ -15,64 +16,32 @@ import { router } from "expo-router";
 import { Colors, fontStyle } from "../../src/theme";
 import { FloatingInput } from "../../src/components/common/FloatingInput";
 import { useOnboardingStore } from "../../src/store/onboardingStore";
-
-// 👉 use any toast lib (react-native-toast-message recommended)
 import Toast from "react-native-toast-message";
 import CustomCalendar from "../../src/components/common/CustomCalendar";
-import { Modal } from "react-native";
+import CommonDropdown from "../../src/components/common/CommonDropDown";
+import ImageUploadButton from "../../src/components/common/ImageUploadButton";
+import { PrimaryButton } from "../../src/components/common/primaryButton";
 
 const currentYear = new Date().getFullYear();
 
-/* -------- VEHICLE NUMBER (INDIA FORMAT) -------- */
-const vehicleNumberRegex = /^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{4}$/;
-/* -------- DATE VALIDATION (INSURANCE - MUST BE FUTURE) -------- */
-const validateInsuranceDate = (dateStr) => {
-  if (!dateStr) return "Insurance expiry date is required";
+const vehicleOptions = [
+  { label: "Bike", value: "bike" },
+  { label: "Scooty", value: "scotty" },
+  { label: "Cycle", value: "cycle" },
+  { label: "EV Bike", value: "e-bike" },
+];
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return "Invalid date format. Use YYYY-MM-DD (e.g. 2026-03-31)";
-  }
-
-  const date = new Date(dateStr);
-
-  if (isNaN(date.getTime())) {
-    return "Invalid date. Please enter a real calendar date";
-  }
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  if (date <= today) {
-    return "Insurance expiry must be a future date";
-  }
-
-  return null;
-};
-
-/* -------- YEAR VALIDATION -------- */
-const validateYear = (year) => {
-  if (!year) return "Manufacture year is required";
-
-  if (!/^\d{4}$/.test(year)) {
-    return "Year must be 4 digits (e.g. 2022)";
-  }
-
-  const y = parseInt(year);
-
-  if (y < 1990) {
-    return "Vehicle is too old (must be after 1990)";
-  }
-
-  if (y > currentYear) {
-    return "Manufacture year cannot be in future";
-  }
-
-  return null;
-};
+const vehicleNumberRegex = /^[A-Z]{2}\s?\d{1,2}\s?[A-Z]{1,3}\s?\d{4}$/i;
 
 const VehicleDetailsForm = () => {
+  const { submitVehicleDetails, loading } = useOnboardingStore();
+
+  const [vehicleType, setVehicleType] = useState(null);
+  const [rcImage, setRcImage] = useState(null);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(null);
+
   const [form, setForm] = useState({
-    vehicle_type: "",
     registration_num: "",
     licence_plate_number: "",
     owner_name: "",
@@ -84,74 +53,163 @@ const VehicleDetailsForm = () => {
     engine_number: "",
     chassis_number: "",
   });
-  const [showCalendar, setShowCalendar] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(null);
-  const { submitVehicleDetails, loading } = useOnboardingStore();
+  const isFullVehicle =
+    vehicleType?.value === "bike" || vehicleType?.value === "scotty";
 
+  const isLightVehicle =
+    vehicleType?.value === "cycle" || vehicleType?.value === "e-bike";
+
+  useEffect(() => {
+    if (vehicleType) {
+      console.log("Selected Vehicle:", vehicleType.value);
+
+      if (isFullVehicle) {
+        console.log("Full Form Open (Bike/Scooty)");
+      } else if (isLightVehicle) {
+        console.log("Minimal Form (Cycle/E-Bike)");
+      }
+    }
+  }, [vehicleType]);
   const updateField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  /* ---------------- VALIDATION ---------------- */
-  const validateForm = () => {
-    if (!form.vehicle_type) return "Please select vehicle type (bike/car/etc)";
+  /* 🔥 RESET FORM WHEN TYPE CHANGES */
+  useEffect(() => {
+    setForm({
+      registration_num: "",
+      licence_plate_number: "",
+      owner_name: "",
+      model: "",
+      manufacture_year: "",
+      color: "",
+      insurance_expiration_date: "",
+      engine_number: "",
+      vehicle_insurance_details: "",
+      chassis_number: "",
+    });
+    setRcImage(null);
+  }, [vehicleType]);
 
-    if (!form.registration_num) return "Registration number is required";
 
-    if (!vehicleNumberRegex.test(form.registration_num))
-      return "Invalid registration number (e.g. MH12AB1234)";
+const validateForm = () => {
+  const errors = {};
 
-    if (!form.licence_plate_number) return "License plate number is required";
+  if (!vehicleType) {
+    errors.vehicleType = "Select vehicle type";
+  }
 
-    if (!vehicleNumberRegex.test(form.licence_plate_number.toUpperCase()))
-      return "Invalid license plate format (e.g. DL8CAF1234)";
+ 
+  /* ---------------- FULL VEHICLE ---------------- */
+  if (isFullVehicle) {
+    if (!form.registration_num?.trim()) {
+      errors.registration_num = "Registration number required";
+    } else if (!vehicleNumberRegex.test(form.registration_num)) {
+      errors.registration_num = "Invalid registration number";
+    }
 
-    if (!form.owner_name || form.owner_name.trim().length < 3)
-      return "Owner name must be at least 3 characters";
+    if (!form.owner_name?.trim()) {
+      errors.owner_name = "Owner name required";
+    }
 
-    if (!form.model) return "Vehicle model is required";
+    if (!form.model?.trim()) {
+      errors.model = "Model required";
+    }
+     if (!form.color?.trim()) {
+    errors.color = "Color required";
+  }
 
-    const yearError = validateYear(form.manufacture_year);
-    if (yearError) return yearError;
 
-    if (!form.color) return "Vehicle color is required";
+    if (!form.manufacture_year) {
+      errors.manufacture_year = "Manufacture year required";
+    } else if (!/^\d{4}$/.test(form.manufacture_year)) {
+      errors.manufacture_year = "Enter valid 4-digit year";
+    } else {
+      const year = parseInt(form.manufacture_year);
+     if (year < 1990 || year > currentYear) {
+  errors.manufacture_year = `Year must be between 1900 and ${currentYear}`;
+}
+    }
 
-    if (!form.engine_number || form.engine_number.length < 10)
-      return "Engine number must be at least 10 characters";
+    // 👉 Make these optional OR conditionally required
+   if (!form.engine_number?.trim()) {
+  errors.engine_number = "Engine number required";
+} else if (!engineNumberRegex.test(form.engine_number)) {
+  errors.engine_number = "Invalid engine number (6–20 alphanumeric)";
+}
 
-    if (!form.chassis_number || form.chassis_number.length < 10)
-      return "Chassis number must be at least 10 characters";
-    const dateError = validateInsuranceDate(form.insurance_expiration_date);
-    if (dateError) return dateError;
+   if (!form.chassis_number?.trim()) {
+  errors.chassis_number = "Chassis number required";
+} else if (!chassisNumberRegex.test(form.chassis_number)) {
+  errors.chassis_number = "Invalid chassis number (17 characters)";
+}
 
-    return null;
-  };
+    if (!rcImage) {
+      errors.rcImage = "RC image required";
+    }
+  }
+
+  /* ---------------- LIGHT VEHICLE ---------------- */
+  if (isLightVehicle) {
+    // keep it minimal but NOT empty
+    if (!form.model?.trim()) {
+      errors.model = "Model required";
+    }
+
+    // optional: prevent garbage input
+    if (form.manufacture_year && !/^\d{4}$/.test(form.manufacture_year)) {
+      errors.manufacture_year = "Invalid year";
+    }
+  }
+
+  return errors;
+};
+
 
   /* ---------------- SUBMIT ---------------- */
   const handleSubmit = async () => {
-    const error = validateForm();
+     const errors = validateForm();
 
-    if (error) {
-      Toast.show({
-        type: "error",
-        text1: error,
-      });
-      return;
-    }
-    console.log(form);
+  if (Object.keys(errors).length > 0) {
+    const firstError = Object.values(errors)[0];
+
+    Toast.show({
+      type: "error",
+      text1: firstError,
+    });
+
+    return;
+  }
+
     try {
-      await submitVehicleDetails(form);
+      const formData = new FormData();
+      formData.append("vehicle_type", vehicleType.value);
+     
+      if (isFullVehicle) {
+        Object.keys(form).forEach((key) => {
+          if (form[key]) {
+            formData.append(key, String(form[key]));
+          }
+        });
+
+        formData.append("rc_image", {
+          uri: rcImage.uri,
+          name: rcImage.name,
+          type: rcImage.type,
+        });
+      }
+      await submitVehicleDetails(formData);
 
       Toast.show({
         type: "success",
-        text1: "Vehicle details saved successfully",
+        text1: "Vehicle details saved",
       });
 
-      router.back(); // go back to accordion
+      router.back();
     } catch (e) {
       Toast.show({
         type: "error",
-        text1: "Failed to save vehicle details",
+        text1: "Something went wrong",
       });
     }
   };
@@ -159,123 +217,124 @@ const VehicleDetailsForm = () => {
   return (
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
-
       <BottomDrawer heightPercent={0.85} headerTitle="Vehicle Details">
         <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: 16 }}
-        >
-          <Text style={styles.sectionTitle}>Vehicle Details</Text>
-
-          <Text style={styles.desc}>
-            Enter the details below so we can get to know and serve you better
-          </Text>
-
-          <FloatingInput
+  contentContainerStyle={{ padding: 10, paddingBottom: 60 }}
+  keyboardShouldPersistTaps="handled"
+>
+          {/* VEHICLE TYPE */}
+          <CommonDropdown
             label="Vehicle Type"
-            required
-            value={form.vehicle_type}
-            onChange={(v) => updateField("vehicle_type", v)}
+            value={vehicleType}
+            options={vehicleOptions}
+            onSelect={setVehicleType}
           />
-          <Hint text="Enter type like Bike or Car" />
-          <FloatingInput
-            label="Vehicle Registration Number"
-            required
-           value={form.registration_num?.toUpperCase()}
-            onChange={(v) => updateField("registration_num", v)}
-          />
-          <Hint text="Format: MH12AB1234" />
-          <FloatingInput
-            label="License Plate Number"
-            required
-            value={form.licence_plate_number}
-            onChange={(v) =>
-              updateField("licence_plate_number", v.toUpperCase())
-            }
-          />
-          <Hint text="Same as vehicle number (e.g. DL8CAF1234)" />
 
-          <FloatingInput
-            label="Owner Name"
-            required
-            value={form.owner_name}
-            onChange={(v) => updateField("owner_name", v)}
-          />
-          <Hint text="Name as per RC book" />
-          <FloatingInput
-            label="Model"
-            required
-            value={form.model}
-            onChange={(v) => updateField("model", v)}
-          />
-          <Hint text="e.g. Activa 6G, Swift VXI" />
-          <FloatingInput
-            label="Year of Manufacture"
-            required
-            type="number"
-            maxLength={4}
-            value={form.manufacture_year}
-            onChange={(v) => updateField("manufacture_year", v)}
-          />
-          <Hint text="Enter 4-digit year (e.g. 2022)" />
-          <FloatingInput
+          {/* COMMON */}
+
+          {/* BIKE FORM */}
+          {isFullVehicle && (
+            <>
+              <FloatingInput
+                label="Registration Number"
+                value={form.registration_num}
+                onChange={(v) => updateField("registration_num",v.toUpperCase())}
+              />
+              <FloatingInput
+                label="License Plate Number"
+                value={form.licence_plate_number}
+                onChange={(v) => updateField("licence_plate_number", v.toUpperCase())}
+              />
+
+              <FloatingInput
+                label="Owner Name"
+                value={form.owner_name}
+                onChange={(v) => updateField("owner_name", v)}
+              />
+
+              <FloatingInput
+                label="Model"
+                value={form.model}
+                onChange={(v) => updateField("model", v)}
+              />
+
+              <FloatingInput
+                label="Year Of Manufacture"
+                value={form.manufacture_year}
+                onChange={(v) => updateField("manufacture_year", v.replace(/[^0-9]/g, ""))}
+keyboardType="numeric"
+              />
+              <FloatingInput
+                label="Vehicle Insurance Details"
+                value={form.vehicle_insurance_details}
+                onChange={(v) => updateField("vehicle_insurance_details", v)}
+              />
+              <Hint text="Optional: Insurance company or policy details" />
+
+              <TouchableOpacity onPress={() => setShowCalendar(true)}>
+                <FloatingInput
+                  label="Insurance Expiry Date"
+                  value={form.insurance_expiration_date}
+                  editable={false}
+                  pointerEvents="none"
+                />
+              </TouchableOpacity>
+
+              <FloatingInput
+                label="Engine Number"
+                value={form.engine_number}
+                onChange={(v) => updateField("engine_number", v.toUpperCase())}
+              />
+                    <FloatingInput
             label="Color"
-            required
             value={form.color}
             onChange={(v) => updateField("color", v)}
           />
 
-          <FloatingInput
-            label="Vehicle Insurance Details"
-            value={form.vehicle_insurance_details}
-            onChange={(v) => updateField("vehicle_insurance_details", v)}
-          />
-          <Hint text="Optional: Insurance company or policy details" />
-          <TouchableOpacity onPress={() => setShowCalendar(true)}>
-            <FloatingInput
-              label="Insurance Expiry Date"
-              required
-              value={form.insurance_expiration_date}
-              editable={false}
-              pointerEvents="none"
-            />
-            <Hint text="Select a future expiry date" />
-          </TouchableOpacity>
+              <FloatingInput
+                label="Chassis Number"
+                value={form.chassis_number}
+                onChange={(v) => updateField("chassis_number", v.toUpperCase())}
+              />
 
-          <FloatingInput
-            label="Engine Number"
-            required
-            value={form.engine_number}
-            onChange={(v) => updateField("engine_number", v)}
-          />
-          <Hint text="Minimum 10 characters (as per RC)" />
-          <FloatingInput
-            label="Chassis Number"
-            required
-            value={form.chassis_number}
-            onChange={(v) => updateField("chassis_number", v)}
-          />
-          <Hint text="Usually 17 characters (VIN number)" />
-          <TouchableOpacity
-            style={[styles.button, loading && { opacity: 0.6 }]}
-            disabled={loading}
+              <Text style={{ marginTop: 16, fontFamily: fontStyle.medium }}>
+                Upload RC Image
+              </Text>
+
+              <ImageUploadButton
+                label="Upload RC"
+                value={rcImage}
+                onChange={setRcImage}
+              />
+            </>
+          )}
+          {/* NON BIKE */}
+          {isLightVehicle && (
+            <FloatingInput
+              label="Model (Optional)"
+              value={form.model}
+              onChange={(v) => updateField("model", v)}
+            />
+          )}
+
+          <PrimaryButton
+            fullWidth
+           title={loading ? "Saving..." : "Save & Proceed"}
+            loading={loading}
+             disabled={ loading}
             onPress={handleSubmit}
-          >
-            <Text style={styles.buttonText}>
-              {loading ? "Saving..." : "Save & Proceed"}
-            </Text>
-          </TouchableOpacity>
+          />
         </ScrollView>
+
+        {/* CALENDAR */}
         <Modal visible={showCalendar} transparent animationType="slide">
           <View style={styles.modalOverlay}>
-            {/* CLICK OUTSIDE CLOSE */}
             <TouchableOpacity
               style={{ flex: 1 }}
               onPress={() => setShowCalendar(false)}
             />
 
             <View style={styles.bottomSheet}>
-              {/* 🔥 IMPORTANT: future mode */}
               <CustomCalendar
                 mode="future"
                 selectedDate={selectedDate}
@@ -306,45 +365,18 @@ export default VehicleDetailsForm;
 /* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
-  sectionTitle: {
-    fontSize: 16,
-    fontFamily: fontStyle.medium,
-    color: Colors.textDark,
-    marginBottom: 6,
-  },
-  desc: {
-    fontSize: 13,
-    color: Colors.gray600,
-    marginBottom: 10,
-  },
-  button: {
-    backgroundColor: Colors.primary,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 20,
-    marginBottom: 40,
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontFamily: fontStyle.medium,
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "flex-end",
   },
-
   bottomSheet: {
     backgroundColor: "#fff",
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 16,
     paddingBottom: 80,
-    maxHeight: "80%",
   },
-
   doneBtn: {
     backgroundColor: Colors.primary,
     padding: 14,
@@ -352,7 +384,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     alignItems: "center",
   },
-
   doneText: {
     color: "#fff",
     fontSize: 16,

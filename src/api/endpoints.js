@@ -17,6 +17,7 @@ export const ENDPOINTS = {
     EMERGENCY_CONTACT: `${BASE}/emergency-details`,
     BANK_DETAILS: `${BASE}/bank-payment-setup`,
     DELIVERY_KIT: `${BASE}/agent/delivery-kit`,
+  DELIVERY_KIT_ADDRESS:`${BASE}/agent/delivery-kit-address`
   },
 
   ORDERS: {

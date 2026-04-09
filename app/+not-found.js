@@ -19,7 +19,7 @@ export default function NotFoundScreen() {
         </Text>
         <Image
           source={require("../assets/png/404_error.png")}
-          style={{ width: 200, height: 200, marginTop: 20 }}
+          style={{ width: 300, height: 300, marginTop: 20,objectFit:"contain" }}
         />
 
         <Pressable onPress={() => router.replace("/")}>

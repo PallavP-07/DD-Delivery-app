@@ -13,7 +13,8 @@ export const useOnboardingStore = create((set, get) => ({
     license: null,
     selfie: null,
   },
-
+address: null,
+setAddress: (data) => set({ address: data }),
   setDocumentFile: (key, file) =>
     set((state) => ({
       documentFiles: {
@@ -102,6 +103,10 @@ export const useOnboardingStore = create((set, get) => ({
     return get().handleRequest(() => onboardingApi.deliveryKit(data));
   },
 
+    submitDeliveryKitAddress: async (data) => {
+      console.log(data)
+    return get().handleRequest(() => onboardingApi.deliveryKitAddress(data));
+  },
   /* ================= RESET ================= */
   resetOnboarding: () => {
     set({

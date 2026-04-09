@@ -59,7 +59,7 @@ const PersonalDetailsForm = () => {
   const { addressData } = useAddressStore();
   const { submitBasicInfo, loading } = useOnboardingStore();
   const user = useAuthStore((s) => s.user);
- console.log(addressData)
+  console.log(addressData);
   const [form, setForm] = useState({
     fullName: "",
     mobile: user?.mobile_number,
@@ -76,11 +76,12 @@ const PersonalDetailsForm = () => {
   const [isHandicap, setIsHandicap] = useState("no");
   const [hasInsurance, setHasInsurance] = useState("yes");
   const [profileImage, setProfileImage] = useState(null);
-  // const [deliveryType, setDeliveryType] = useState(null);
+  const [deliveryType, setDeliveryType] = useState([]);
   const [showCalendar, setShowCalendar] = useState(false);
   const [selectedDate, setSelectedDate] = useState(null);
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [workingDay, setWorkingDay] = useState(null);
+  const [isInsuranchNeed, setIsInsuranchNeed] = useState(false);
   const [gender, setGender] = useState(null);
 
   const validateForm = () => {
@@ -96,12 +97,11 @@ const PersonalDetailsForm = () => {
 
     if (!form.dob) return "Select date of birth";
 
-    if (!gender.value) return "Select gender";
+    if (!gender?.value) return "Select gender";
     // if (!addressData || !addressData?.lat || !addressData?.lng)
     //   return "Select address from map";
 
-    // if (!deliveryType) return "Select delivery type";
-
+    if (deliveryType.length === 0) return "Select delivery type";
     if (!workingDay) return "Select working shift";
 
     return null;
@@ -124,6 +124,28 @@ const PersonalDetailsForm = () => {
       .filter(Boolean)
       .join(", ");
   };
+useEffect(() => {
+  if (showCalendar && form.dob) {
+    setSelectedDate(form.dob);
+  }
+}, [showCalendar]);
+  const toggleDeliveryType = (type) => {
+    setDeliveryType((prev) => {
+      // If tiffin selected → clear others
+      if (type === "tiffin") {
+        return prev.includes("tiffin") ? [] : ["tiffin"];
+      }
+
+      // If restaurant/homeChef selected → remove tiffin
+      let updated = prev.filter((t) => t !== "tiffin");
+
+      if (updated.includes(type)) {
+        return updated.filter((t) => t !== type);
+      } else {
+        return [...updated, type];
+      }
+    });
+  };
   const createPayload = () => {
     return {
       full_name: form.fullName,
@@ -138,8 +160,9 @@ const PersonalDetailsForm = () => {
       is_health_insurance: hasInsurance === "yes" ? 1 : 0,
       insurance_number: form.insuranceNumber,
       insurance_company: form.company,
+      // delivery_type:deliveryType,
       work_shift: shiftMap[workingDay],
-
+      // is_insurance_required: isInsuranchNeed,
       // ✅ ADDRESS (CORRECT)
       room: addressData?.room,
       floor: addressData?.floor,
@@ -198,7 +221,7 @@ const PersonalDetailsForm = () => {
       alert("Something went wrong");
     }
   };
-
+  const isTiffin = deliveryType.includes("tiffin");
   return (
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
@@ -372,72 +395,85 @@ const PersonalDetailsForm = () => {
           )}
 
           {/* ---------------- DELIVERY TYPE ---------------- */}
-          {/* <Text style={styles.sectionTitle}>Select Delivery Type</Text>
+          <Text style={styles.sectionTitle}>Select Delivery Type</Text>
 
           <SelectionItem
             label="Restaurant"
-            selected={deliveryType === "restaurant"}
-            onPress={() => setDeliveryType("restaurant")}
+            selected={deliveryType.includes("restaurant")}
+            onPress={() => toggleDeliveryType("restaurant")}
+            disabled={deliveryType.includes("tiffin")}
           />
-          <SelectionItem
-            label="Tiffin services"
-            selected={deliveryType === "tiffin"}
-            onPress={() => setDeliveryType("tiffin")}
-          />
+
           <SelectionItem
             label="Home chef"
-            selected={deliveryType === "homeChef"}
-            onPress={() => setDeliveryType("homeChef")}
-          /> */}
+            selected={deliveryType.includes("homeChef")}
+            onPress={() => toggleDeliveryType("homeChef")}
+            disabled={deliveryType.includes("tiffin")}
+          />
 
-          {/* <SelectionItem
-            label="Small Catering"
-            selected={deliveryTypes.catering}
-            onPress={() => toggleDelivery("catering")}
-          /> */}
+          <SelectionItem
+            label="Tiffin services"
+            selected={deliveryType.includes("tiffin")}
+            onPress={() => toggleDeliveryType("tiffin")}
+            disabled={
+              deliveryType.includes("restaurant") ||
+              deliveryType.includes("homeChef")
+            }
+          />
 
           {/* ---------------- WORKING DAYS ---------------- */}
           <Text style={styles.sectionTitle}>Working Days</Text>
 
-          <SelectionItem
-            label="Morning Shift (6am - 11am)"
-            selected={workingDay === "morning"}
-            onPress={() => setWorkingDay("morning")}
-          />
+          {!isTiffin && (
+            <>
+              <SelectionItem
+                label="Morning Shift (6am - 11am)"
+                selected={workingDay === "morning"}
+                onPress={() => setWorkingDay("morning")}
+              />
 
-          <SelectionItem
-            label="Afternoon Shift (11am - 4pm)"
-            selected={workingDay === "afternoon"}
-            onPress={() => setWorkingDay("afternoon")}
-          />
+              <SelectionItem
+                label="Afternoon Shift (11am - 4pm)"
+                selected={workingDay === "afternoon"}
+                onPress={() => setWorkingDay("afternoon")}
+              />
 
-          <SelectionItem
-            label="Evening Shift (4pm - 7pm)"
-            selected={workingDay === "evening"}
-            onPress={() => setWorkingDay("evening")}
-          />
-          <SelectionItem
-            label="Night Shift (7pm - 12am)"
-            selected={workingDay === "night"}
-            onPress={() => setWorkingDay("night")}
-          />
+              <SelectionItem
+                label="Evening Shift (4pm - 7pm)"
+                selected={workingDay === "evening"}
+                onPress={() => setWorkingDay("evening")}
+              />
 
-          <SelectionItem
-            label="Late Night (12am - 6am)"
-            selected={workingDay === "lateNight"}
-            onPress={() => setWorkingDay("lateNight")}
-          />
+              <SelectionItem
+                label="Night Shift (7pm - 12am)"
+                selected={workingDay === "night"}
+                onPress={() => setWorkingDay("night")}
+              />
 
-          <SelectionItem
-            label="Pickup & Drop (Tiffin Service) (7am - 2pm)"
-            selected={workingDay === "pickupDropDay"}
-            onPress={() => setWorkingDay("pickupDropDay")}
-          />
-          <SelectionItem
-            label="Pickup & Drop (Tiffin Service) (2pm - 9pm)"
-            selected={workingDay === "pickupDropNight"}
-            onPress={() => setWorkingDay("pickupDropNight")}
-          />
+              <SelectionItem
+                label="Late Night (12am - 6am)"
+                selected={workingDay === "lateNight"}
+                onPress={() => setWorkingDay("lateNight")}
+              />
+            </>
+          )}
+
+          {/* TIFFIN SHIFTS */}
+          {isTiffin && (
+            <>
+              <SelectionItem
+                label="Pickup & Drop (7am - 2pm)"
+                selected={workingDay === "pickupDropDay"}
+                onPress={() => setWorkingDay("pickupDropDay")}
+              />
+
+              <SelectionItem
+                label="Pickup & Drop (2pm - 9pm)"
+                selected={workingDay === "pickupDropNight"}
+                onPress={() => setWorkingDay("pickupDropNight")}
+              />
+            </>
+          )}
 
           <PrimaryButton
             fullWidth
@@ -519,6 +555,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
+    marginBottom: 20,
   },
   button: {
     backgroundColor: Colors.primary,
