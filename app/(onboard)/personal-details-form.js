@@ -33,8 +33,18 @@ const shiftMap = {
   evening: "Evening",
   night: "Night",
   lateNight: "Late Night",
-  pickupDropDay: "Pickup Day",
-  pickupDropNight: "Pickup Night",
+  pickupDropDay: "Morning",
+  pickupDropNight: "Night",
+};
+
+const shiftTimings = {
+  morning: { start: "06:00:00", end: "11:00:00" },
+  afternoon: { start: "11:00:00", end: "16:00:00" },
+  evening: { start: "16:00:00", end: "19:00:00" },
+  night: { start: "19:00:00", end: "00:00:00" },
+  lateNight: { start: "00:00:00", end: "06:00:00" },
+  pickupDropDay: { start: "07:00:00", end: "14:00:00" },
+  pickupDropNight: { start: "14:00:00", end: "21:00:00" },
 };
 const genderOptions = [
   { label: "Male", value: "male" },
@@ -81,7 +91,7 @@ const PersonalDetailsForm = () => {
   const [selectedDate, setSelectedDate] = useState(null);
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [workingDay, setWorkingDay] = useState(null);
-  const [isInsuranchNeed, setIsInsuranchNeed] = useState(false);
+  const [isInsuranceRequired, setIsInsuranceRequired] = useState(0);
   const [gender, setGender] = useState(null);
 
   const validateForm = () => {
@@ -146,6 +156,12 @@ const PersonalDetailsForm = () => {
       }
     });
   };
+
+  useEffect(() => {
+    if (hasInsurance === "yes") {
+      setIsInsuranceRequired(0);
+    }
+  }, [hasInsurance]);
   const createPayload = () => {
     return {
       full_name: form.fullName,
@@ -160,9 +176,11 @@ const PersonalDetailsForm = () => {
       is_health_insurance: hasInsurance === "yes" ? 1 : 0,
       insurance_number: form.insuranceNumber,
       insurance_company: form.company,
-      // delivery_type:deliveryType,
+      delivery_type: deliveryType.join(","),
       work_shift: shiftMap[workingDay],
-      // is_insurance_required: isInsuranchNeed,
+      start_time: shiftTimings[workingDay]?.start,
+      end_time: shiftTimings[workingDay]?.end,
+      is_insurance_required: isInsuranceRequired,
       // ✅ ADDRESS (CORRECT)
       room: addressData?.room,
       floor: addressData?.floor,
@@ -377,7 +395,16 @@ const PersonalDetailsForm = () => {
             selected={hasInsurance === "no"}
             onPress={() => setHasInsurance("no")}
           />
-
+          {hasInsurance === "no" && (
+            <SelectionItem
+              label="Do you want health insurance?"
+              type="checkbox"
+              selected={isInsuranceRequired === 1}
+              onPress={() =>
+                setIsInsuranceRequired((prev) => (prev === 1 ? 0 : 1))
+              }
+            />
+          )}
           {hasInsurance === "yes" && (
             <>
               <FloatingInput

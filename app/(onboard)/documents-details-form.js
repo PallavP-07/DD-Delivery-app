@@ -159,6 +159,10 @@ const DocumentForm = () => {
           <Text style={styles.title}>Aadhar Front *</Text>
           {!aadharFront ? (
             <UploadButton
+              bgColor={Colors.lightBackground}
+              textColor={Colors.primary}
+              iconColor={Colors.primary}
+              iconName="camera"
               onPick={(file) => setDocumentFile("aadharFront", file)}
             />
           ) : (
@@ -169,6 +173,10 @@ const DocumentForm = () => {
           <Text style={styles.title}>Aadhar Back *</Text>
           {!aadharBack ? (
             <UploadButton
+              bgColor={Colors.lightBackground}
+              textColor={Colors.primary}
+              iconColor={Colors.primary}
+              iconName="camera"
               onPick={(file) => setDocumentFile("aadharBack", file)}
             />
           ) : (
@@ -178,7 +186,13 @@ const DocumentForm = () => {
           {/* ---------- PAN ---------- */}
           <Text style={styles.title}>PAN Card *</Text>
           {!pan ? (
-            <UploadButton onPick={(file) => setDocumentFile("pan", file)} />
+            <UploadButton
+              bgColor={Colors.lightBackground}
+              textColor={Colors.primary}
+              iconColor={Colors.primary}
+              iconName="camera"
+              onPick={(file) => setDocumentFile("pan", file)}
+            />
           ) : (
             renderPreview(pan, "pan")
           )}
@@ -186,7 +200,13 @@ const DocumentForm = () => {
           {/* ---------- LICENSE ---------- */}
           <Text style={styles.title}>Driving License (Optional)</Text>
           {!license ? (
-            <UploadButton onPick={(file) => setDocumentFile("license", file)} />
+            <UploadButton
+              bgColor={Colors.lightBackground}
+              textColor={Colors.primary}
+              iconColor={Colors.primary}
+              iconName="camera"
+              onPick={(file) => setDocumentFile("license", file)}
+            />
           ) : (
             renderPreview(license, "license")
           )}
@@ -200,7 +220,15 @@ const DocumentForm = () => {
             {selfie ? (
               <Image source={{ uri: selfie.uri }} style={styles.selfieImg} />
             ) : (
-              <Text>Upload Photo</Text>
+              <>
+                <Ionicons
+                  name="person"
+                  style={{ marginBottom: 10 }}
+                  size={25}
+                  color={Colors.primary}
+                />
+                <Text>Upload Photo</Text>
+              </>
             )}
           </TouchableOpacity>
 
@@ -264,7 +292,7 @@ const styles = StyleSheet.create({
   selfieBox: {
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "#ccc",
+    borderColor: Colors.primary,
     borderRadius: 12,
     height: 100,
     alignItems: "center",

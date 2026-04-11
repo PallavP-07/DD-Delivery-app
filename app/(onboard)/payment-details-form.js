@@ -97,8 +97,7 @@ const PaymentForm = () => {
       <CommonHeader onBackPress={() => router.back()} />
 
       <BottomDrawer heightPercent={0.8} headerTitle="Bank & Payment Setup">
-<View style={{padding:10}}>
-
+        <View style={{ padding: 10 }}>
           {/* HEADER */}
           <Text style={styles.subText}>
             DearDabba to Delivery partner Payment Setup
@@ -161,8 +160,7 @@ const PaymentForm = () => {
               {loading ? "Saving..." : "Save & Proceed"}
             </Text>
           </TouchableOpacity>
-    
-</View>
+        </View>
       </BottomDrawer>
     </GradientScreen>
   );
@@ -176,9 +174,7 @@ const styles = StyleSheet.create({
   subText: {
     fontSize: Typography.body,
     color: Colors.textDark,
-    fontFamily:fontStyle.regular,
-    marginBottom: 12,
-    padding:10,
+    fontFamily: fontStyle.semiBold,
   },
 
   sectionTitle: {

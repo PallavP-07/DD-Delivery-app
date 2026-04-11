@@ -8,7 +8,7 @@ import * as SecureStore from "expo-secure-store";
 export default function Index() {
   const { token, fetchAppStatus, currentScreen, hydrated, profileFetched } =
     useAuthStore();
-
+  console.log(token);
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
   const [fcmInitialized, setFcmInitialized] = useState(false);
@@ -35,7 +35,6 @@ export default function Index() {
 
   /* ---------------- FCM SETUP (AFTER LOGIN + READY) ---------------- */
 
-
   // useEffect(() => {
   //   if (!token || !profileFetched || fcmInitialized) return;
 
@@ -58,9 +57,6 @@ export default function Index() {
 
   //   setupFCM();
   // }, [token, profileFetched]);
-
-
-
 
   /* ---------------- LOADING STATES ---------------- */
 
@@ -86,7 +82,7 @@ export default function Index() {
   }
 
   /* ---------------- AUTH FLOW ---------------- */
-console.log(token)
+  console.log(token);
   if (!token) {
     return <Redirect href="/(auth)/login" />;
   }

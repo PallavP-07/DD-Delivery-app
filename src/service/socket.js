@@ -1,54 +1,53 @@
-import { io, Socket } from "socket.io-client";
+import { io } from "socket.io-client";
 
-// import { useOrderStore } from "../store/orderStore";
-import { useEffect } from "react";
+/* ================= GLOBAL ================= */
 
 let socket = null;
+let locationInterval = null;
+let activeOrders = [];
 
-export const connectVendorSocket = (vendorId, branchId) => {
+/* ================= CONNECT ================= */
+
+export const connectDeliverySocket = (agentId, getLocation) => {
   if (socket?.connected) {
     console.log("🔄 Socket already connected:", socket.id);
     return socket;
   }
-  socket = io("https://dd-backend.webiknows.cloud", {
-       transports: ['websocket', 'polling'],  // ✅ BOTH transports
-    upgrade: true,
-    timeout: 15000,
-    path: '/socket.io/',
-    secure: true,
-    reconnection: true,
-    reconnectionAttempts: 5,        // ✅ Don't spam infinite
-    reconnectionDelay: 1000,
-    randomizationFactor: 0.5,
-    forceNew: false,
 
+  socket = io("https://dd-backend.webiknows.cloud", {
+    transports: ["websocket"],
+    path: "/socket.io/",
+    reconnection: true,
+    reconnectionAttempts: 5,
+    timeout: 15000,
   });
 
-  /* ================= CONNECT ================= */
-
   socket.on("connect", () => {
-    console.log("🟢 Connected:", socket?.id);
+    console.log("🟢 Connected:", socket.id);
 
-    const vendorNumber = Number(vendorId);
-    const branchNumber = Number(branchId);
-    socket?.emit("register", {
-      userId: vendorNumber,
-      role: "vendor",
+    const loc = getLocation?.();
+
+    socket.emit("register", {
+      userId: Number(agentId),
+      role: "delivery",
     });
 
-    if (!branchNumber) {
-      console.warn("❌ Invalid branchId");
-      return;
-    }
-
-    socket?.emit("joinBranch", {
-      branchId: branchNumber,
+    socket.emit("agentOnline", {
+      agentId: Number(agentId),
+      status: "available",
+      latitude: loc?.latitude || 0,
+      longitude: loc?.longitude || 0,
     });
+
+    // 🔥 start live tracking
+    startLocationTracking(agentId, getLocation);
   });
 
   socket.on("disconnect", () => {
-    console.log("🔴 Vendor socket disconnected");
+    console.log("🔴 Disconnected");
+    stopLocationTracking();
   });
+
   socket.on("connect_error", (err) => {
     console.log("❌ Connect error:", err.message);
   });
@@ -56,44 +55,153 @@ export const connectVendorSocket = (vendorId, branchId) => {
   socket.on("error", (err) => {
     console.log("❌ Socket error:", err);
   });
-  socket.on("NEW_ORDER", async (order) => {
-    console.log("🆕 New order received", order);
-    // useOrderStore.getState().addOrder(order);
-    // useOrderStore.getState().upsertOrder(order);
+
+  /* ================= SOCKET EVENTS ================= */
+
+  // 🆕 New order
+  socket.on("ORDER_ASSIGNED", (order) => {
+    console.log("📦 Order Assigned:", order);
+
+    if (canAcceptMoreOrders()) {
+      // you can auto add or show UI
+    } else {
+      console.log("❌ Max order limit reached");
+    }
   });
 
-  socket.on("STATUS_UPDATE", (order) => {
-    // useOrderStore.getState().updateOrderStatus(orderId, status);
-    // useOrderStore.getState().upsertOrder(order);
+  // 🔄 Order update
+  socket.on("ORDER_UPDATED", (order) => {
+    console.log("🔄 Order Updated:", order);
   });
 
-  socket.on("DELIVERY_ASSIGNED", (data) => {
-    console.log("Delivery Assigned:", data);
+  return socket;
+};
 
-    const normalizedDelivery = {
-      id: data.delivery.id,
-      name: data.delivery.name,
-      phone: data.delivery.phone,
-      vehicle: data.delivery.vehicle,
-    };
+/* ================= LOCATION ================= */
 
-    // useOrderStore
-    //   .getState()
-    //   .updateOrderDelivery(data.orderId, normalizedDelivery);
+const startLocationTracking = (agentId, getLocation) => {
+  stopLocationTracking(); // prevent duplicate
+
+  locationInterval = setInterval(() => {
+    const loc = getLocation?.();
+
+    if (socket?.connected && loc) {
+      socket.emit("locationUpdate", {
+        agentId: Number(agentId),
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+      });
+    }
+  }, 5000); // every 5 sec
+};
+
+const stopLocationTracking = () => {
+  if (locationInterval) {
+    clearInterval(locationInterval);
+    locationInterval = null;
+  }
+};
+
+/* ================= AGENT STATUS ================= */
+
+export const updateAgentStatus = (agentId, status) => {
+  socket?.emit("agentStatus", {
+    agentId: Number(agentId),
+    status, // "available" | "busy"
   });
 };
 
-export const disconnectVendorSocket = () => {
-  console.log("🔴 Disconnecting vendor socket...");
+/* ================= ORDER FLOW ================= */
+
+export const acceptOrder = (agentId, orderId) => {
+  if (!canAcceptMoreOrders()) {
+    console.log("❌ Cannot accept more than 3 orders");
+    return;
+  }
+
+  socket?.emit("acceptOrder", {
+    agentId: Number(agentId),
+    orderId,
+  });
+
+  addActiveOrder(orderId);
+  updateAgentStatus(agentId, "busy");
+};
+
+export const reachRestaurant = (orderId) => {
+  socket?.emit("orderStatusUpdate", {
+    orderId,
+    status: "ARRIVED_AT_RESTAURANT",
+  });
+};
+
+export const pickupOrder = (orderId) => {
+  socket?.emit("orderStatusUpdate", {
+    orderId,
+    status: "PICKED_UP",
+  });
+};
+
+export const startDelivery = (orderId) => {
+  socket?.emit("orderStatusUpdate", {
+    orderId,
+    status: "OUT_FOR_DELIVERY",
+  });
+};
+
+export const completeDelivery = (agentId, orderId) => {
+  socket?.emit("orderStatusUpdate", {
+    orderId,
+    status: "DELIVERED",
+  });
+
+  removeActiveOrder(orderId);
+
+  if (activeOrders.length === 0) {
+    updateAgentStatus(agentId, "available");
+  }
+};
+
+/* ================= MULTI ORDER ================= */
+
+const canAcceptMoreOrders = () => {
+  return activeOrders.length < 3;
+};
+
+const addActiveOrder = (orderId) => {
+  if (!activeOrders.includes(orderId)) {
+    activeOrders.push(orderId);
+  }
+};
+
+const removeActiveOrder = (orderId) => {
+  activeOrders = activeOrders.filter((id) => id !== orderId);
+};
+
+/* ================= DISCONNECT ================= */
+
+export const disconnectDeliverySocket = () => {
+  console.log("🔴 Disconnecting...");
+
+  stopLocationTracking();
+
   socket?.removeAllListeners();
   socket?.disconnect();
   socket = null;
 };
 
+/* ================= HOOK ================= */
 
-export const useSocketConnection = (vendorId: string, branchId: string) => {
+import { useEffect } from "react";
+
+export const useDeliverySocket = (agentId, getLocation) => {
   useEffect(() => {
-    const sock = connectVendorSocket(vendorId, branchId);
-    return () => disconnectVendorSocket();
-  }, [vendorId, branchId]);
+    if (!agentId) return;
+
+    connectDeliverySocket(agentId, getLocation);
+
+    return () => {
+      disconnectDeliverySocket();
+    };
+  }, [agentId]);
 };

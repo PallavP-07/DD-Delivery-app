@@ -95,6 +95,11 @@ const ProfileScreen = () => {
       icon: <Ionicons name="help-circle-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/help-support"),
     },
+    {
+      label: "Health Insurance",
+      icon: <Ionicons name="medkit-outline" size={moderateScale(22)} />,
+      onPress: () => router.push("/(profile)/health-insurance"),
+    },
   ];
   const itemSize =
     (width - PADDING * 2 - SPACING * (NUM_COLUMNS - 1)) / NUM_COLUMNS;

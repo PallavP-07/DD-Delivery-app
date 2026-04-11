@@ -11,6 +11,8 @@ import {
   StatusBar,
   Keyboard,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import MapView, { Region } from "react-native-maps";
 import * as Location from "expo-location";
@@ -115,7 +117,6 @@ export default function AddressPickerModal({ visible, onClose }) {
         longitude: loc.lng,
         displayAddress: data.result.formatted_address,
         fullAddress: data.result.formatted_address, // ✅ FIX
-      
       });
 
       setSearchText(data.result.name);
@@ -213,7 +214,6 @@ export default function AddressPickerModal({ visible, onClose }) {
             .filter()
             .join(", "),
           fullAddress: "",
-       
         });
       }
     } catch (error) {
@@ -292,10 +292,8 @@ export default function AddressPickerModal({ visible, onClose }) {
     setErrors((prev) => {
       const nextErrors = { ...prev, [field]: error };
 
-     const hasEmptyRequired =
-  !nextAddress.building ||
-  !nextAddress.landmark ||
-  !nextAddress.pincode;
+      const hasEmptyRequired =
+        !nextAddress.building || !nextAddress.landmark || !nextAddress.pincode;
 
       const hasErrors = Object.values(nextErrors).some(Boolean);
 
@@ -321,58 +319,58 @@ export default function AddressPickerModal({ visible, onClose }) {
     [validateField],
   );
 
-const handleSaveManual = () => {
-  if (!selectedLocation) return;
+  const handleSaveManual = () => {
+    if (!selectedLocation) return;
 
-  // ✅ save to store (your format)
-  setAddressData({
-    room: manualAddress.room,
-    floor: manualAddress.floor,
-    building: manualAddress.building,
-    landmark: manualAddress.landmark,
-    pincode: manualAddress.pincode,
-    latitude: selectedLocation.latitude.toString(),
-    longitude: selectedLocation.longitude.toString(),
-  });
+    // ✅ save to store (your format)
+    setAddressData({
+      room: manualAddress.room,
+      floor: manualAddress.floor,
+      building: manualAddress.building,
+      landmark: manualAddress.landmark,
+      pincode: manualAddress.pincode,
+      latitude: selectedLocation.latitude.toString(),
+      longitude: selectedLocation.longitude.toString(),
+    });
 
-  // ✅ update UI (important)
-  const display = [
-    manualAddress.room,
-    manualAddress.building,
-    manualAddress.landmark,
-    manualAddress.pincode,
-  ]
-    .filter(Boolean)
-    .join(", ");
+    // ✅ update UI (important)
+    const display = [
+      manualAddress.room,
+      manualAddress.building,
+      manualAddress.landmark,
+      manualAddress.pincode,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
-  setSelectedLocation((prev) =>
-    prev
-      ? {
-          ...prev,
-          displayAddress: display || prev.displayAddress,
-        }
-      : prev
-  );
+    setSelectedLocation((prev) =>
+      prev
+        ? {
+            ...prev,
+            displayAddress: display || prev.displayAddress,
+          }
+        : prev,
+    );
 
-  setShowManualForm(false);
-};
+    setShowManualForm(false);
+  };
 
-const handleDoneWithMap = () => {
-  if (!selectedLocation) return;
+  const handleDoneWithMap = () => {
+    if (!selectedLocation) return;
 
-  // ❗ minimal validation (not strict)
-  if (!manualAddress.building || !manualAddress.pincode) {
-    setShowManualForm(true);
-    return;
-  }
+    // ❗ minimal validation (not strict)
+    if (!manualAddress.building || !manualAddress.pincode) {
+      setShowManualForm(true);
+      return;
+    }
 
-  setAddressData({
-    latitude: selectedLocation.latitude.toString(),
-    longitude: selectedLocation.longitude.toString(),
-  });
+    setAddressData({
+      latitude: selectedLocation.latitude.toString(),
+      longitude: selectedLocation.longitude.toString(),
+    });
 
-  onClose();
-};
+    onClose();
+  };
   if (loading) {
     return (
       <Modal visible={visible} transparent statusBarTranslucent>
@@ -469,15 +467,15 @@ const handleDoneWithMap = () => {
         <View style={styles.bottomContent}>
           <View style={styles.addressPreview}>
             <Text style={styles.addressLabel}>
-              {manualAddress.building ? "Complete Address" : "Selected Location"
-            }
+              {manualAddress.building
+                ? "Complete Address"
+                : "Selected Location"}
             </Text>
-      <Text style={styles.addressText}>
-  {manualAddress.building
-    ? `${manualAddress.building}, ${manualAddress.pincode}`
-    : selectedLocation?.displayAddress || "Move map to select"}
-</Text>
-    
+            <Text style={styles.addressText}>
+              {manualAddress.building
+                ? `${manualAddress.building}, ${manualAddress.pincode}`
+                : selectedLocation?.displayAddress || "Move map to select"}
+            </Text>
           </View>
 
           <View style={styles.buttonsRow}>
@@ -489,14 +487,12 @@ const handleDoneWithMap = () => {
               <Text style={styles.manualBtnText}>Full Address</Text>
             </TouchableOpacity>
             <TouchableOpacity
-             disabled={
-  !manualAddress.building || !manualAddress.pincode
-}
-          style={[
-  styles.doneBtn,
-  (!manualAddress.building || !manualAddress.pincode) &&
-    styles.doneBtnDisabled,
-]}
+              disabled={!manualAddress.building || !manualAddress.pincode}
+              style={[
+                styles.doneBtn,
+                (!manualAddress.building || !manualAddress.pincode) &&
+                  styles.doneBtnDisabled,
+              ]}
               onPress={handleDoneWithMap}
             >
               <Text style={styles.doneBtnText}>Done</Text>
@@ -504,7 +500,6 @@ const handleDoneWithMap = () => {
           </View>
         </View>
 
-        {/* Manual Form - FIXED Keyboard Handling */}
         {showManualForm && (
           <View style={styles.manualOverlay}>
             {/* BACKDROP */}
@@ -518,10 +513,11 @@ const handleDoneWithMap = () => {
             />
 
             {/* KEYBOARD SAFE AREA */}
-            <View style={{ flex: 1, justifyContent: "flex-end" }}>
-              <View
-                style={[styles.manualSheet, { paddingBottom: 0.6 }]}
-              >
+            <KeyboardAvoidingView
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
+              style={{ flex: 1, justifyContent: "flex-end" }}
+            >
+              <View style={[styles.manualSheet, { paddingBottom: 0.6 }]}>
                 {/* HEADER */}
                 <View style={styles.sheetHeader}>
                   <View>
@@ -638,10 +634,7 @@ const handleDoneWithMap = () => {
 
                   {/* BUTTON */}
                   <TouchableOpacity
-                    style={[
-                      styles.saveBtn,
-                      
-                    ]}
+                    style={[styles.saveBtn]}
                     onPress={handleSaveManual}
                     // disabled={!isFormValid}
                   >
@@ -649,7 +642,7 @@ const handleDoneWithMap = () => {
                   </TouchableOpacity>
                 </ScrollView>
               </View>
-            </View>
+            </KeyboardAvoidingView>
           </View>
         )}
       </View>
@@ -923,6 +916,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
     marginTop: 20,
+    marginBottom: 40,
   },
 
   saveBtnDisabled: {

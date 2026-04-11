@@ -91,100 +91,96 @@ const VehicleDetailsForm = () => {
     setRcImage(null);
   }, [vehicleType]);
 
+  const validateForm = () => {
+    const errors = {};
 
-const validateForm = () => {
-  const errors = {};
-
-  if (!vehicleType) {
-    errors.vehicleType = "Select vehicle type";
-  }
-
- 
-  /* ---------------- FULL VEHICLE ---------------- */
-  if (isFullVehicle) {
-    if (!form.registration_num?.trim()) {
-      errors.registration_num = "Registration number required";
-    } else if (!vehicleNumberRegex.test(form.registration_num)) {
-      errors.registration_num = "Invalid registration number";
+    if (!vehicleType) {
+      errors.vehicleType = "Select vehicle type";
     }
 
-    if (!form.owner_name?.trim()) {
-      errors.owner_name = "Owner name required";
+    /* ---------------- FULL VEHICLE ---------------- */
+    if (isFullVehicle) {
+      if (!form.registration_num?.trim()) {
+        errors.registration_num = "Registration number required";
+      } else if (!vehicleNumberRegex.test(form.registration_num)) {
+        errors.registration_num = "Invalid registration number";
+      }
+
+      if (!form.owner_name?.trim()) {
+        errors.owner_name = "Owner name required";
+      }
+
+      if (!form.model?.trim()) {
+        errors.model = "Model required";
+      }
+      if (!form.color?.trim()) {
+        errors.color = "Color required";
+      }
+
+      if (!form.manufacture_year) {
+        errors.manufacture_year = "Manufacture year required";
+      } else if (!/^\d{4}$/.test(form.manufacture_year)) {
+        errors.manufacture_year = "Enter valid 4-digit year";
+      } else {
+        const year = parseInt(form.manufacture_year);
+        if (year < 1990 || year > currentYear) {
+          errors.manufacture_year = `Year must be between 1900 and ${currentYear}`;
+        }
+      }
+
+      // 👉 Make these optional OR conditionally required
+      if (!form.engine_number?.trim()) {
+        errors.engine_number = "Engine number required";
+      } else if (!engineNumberRegex.test(form.engine_number)) {
+        errors.engine_number = "Invalid engine number (6–20 alphanumeric)";
+      }
+
+      if (!form.chassis_number?.trim()) {
+        errors.chassis_number = "Chassis number required";
+      } else if (!chassisNumberRegex.test(form.chassis_number)) {
+        errors.chassis_number = "Invalid chassis number (17 characters)";
+      }
+
+      if (!rcImage) {
+        errors.rcImage = "RC image required";
+      }
     }
 
-    if (!form.model?.trim()) {
-      errors.model = "Model required";
-    }
-     if (!form.color?.trim()) {
-    errors.color = "Color required";
-  }
+    /* ---------------- LIGHT VEHICLE ---------------- */
+    if (isLightVehicle) {
+      // keep it minimal but NOT empty
+      if (!form.model?.trim()) {
+        errors.model = "Model required";
+      }
 
-
-    if (!form.manufacture_year) {
-      errors.manufacture_year = "Manufacture year required";
-    } else if (!/^\d{4}$/.test(form.manufacture_year)) {
-      errors.manufacture_year = "Enter valid 4-digit year";
-    } else {
-      const year = parseInt(form.manufacture_year);
-     if (year < 1990 || year > currentYear) {
-  errors.manufacture_year = `Year must be between 1900 and ${currentYear}`;
-}
+      // optional: prevent garbage input
+      if (form.manufacture_year && !/^\d{4}$/.test(form.manufacture_year)) {
+        errors.manufacture_year = "Invalid year";
+      }
     }
 
-    // 👉 Make these optional OR conditionally required
-   if (!form.engine_number?.trim()) {
-  errors.engine_number = "Engine number required";
-} else if (!engineNumberRegex.test(form.engine_number)) {
-  errors.engine_number = "Invalid engine number (6–20 alphanumeric)";
-}
-
-   if (!form.chassis_number?.trim()) {
-  errors.chassis_number = "Chassis number required";
-} else if (!chassisNumberRegex.test(form.chassis_number)) {
-  errors.chassis_number = "Invalid chassis number (17 characters)";
-}
-
-    if (!rcImage) {
-      errors.rcImage = "RC image required";
-    }
-  }
-
-  /* ---------------- LIGHT VEHICLE ---------------- */
-  if (isLightVehicle) {
-    // keep it minimal but NOT empty
-    if (!form.model?.trim()) {
-      errors.model = "Model required";
-    }
-
-    // optional: prevent garbage input
-    if (form.manufacture_year && !/^\d{4}$/.test(form.manufacture_year)) {
-      errors.manufacture_year = "Invalid year";
-    }
-  }
-
-  return errors;
-};
-
+    return errors;
+  };
 
   /* ---------------- SUBMIT ---------------- */
   const handleSubmit = async () => {
-     const errors = validateForm();
+    const errors = validateForm();
 
-  if (Object.keys(errors).length > 0) {
-    const firstError = Object.values(errors)[0];
+    if (Object.keys(errors).length > 0) {
+      const firstError = Object.values(errors)[0];
 
-    Toast.show({
-      type: "error",
-      text1: firstError,
-    });
+      Toast.show({
+        type: "error",
+        text1: firstError,
+      });
 
-    return;
-  }
+      return;
+    }
 
     try {
       const formData = new FormData();
       formData.append("vehicle_type", vehicleType.value);
-     
+
       if (isFullVehicle) {
         Object.keys(form).forEach((key) => {
           if (form[key]) {
@@ -219,9 +215,9 @@ const validateForm = () => {
       <CommonHeader onBackPress={() => router.back()} />
       <BottomDrawer heightPercent={0.85} headerTitle="Vehicle Details">
         <ScrollView
-  contentContainerStyle={{ padding: 10, paddingBottom: 60 }}
-  keyboardShouldPersistTaps="handled"
->
+          contentContainerStyle={{ padding: 10, paddingBottom: 60 }}
+          keyboardShouldPersistTaps="handled"
+        >
           {/* VEHICLE TYPE */}
           <CommonDropdown
             label="Vehicle Type"
@@ -238,12 +234,16 @@ const validateForm = () => {
               <FloatingInput
                 label="Registration Number"
                 value={form.registration_num}
-                onChange={(v) => updateField("registration_num",v.toUpperCase())}
+                onChange={(v) =>
+                  updateField("registration_num", v.toUpperCase())
+                }
               />
               <FloatingInput
                 label="License Plate Number"
                 value={form.licence_plate_number}
-                onChange={(v) => updateField("licence_plate_number", v.toUpperCase())}
+                onChange={(v) =>
+                  updateField("licence_plate_number", v.toUpperCase())
+                }
               />
 
               <FloatingInput
@@ -261,8 +261,10 @@ const validateForm = () => {
               <FloatingInput
                 label="Year Of Manufacture"
                 value={form.manufacture_year}
-                onChange={(v) => updateField("manufacture_year", v.replace(/[^0-9]/g, ""))}
-keyboardType="numeric"
+                onChange={(v) =>
+                  updateField("manufacture_year", v.replace(/[^0-9]/g, ""))
+                }
+                keyboardType="numeric"
               />
               <FloatingInput
                 label="Vehicle Insurance Details"
@@ -285,11 +287,11 @@ keyboardType="numeric"
                 value={form.engine_number}
                 onChange={(v) => updateField("engine_number", v.toUpperCase())}
               />
-                    <FloatingInput
-            label="Color"
-            value={form.color}
-            onChange={(v) => updateField("color", v)}
-          />
+              <FloatingInput
+                label="Color"
+                value={form.color}
+                onChange={(v) => updateField("color", v)}
+              />
 
               <FloatingInput
                 label="Chassis Number"
@@ -297,15 +299,22 @@ keyboardType="numeric"
                 onChange={(v) => updateField("chassis_number", v.toUpperCase())}
               />
 
-              <Text style={{ marginTop: 16, fontFamily: fontStyle.medium }}>
-                Upload RC Image
+              <Text
+                style={{
+                  marginTop: 16,
+                  marginBottom: 10,
+                  fontFamily: fontStyle.medium,
+                }}
+              >
+                Upload RC Image*
               </Text>
-
-              <ImageUploadButton
-                label="Upload RC"
-                value={rcImage}
-                onChange={setRcImage}
-              />
+              <View style={{ marginBottom: 20 }}>
+                <ImageUploadButton
+                  label="Upload RC"
+                  value={rcImage}
+                  onChange={setRcImage}
+                />
+              </View>
             </>
           )}
           {/* NON BIKE */}
@@ -319,9 +328,9 @@ keyboardType="numeric"
 
           <PrimaryButton
             fullWidth
-           title={loading ? "Saving..." : "Save & Proceed"}
+            title={loading ? "Saving..." : "Save & Proceed"}
             loading={loading}
-             disabled={ loading}
+            disabled={loading}
             onPress={handleSubmit}
           />
         </ScrollView>
