@@ -36,7 +36,6 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
   const [token, setToken] = useState(null);
-  const currentScreen = useAuthStore((s) => s.currentScreen);
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
 
   const isPhoneValid = phone.value.length === 10;
@@ -211,69 +210,15 @@ const Index = () => {
   const { t } = useTranslation();
   const [step, setStep] = useState("PHONE");
 
-  const { height } = useWindowDimensions();
-
-  /* ---------------- ANIMATIONS ---------------- */
-
-  const animatedHeight = useRef(new Animated.Value(height * 0.4)).current;
-  const translateY = useRef(new Animated.Value(0)).current;
-
-  /* ---------------- STEP HEIGHT ---------------- */
-
-  const getBaseHeight = () => {
-    if (step === "PHONE") return height * 0.4;
-    if (step === "OTP") return height * 0.45;
-    return height * 0.4;
-  };
-
-  /* ---------------- HEIGHT ANIMATION ---------------- */
-
-  useEffect(() => {
-    Animated.timing(animatedHeight, {
-      toValue: getBaseHeight(),
-      duration: 300,
-      useNativeDriver: false,
-    }).start();
-  }, [step]);
-
-  /* ---------------- KEYBOARD ANIMATION (SMOOTH) ---------------- */
-
-  useEffect(() => {
-    const showSub = Keyboard.addListener("keyboardWillShow", (e) => {
-      Animated.timing(translateY, {
-        toValue:
-          step === "OTP"
-            ? -e.endCoordinates.height * 0.6
-            : -e.endCoordinates.height * 0.5,
-        duration: 300,
-        useNativeDriver: true,
-      }).start();
-    });
-
-    const hideSub = Keyboard.addListener("keyboardWillHide", () => {
-      Animated.timing(translateY, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }).start();
-    });
-
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, [step]); // 👈 important
-
-  /* ---------------- UI ---------------- */
-
   return (
     <GradientScreen>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 40 : 0}
       >
-        {/* HEADER */}
         <View style={{ flex: 1 }}>
+          {/* HEADER */}
           <View style={styles.header}>
             <Image
               source={require("../../assets/png/logo.webp")}
@@ -281,35 +226,27 @@ const Index = () => {
               resizeMode="contain"
             />
           </View>
+
+          {/* CONTENT */}
+          <View style={styles.bottomCard}>
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <OtpBasedLoginForm step={step} setStep={setStep} />
+
+              <Text style={styles.bottomText}>
+                {t("agree_terms")}
+                <TouchableOpacity
+                  onPress={() => router.push("/(auth)/termCondition")}
+                >
+                  <Text style={styles.termCondi}>{t("terms_conditions")}</Text>
+                </TouchableOpacity>
+              </Text>
+            </ScrollView>
+          </View>
         </View>
-
-        {/* BOTTOM CARD */}
-        <Animated.View
-          style={[
-            styles.bottomCard,
-            {
-              height: animatedHeight,
-              transform: [{ translateY }],
-            },
-          ]}
-        >
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <OtpBasedLoginForm step={step} setStep={setStep} />
-
-            <Text style={styles.bottomText}>
-              {t("agree_terms")}
-              <TouchableOpacity
-                onPress={() => router.push("/(auth)/termCondition")}
-              >
-                <Text style={styles.termCondi}>{t("terms_conditions")}</Text>
-              </TouchableOpacity>
-            </Text>
-          </ScrollView>
-        </Animated.View>
       </KeyboardAvoidingView>
     </GradientScreen>
   );
@@ -324,39 +261,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+
   logo: {
     width: Math.min(width * 0.8, 400),
     height: Math.min(width * 0.8, 400),
   },
-  buttonGroup: {
-    marginTop: 20,
-    gap: 12,
-    width: "100%",
-  },
 
   bottomCard: {
-    position: "absolute",
-    bottom: 0,
     width: "100%",
     backgroundColor: Colors.card,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     padding: 20,
+    marginTop: "auto", // 👈 pushes card to bottom naturally
   },
 
   scrollContent: {
+    flexGrow: 1, // 👈 important for keyboard scroll
     paddingBottom: 20,
   },
 
-  drawerContent: {
-    flex: 1, // 🔑 VERY IMPORTANT
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 10,
-  },
-  /* Form */
   loginWrapper: {
-    width: "100%", // instead of flex:1
+    width: "100%",
     alignItems: "center",
   },
 
@@ -372,15 +298,21 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
     marginTop: 6,
     fontFamily: fontStyle.semiBold,
+    textAlign: "center",
   },
 
-  /* Terms */
+  buttonGroup: {
+    marginTop: 20,
+    gap: 12,
+    width: "100%",
+  },
+
   bottomText: {
     fontSize: Typography.small,
     color: Colors.gray600,
     fontFamily: fontStyle.regular,
     textAlign: "center",
-    textTransform: "capitalize",
+    marginTop: 20,
   },
 
   termCondi: {
@@ -388,8 +320,8 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.body,
-    paddingVertical: 10,
   },
+
   resendText: {
     marginTop: 12,
     fontSize: 14,

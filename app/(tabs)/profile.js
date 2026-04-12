@@ -56,7 +56,7 @@ const ProfileScreen = () => {
     {
       label: t("notification"),
       icon: <Ionicons name="notifications-outline" size={moderateScale(22)} />,
-      onPress: () => router.push("/(profile)/notifications-screen"),
+      onPress: () => router.push("/(profile)/notifications"),
     },
     {
       label: t("my_payment"),
@@ -78,12 +78,12 @@ const ProfileScreen = () => {
     {
       label: t("My Delivery"),
       icon: <Ionicons name="cube-outline" size={moderateScale(22)} />,
-      onPress: () => router.push("/(profile)/learning-center"),
+      onPress: () => router.push("/(profile)/past-deliverys"),
     },
     {
       label: t("Wallet"),
       icon: <Ionicons name="wallet-outline" size={moderateScale(22)} />,
-      onPress: () => router.push("/(profile)/refer-app"),
+      onPress: () => router.push("/(profile)/my-wallet"),
     },
     {
       label: t("terms"),
@@ -107,7 +107,7 @@ const ProfileScreen = () => {
   const handleLogout = async () => {
     setShowLogout(false);
     await logout();
-    router.replace("/(auth)");
+    router.replace("/(auth)/login");
   };
 
   if (loading && !profile) {
@@ -143,7 +143,7 @@ const ProfileScreen = () => {
         <TouchableOpacity
           activeOpacity={0.8}
           style={styles.editButton}
-          onPress={() => router.push("/(profile)/edit-vendor-profile")}
+          onPress={() => router.push("/(profile)/agent-details")}
         >
           <Feather name="edit-3" size={16} color={Colors.darkGreen} />
         </TouchableOpacity>

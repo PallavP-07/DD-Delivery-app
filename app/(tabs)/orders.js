@@ -29,6 +29,7 @@ import {
   stopBackgroundTracking,
 } from "../../src/service/locationService";
 import LocationBlocked from "../../src/components/common/LocationBlocker";
+import LottieView from "lottie-react-native";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -134,6 +135,7 @@ const Orders = () => {
   if (!locationEnabled) {
     return <LocationBlocked />;
   }
+
   return (
     <>
       <GradientScreen>
@@ -172,7 +174,10 @@ const Orders = () => {
 
           {/* BODY */}
 
-          <View style={[styles.content, !isOnline && styles.disabled]}>
+          <View
+            style={[styles.content, !isOnline && styles.disabled]}
+            pointerEvents={!isOnline ? "none" : "auto"}
+          >
             {/* CARDS */}
             <View style={styles.cardContainer}>
               {/* BIG CARD */}
@@ -231,7 +236,20 @@ const Orders = () => {
 
             {/* ILLUSTRATION */}
             <View style={styles.illustrationBox}>
-              {hasActiveOrders ? (
+              {/* STATE HANDLING */}
+              {!isOnline ? (
+                // 🔴 OFFLINE STATE
+                <>
+                  <Image
+                    source={require("../../assets/png/offline.png")}
+                    style={styles.illustration}
+                  />
+                  <Text style={styles.bottomText}>
+                    You are offline. Go online to start receiving orders.
+                  </Text>
+                </>
+              ) : hasActiveOrders ? (
+                // 🟢 ACTIVE ORDERS
                 <TouchableOpacity
                   style={styles.activeOrderBox}
                   onPress={() => router.push("/(orders)/active-orders")}
@@ -257,20 +275,20 @@ const Orders = () => {
                   </Text>
                 </TouchableOpacity>
               ) : (
+                // 🟡 ONLINE BUT NO ORDERS
                 <>
+                  {/* <LottieView
+                    source={require("../../assets/lotti-files/Radar.json")}
+                    autoPlay
+                    loop
+                    style={{ width: 10, height: 150 }}
+                  /> */}
                   <Image
-                    source={
-                      isOnline
-                        ? require("../../assets/png/online.png")
-                        : require("../../assets/png/offline.png")
-                    }
+                    source={require("../../assets/png/online.png")}
                     style={styles.illustration}
                   />
-
                   <Text style={styles.bottomText}>
-                    {isOnline
-                      ? "No deliveries assigned yet"
-                      : "You are offline"}
+                    No orders yet. Stay online, orders will appear here.
                   </Text>
                 </>
               )}
@@ -278,7 +296,7 @@ const Orders = () => {
           </View>
         </View>
       </GradientScreen>
-      <OrdersBottomSheet />
+      {isOnline && <OrdersBottomSheet />}
     </>
   );
 };
@@ -335,7 +353,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
   },
-
+  lottie: {
+    width: 220,
+    height: 220,
+    alignSelf: "center",
+    zIndex: 20,
+  },
   sosText: {
     color: "#fff",
     fontSize: 12,
@@ -447,7 +470,6 @@ const styles = StyleSheet.create({
   },
 
   bottomText: {
-    marginTop: 16,
     fontSize: Typography.body,
     color: Colors.textDark,
     fontFamily: fontStyle.semiBold,
@@ -458,7 +480,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     padding: 16,
     borderRadius: 16,
-    elevation: 4,
     width: "100%",
     marginTop: 20,
   },

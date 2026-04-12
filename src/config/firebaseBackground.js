@@ -1,5 +1,3 @@
-// src/config/firebaseBackground.js
-
 import messaging from "@react-native-firebase/messaging";
 
 export const registerBackgroundHandler = () => {

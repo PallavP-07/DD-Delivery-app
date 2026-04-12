@@ -62,9 +62,18 @@ const kitData = [
 
 const DeliveryKitForm = () => {
   const [selectedItem, setSelectedItem] = useState(null);
-  const [selection, setSelection] = useState({});
-  const { submitDeliveryKit, loading, address,submitDeliveryKitAddress } = useOnboardingStore();
-  const {user }=useAuthStore();
+
+  const {
+    submitDeliveryKit,
+    loading,
+    address,
+    submitDeliveryKitAddress,
+    selection,
+    setSelection,
+  } = useOnboardingStore();
+  const { user } = useAuthStore();
+  const { resetSelection } = useOnboardingStore.getState();
+
   /* ---------------- SELECT SIZE ---------------- */
 
   const selectSize = (id, size) => {
@@ -106,8 +115,8 @@ const DeliveryKitForm = () => {
         });
 
       const addressPayload = {
-        agent_id :user.id,
-        mobile_number : address.mobile,
+        agent_id: user.id,
+        mobile_number: address.mobile,
         address: address.address,
         pincode: address.pincode,
         city: address.city,
@@ -122,11 +131,12 @@ const DeliveryKitForm = () => {
         type: "success",
         text1: "Request submitted 🎉",
       });
-         setTimeout(() => {
-            router.back(); 
-          }, 500);
+      resetSelection();
+      setTimeout(() => {
+        router.back();
+      }, 500);
     } catch (error) {
-      console.log(error)
+      console.log(error);
       Toast.show({
         type: "error",
         text1: "Something went wrong",
@@ -261,9 +271,7 @@ const DeliveryKitForm = () => {
             onPress={() => router.push("/kit-delivery-address")}
           >
             <Text style={styles.addressText}>
-              {address
-                ? `${address.city} ✔`
-                : "Enter Delivery Address"}
+              {address ? `${address.city} ✔` : "Enter Delivery Address"}
             </Text>
           </TouchableOpacity>
           {/* -------- FINAL SUBMIT -------- */}

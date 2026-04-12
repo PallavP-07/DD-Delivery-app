@@ -502,7 +502,6 @@ export default function AddressPickerModal({ visible, onClose }) {
 
         {showManualForm && (
           <View style={styles.manualOverlay}>
-            {/* BACKDROP */}
             <TouchableOpacity
               style={StyleSheet.absoluteFill}
               activeOpacity={1}
@@ -512,27 +511,26 @@ export default function AddressPickerModal({ visible, onClose }) {
               }}
             />
 
-            {/* KEYBOARD SAFE AREA */}
             <KeyboardAvoidingView
               behavior={Platform.OS === "ios" ? "padding" : "height"}
               style={{ flex: 1, justifyContent: "flex-end" }}
+              keyboardVerticalOffset={20}
             >
-              <View style={[styles.manualSheet, { paddingBottom: 0.6 }]}>
-                {/* HEADER */}
+              <View
+                style={[
+                  styles.manualSheet,
+                  { paddingBottom: keyboardHeight || 20 },
+                ]}
+              >
                 <View style={styles.sheetHeader}>
                   <View>
                     <Text style={styles.sheetTitle}>Personal Address</Text>
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        color: "#1d1d1d",
-                        marginBottom: 10,
-                      }}
-                    >
+                    <Text style={{ fontSize: 12, color: "#1d1d1d" }}>
                       Fill Remaining Address Details.
                     </Text>
                   </View>
 
+                  {/* ✅ CLOSE BUTTON WORKING */}
                   <TouchableOpacity
                     onPress={() => {
                       setShowManualForm(false);
@@ -543,12 +541,10 @@ export default function AddressPickerModal({ visible, onClose }) {
                     <Text style={styles.cancelHeaderText}>Close</Text>
                   </TouchableOpacity>
                 </View>
-
-                {/* FORM */}
                 <ScrollView
-                  showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
-                  contentContainerStyle={styles.formContent}
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{ flexGrow: 1, paddingBottom: 60 }}
                 >
                   {/* ROW */}
                   <View style={styles.inputRow}>
@@ -849,6 +845,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     padding: 20,
     zIndex: 20,
+    maxHeight: "85%",
   },
 
   sheetHeader: {
