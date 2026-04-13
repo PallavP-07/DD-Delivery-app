@@ -212,22 +212,19 @@ const Index = () => {
 
   return (
     <GradientScreen>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 40 : 0}
-      >
-        <View style={{ flex: 1 }}>
-          {/* HEADER */}
-          <View style={styles.header}>
-            <Image
-              source={require("../../assets/png/logo.webp")}
-              style={styles.logo}
-              resizeMode="contain"
-            />
-          </View>
-
-          {/* CONTENT */}
+      <View style={{ flex: 1, justifyContent: "space-between" }}>
+        {/* HEADER */}
+        <View style={styles.header}>
+          <Image
+            source={require("../../assets/png/logo.webp")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+        </View>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "position"}
+          keyboardVerticalOffset={20} // tweak if needed
+        >
           <View style={styles.bottomCard}>
             <ScrollView
               contentContainerStyle={styles.scrollContent}
@@ -246,8 +243,8 @@ const Index = () => {
               </Text>
             </ScrollView>
           </View>
-        </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </View>
     </GradientScreen>
   );
 };
@@ -268,16 +265,13 @@ const styles = StyleSheet.create({
   },
 
   bottomCard: {
-    width: "100%",
-    backgroundColor: Colors.card,
+    backgroundColor: Colors.textLight,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     padding: 20,
-    marginTop: "auto", // 👈 pushes card to bottom naturally
   },
 
   scrollContent: {
-    flexGrow: 1, // 👈 important for keyboard scroll
     paddingBottom: 20,
   },
 

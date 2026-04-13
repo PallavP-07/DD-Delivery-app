@@ -14,8 +14,10 @@ const CustomCalendar = ({
 }) => {
   const today = dayjs().format("YYYY-MM-DD");
 
-  const [currentMonth, setCurrentMonth] = useState(today);
-const [showPicker, setShowPicker] = useState(false);
+  const [currentMonth, setCurrentMonth] = useState(
+    dayjs(today).startOf("month").format("YYYY-MM-DD"),
+  );
+  const [showPicker, setShowPicker] = useState(false);
   /* ---------------- LIMITS ---------------- */
   const computedMinDate = useMemo(() => {
     if (mode === "future") return today;
@@ -23,21 +25,32 @@ const [showPicker, setShowPicker] = useState(false);
   }, [mode, minDate]);
 
   const computedMaxDate = useMemo(() => {
-    if (mode === "past") return today;
-    return maxDate;
-  }, [mode, maxDate]);
+    if (mode === "future") {
+      return dayjs().add(5, "year").endOf("year").format("YYYY-MM-DD");
+    }
 
+    if (mode === "past") return today;
+
+    if (mode === "custom") return maxDate;
+
+    return undefined;
+  }, [mode, maxDate]);
   /* ---------------- DISABLE ---------------- */
   const isDisabled = (date) => {
     const d = dayjs(date);
     const t = dayjs(today);
 
-    if (mode === "future") return d.isBefore(t, "day");
+    if (mode === "future") {
+      const maxFuture = dayjs().add(5, "year").endOf("year");
+
+      return d.isBefore(t, "day") || d.isAfter(maxFuture, "day");
+    }
+
     if (mode === "past") return d.isAfter(t, "day");
 
     if (mode === "custom") {
-      if (minDate && d.isBefore(dayjs(minDate))) return true;
-      if (maxDate && d.isAfter(dayjs(maxDate))) return true;
+      if (minDate && d.isBefore(dayjs(minDate), "day")) return true;
+      if (maxDate && d.isAfter(dayjs(maxDate), "day")) return true;
     }
 
     return false;
@@ -52,31 +65,47 @@ const [showPicker, setShowPicker] = useState(false);
         },
       }
     : {};
+  const years = useMemo(() => {
+    const current = dayjs().year();
 
+    if (mode === "future") {
+      return Array.from({ length: 6 }, (_, i) => current + i);
+    }
+
+    if (mode === "past") {
+      return Array.from({ length: 100 }, (_, i) => current - i);
+    }
+
+    return Array.from({ length: 100 }, (_, i) => current - i);
+  }, [mode]);
   return (
     <View style={styles.container}>
       <Calendar
-      key={currentMonth}
+        key={currentMonth}
         current={currentMonth}
         minDate={computedMinDate}
         maxDate={computedMaxDate}
         markedDates={markedDates}
         hideExtraDays
-        onMonthChange={(m) => setCurrentMonth(m.dateString)}
+        onMonthChange={(m) => {
+          setCurrentMonth(
+            dayjs(m.dateString).startOf("month").format("YYYY-MM-DD"),
+          );
+        }}
         onDayPress={(day) => {
           if (isDisabled(day.dateString)) return;
           onSelect?.(day.dateString);
         }}
-   renderHeader={(date) => (
-  <TouchableOpacity
-    onPress={() => setShowPicker(true)}
-    style={styles.header}
-  >
-    <Text style={styles.headerText}>
-      {dayjs(date).format("MMMM YYYY")}
-    </Text>
-  </TouchableOpacity>
-)}
+        renderHeader={(date) => (
+          <TouchableOpacity
+            onPress={() => setShowPicker(true)}
+            style={styles.header}
+          >
+            <Text style={styles.headerText}>
+              {dayjs(date).format("MMMM YYYY")}
+            </Text>
+          </TouchableOpacity>
+        )}
         theme={{
           calendarBackground: "#fff",
           textSectionTitleColor: "#999",
@@ -92,7 +121,16 @@ const [showPicker, setShowPicker] = useState(false);
           return (
             <TouchableOpacity
               disabled={disabled}
-              onPress={() => onSelect(date.dateString)}
+              onPress={() => {
+                if (disabled) return;
+
+                const normalized = dayjs(date.dateString)
+                  .startOf("month")
+                  .format("YYYY-MM-DD");
+
+                setCurrentMonth(normalized); // 🔥 important
+                onSelect(date.dateString);
+              }}
               style={[styles.day, isSelected && styles.selected]}
             >
               <Text
@@ -109,35 +147,36 @@ const [showPicker, setShowPicker] = useState(false);
         }}
       />
       <Modal visible={showPicker} transparent animationType="slide">
-  <View style={styles.modalContainer}>
-    <View style={styles.modalContent}>
-      
-      {/* YEAR LIST */}
-      <FlatList
-        data={Array.from({ length: 100 }, (_, i) => dayjs().year() - i)}
-        keyExtractor={(item) => item.toString()}
-        renderItem={({ item }) => (
+        <View style={styles.modalContainer}>
           <TouchableOpacity
-            onPress={() => {
-              const newDate = dayjs()
-  .year(item)
-  .month(dayjs(currentMonth).month())
-  .date(1)
-  .format("YYYY-MM-DD")
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowPicker(false)}
+          />
+          <View style={styles.modalContent}>
+            {/* YEAR LIST */}
+            <FlatList
+              data={years}
+              keyExtractor={(item) => item.toString()}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  onPress={() => {
+                    const newDate = dayjs(currentMonth)
+                      .year(item)
+                      .startOf("month")
+                      .format("YYYY-MM-DD");
 
-              setCurrentMonth(newDate);
-              setShowPicker(false);
-            }}
-            style={styles.pickerItem}
-          >
-            <Text>{item}</Text>
-          </TouchableOpacity>
-        )}
-      />
-
-    </View>
-  </View>
-</Modal>
+                    setCurrentMonth(newDate);
+                    setShowPicker(false);
+                  }}
+                  style={styles.pickerItem}
+                >
+                  <Text>{item}</Text>
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -155,10 +194,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 10,
     backgroundColor: Colors.lightBackground,
-    borderRadius:10,
-    padding:10,
-    borderWidth:1,
-    borderColor:Colors.primary
+    borderRadius: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: Colors.primary,
   },
 
   headerText: {
@@ -193,22 +232,21 @@ const styles = StyleSheet.create({
     color: "#ccc",
   },
   modalContainer: {
-  flex: 1,
-  backgroundColor: "rgba(0,0,0,0.5)",
-  justifyContent: "center",
-},
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+  },
 
-modalContent: {
-  backgroundColor: "#fff",
-  margin: 20,
-  borderRadius: 12,
-  maxHeight: "70%",
-},
+  modalContent: {
+    backgroundColor: "#fff",
+    margin: 20,
+    borderRadius: 12,
+    maxHeight: "70%",
+  },
 
-pickerItem: {
-  padding: 16,
-  borderBottomWidth: 1,
-  borderColor: "#eee",
-},
+  pickerItem: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderColor: "#eee",
+  },
 });
-
