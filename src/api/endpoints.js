@@ -17,11 +17,11 @@ export const ENDPOINTS = {
     EMERGENCY_CONTACT: `${BASE}/emergency-details`,
     BANK_DETAILS: `${BASE}/bank-payment-setup`,
     DELIVERY_KIT: `${BASE}/agent/delivery-kit`,
-  DELIVERY_KIT_ADDRESS:`${BASE}/agent/delivery-kit-address`
+    DELIVERY_KIT_ADDRESS: `${BASE}/agent/delivery-kit-address`,
   },
 
   ORDERS: {
-    DECISION: `${BASE}/order-decision`,
+    DECISION: `${BASE}/order-desition`,
     ASSIGNED: `${BASE}/order-assign`,
     PICKUP: `${BASE}/order-pickup`,
     DELIVERED: `${BASE}/order-delivered`,
@@ -35,11 +35,17 @@ export const ENDPOINTS = {
   },
 
   AGENT: {
-    TOGGLE_ONLINE: `${BASE}/agent/online-offline`, // ✅ PUT
+    TOGGLE_ONLINE: `${BASE}/agent/online-offline`,
+    UPDATE_CURRENT_LOCATION: `${BASE}/location`,
   },
 
   PROFILE: {
     GET_PROFILE: `${BASE}/agent/profile`,
+    ADD_INSURANCE: `${BASE}/health-insurance`,
+  },
+  NOTIFICATIONS: {
+    UPDATE_FCM_TOKEN: `${BASE}/fcm-token`,
+    DELETE_FCM_TOKEN: `${BASE}/fcm-token`,
   },
 
   WALLET: {

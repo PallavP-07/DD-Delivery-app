@@ -28,13 +28,14 @@ import { moderateScale, scale } from "react-native-size-matters";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../src/store/authStore";
 import { useAgentStore } from "../../src/store/agentStore";
-// import { useNotificationStore } from "@/store/notificationStore";
+import { useNotificationStore } from "../../src/store/notificationStore";
 
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
-  // const { deleteFCMToken } = useNotificationStore();
+
   const logout = useAuthStore((state) => state.logout);
+  const { deleteFcmToken } = useNotificationStore();
   const { getProfile, profile, loading } = useAgentStore();
   useEffect(() => {
     getProfile();
@@ -106,6 +107,11 @@ const ProfileScreen = () => {
 
   const handleLogout = async () => {
     setShowLogout(false);
+    try {
+      await deleteFcmToken(); // 🔥 unlink token
+    } catch (e) {
+      console.log("Token delete failed");
+    }
     await logout();
     router.replace("/(auth)/login");
   };

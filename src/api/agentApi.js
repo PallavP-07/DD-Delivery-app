@@ -9,4 +9,15 @@ export const agentApi = {
   /* ---------------- ONLINE / OFFLINE ---------------- */
 
   toggleOnlineStatus: (data) => api.put(ENDPOINTS.AGENT.TOGGLE_ONLINE, data),
+  updateCurrentLocation: (data) =>
+    api.patch(ENDPOINTS.AGENT.UPDATE_CURRENT_LOCATION, data),
+  addInsurance: (data) => api.post(ENDPOINTS.PROFILE.ADD_INSURANCE, data),
+
+  getActiveOrders: () => api.get(ENDPOINTS.ORDERS.ACTIVE),
+
+  orderDecision: (data) => api.post(ENDPOINTS.ORDERS.DECISION, data),
+
+  pickupOrder: (data) => api.post(ENDPOINTS.ORDERS.PICKUP, data),
+
+  completeOrder: (data) => api.post(ENDPOINTS.ORDERS.DELIVERED, data),
 };

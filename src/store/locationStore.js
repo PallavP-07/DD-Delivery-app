@@ -6,18 +6,6 @@ export const useLocationStore = create((set, get) => ({
   // 📍 Rider current live location
   currentLocation: null,
 
-  // 🍴 Restaurant (Mumbai - Andheri)
-  restaurantLocation: {
-    latitude: 19.1197,
-    longitude: 72.8468,
-  },
-
-  // 🏠 Customer (Delivery location)
-  customerLocation: {
-    latitude: 19.1031,
-    longitude: 72.8364,
-  },
-
   /* ---------------- ACTIONS ---------------- */
 
   // 🔥 Set current GPS location
@@ -33,38 +21,9 @@ export const useLocationStore = create((set, get) => ({
     });
   },
 
-  // 🍴 Update restaurant location (optional)
-  setRestaurantLocation: (coords) => {
-    set({
-      restaurantLocation: coords,
-    });
-  },
-
-  // 🏠 Update customer location (optional)
-  setCustomerLocation: (coords) => {
-    set({
-      customerLocation: coords,
-    });
-  },
-
-  // 🧹 Reset all locations (logout / offline)
   resetLocation: () => {
     set({
       currentLocation: null,
     });
-  },
-
-  /* ---------------- HELPERS ---------------- */
-
-  // 📏 Get distance (simple calc placeholder)
-  getDistanceBetween: () => {
-    const { currentLocation, customerLocation } = get();
-
-    if (!currentLocation || !customerLocation) return null;
-
-    const dx = currentLocation.latitude - customerLocation.latitude;
-    const dy = currentLocation.longitude - customerLocation.longitude;
-
-    return Math.sqrt(dx * dx + dy * dy);
   },
 }));

@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import * as Location from "expo-location";
 import { LinearGradient } from "expo-linear-gradient";
-
+import { useDeliverySocket } from "../../src/service/socket";
 import { Colors, fontStyle, Radius, Typography } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { useAgentStore } from "../../src/store/agentStore";
@@ -30,27 +30,61 @@ import {
 } from "../../src/service/locationService";
 import LocationBlocked from "../../src/components/common/LocationBlocker";
 import LottieView from "lottie-react-native";
+import { useLocationStore } from "../../src/store/locationStore";
+import InsuranceBanner from "../../src/components/ui/InsuranceBanner";
+import { useDeliveryStore } from "../../src/store/orderStore";
+import OrderAlertBar from "../../src/components/Orders/OrderAlertBar.";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
 const isTablet = width >= 768;
 
 const Orders = () => {
-  const { getProfile, profile, toggleOnlineStatus } = useAgentStore();
+  const { getProfile, profile, toggleOnlineStatus, updateCurrentLocation } =
+    useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
+  const { currentLocation } = useLocationStore();
+  const { fetchActiveOrders, orders } = useDeliveryStore();
+  const [showBanner, setShowBanner] = useState(true);
+
+  const isInsuranceRequired =
+    profile?.personal_info?.is_insurance_required === 1;
+
+  const isInsuranceFilled = profile?.is_health_insurance_filled === 1;
+
   const router = useRouter();
 
-  const activeOrders = [
-    { id: "ORD001", status: "accepted" },
-    { id: "ORD002", status: "picked" },
-  ];
-
-  const hasActiveOrders = activeOrders.length > 0;
   useEffect(() => {
     getProfile();
-  }, []);
 
+    if (!orders || orders.length === 0) {
+      fetchActiveOrders();
+    }
+  }, []);
+  const lastLocationRef = useRef(null);
+
+  useEffect(() => {
+    if (!currentLocation) return;
+
+    const last = lastLocationRef.current;
+
+    if (
+      !last ||
+      Math.abs(last.latitude - currentLocation.latitude) > 0.0001 ||
+      Math.abs(last.longitude - currentLocation.longitude) > 0.0001
+    ) {
+      // updateCurrentLocation({
+      //   latitude: currentLocation.latitude,
+      //   longitude: currentLocation.longitude,
+      // });
+
+      lastLocationRef.current = currentLocation;
+    }
+  }, [currentLocation]);
+  const activeOrders = (orders || []).filter((o) => o.status !== "pending");
+  const hasActiveOrders = activeOrders.length > 0;
   const isOnline = profile?.is_online === 1;
+  useDeliverySocket(profile?.id, isOnline, currentLocation);
 
   const handleSOS = async () => {
     try {
@@ -131,11 +165,10 @@ const Orders = () => {
       ]),
     ).start();
   }, []);
-
+  console.log(orders);
   if (!locationEnabled) {
     return <LocationBlocked />;
   }
-
   return (
     <>
       <GradientScreen>
@@ -171,7 +204,9 @@ const Orders = () => {
               </Text>
             </View>
           </LinearGradient>
-
+          {isInsuranceRequired && !isInsuranceFilled && showBanner && (
+            <InsuranceBanner onClose={() => setShowBanner(false)} />
+          )}
           {/* BODY */}
 
           <View
@@ -250,30 +285,45 @@ const Orders = () => {
                 </>
               ) : hasActiveOrders ? (
                 // 🟢 ACTIVE ORDERS
-                <TouchableOpacity
-                  style={styles.activeOrderBox}
-                  onPress={() => router.push("/(orders)/active-orders")}
+                <ScrollView
+                  style={{ width: "100%", marginTop: 20 }}
+                  showsVerticalScrollIndicator={false}
                 >
-                  <View style={styles.rowBetween}>
-                    <Text style={styles.activeText}>
-                      {activeOrders.length} Active Orders
-                    </Text>
+                  {activeOrders.map((order, index) => (
+                    <TouchableOpacity
+                      key={order.orderId}
+                      style={styles.orderCard}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/(orders)/active-orders",
+                          params: { order: JSON.stringify(order) },
+                        })
+                      }
+                    >
+                      <View style={styles.rowBetween}>
+                        <Text style={styles.orderId}>
+                          Order #{order.orderId}
+                        </Text>
 
-                    <Animated.View
-                      style={[
-                        styles.blinkDot,
-                        {
-                          opacity: blinkAnim,
-                          transform: [{ scale: blinkAnim }],
-                        },
-                      ]}
-                    />
-                  </View>
+                        <Text style={styles.status}>{order.status}</Text>
+                      </View>
 
-                  <Text style={styles.subText}>
-                    Tap to manage your deliveries
-                  </Text>
-                </TouchableOpacity>
+                      <Text style={styles.restaurant}>
+                        {order.raw?.restaurant || "Restaurant"}
+                      </Text>
+
+                      <Text style={styles.address}>📍 {order.address}</Text>
+
+                      <View style={styles.rowBetween}>
+                        <Text style={styles.price}>₹{order.total}</Text>
+
+                        <Text style={styles.time}>
+                          ⏱ {order.raw?.preparation_time || "--"} mins
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
               ) : (
                 // 🟡 ONLINE BUT NO ORDERS
                 <>
@@ -295,6 +345,7 @@ const Orders = () => {
             </View>
           </View>
         </View>
+        <OrderAlertBar />
       </GradientScreen>
       {isOnline && <OrdersBottomSheet />}
     </>
@@ -391,12 +442,12 @@ const styles = StyleSheet.create({
   cardContainer: {
     flexDirection: isSmallDevice ? "column" : "row",
     gap: 12,
-    marginTop: 20,
+    marginTop: 10,
   },
 
   bigCard: {
     flex: 1,
-    borderRadius: 20,
+    borderRadius: 10,
     padding: 16,
     minHeight: 140,
   },
@@ -408,8 +459,8 @@ const styles = StyleSheet.create({
   },
 
   bigImage: {
-    width: isTablet ? 100 : 70,
-    height: isTablet ? 100 : 70,
+    width: isTablet ? 100 : 80,
+    height: isTablet ? 100 : 80,
     resizeMode: "contain",
   },
 
@@ -420,7 +471,7 @@ const styles = StyleSheet.create({
   },
 
   smallCard: {
-    borderRadius: 16,
+    borderRadius: 10,
     padding: 12,
     flex: 1,
   },
@@ -437,7 +488,7 @@ const styles = StyleSheet.create({
   },
 
   cardLabelWhite: {
-    fontSize: 12,
+    fontSize: 14,
     color: "#E8F5E9",
   },
 
@@ -459,11 +510,9 @@ const styles = StyleSheet.create({
 
   illustrationBox: {
     alignItems: "center",
-    marginTop: 10,
   },
-
   illustration: {
-    width: "80%",
+    width: "60%",
     height: undefined,
     aspectRatio: 1,
     resizeMode: "contain",
@@ -504,5 +553,49 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: Radius.round,
     backgroundColor: Colors.primary,
+  },
+  orderCard: {
+    backgroundColor: "#fff",
+    padding: 14,
+    borderRadius: 16,
+    marginBottom: 12,
+    shadowColor: "#000",
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+
+  orderId: {
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+
+  status: {
+    color: "#2E7D32",
+    fontWeight: "600",
+  },
+
+  restaurant: {
+    marginTop: 6,
+    fontSize: 14,
+    fontWeight: "500",
+  },
+
+  address: {
+    marginTop: 4,
+    fontSize: 12,
+    color: "#666",
+  },
+
+  price: {
+    marginTop: 8,
+    fontWeight: "bold",
+    fontSize: 16,
+  },
+
+  time: {
+    marginTop: 8,
+    fontSize: 12,
+    color: "#666",
   },
 });

@@ -8,28 +8,43 @@ import LiveTrackingMap from "../../src/components/Orders/liveTrackTest";
 import { StyleSheet } from "react-native";
 
 import { Colors } from "../../src/theme";
+import { useLocalSearchParams } from "expo-router";
+import OrderCard from "../../src/components/Orders/OrderCard";
 const ActiveOrdersScreen = () => {
+  const { order } = useLocalSearchParams();
+  const parsedOrder = JSON.parse(order);
+  console.log(parsedOrder);
   const { currentLocation } = useLocationStore();
   const [sheetIndex, setSheetIndex] = useState(0);
   const bottomSheetRef = useRef(null);
 
-  const snapPoints = useMemo(() => ["20%", "50%", "80%"], []);
+  const snapPoints = useMemo(() => ["20%", "50%", "70%"], []);
+  const driverLat = Number(parsedOrder?.delivery_agent?.location?.lat);
+  const driverLng = Number(parsedOrder?.delivery_agent?.location?.lng);
 
+  const vendorLat = Number(parsedOrder?.vendor_location?.lat);
+  const vendorLng = Number(parsedOrder?.vendor_location?.lng);
+
+  const userLat = Number(parsedOrder?.drop_location?.lat);
+  const userLng = Number(parsedOrder?.drop_location?.lng);
+
+  // 🚀 Decide destination based on status
+  const destinationCoords =
+    parsedOrder?.overall_status === "picked"
+      ? { latitude: userLat, longitude: userLng } // 🏠 go to user
+      : { latitude: vendorLat, longitude: vendorLng }; // 🍴 go to vendor
   return (
     <GradientScreen>
-      <CommonHeader title="Active Orders" />
-      <View style={{ flex: 1, paddingHorizontal: 12 }}>
+      <CommonHeader title={`Order : ${parsedOrder.order_id}`} />
+      <View style={{ flex: 1, paddingHorizontal: 10 }}>
         {/* MAP CONTAINER */}
         <View style={styles.mapContainer}>
           <LiveTrackingMap
             driverLocation={{
-              latitude: 19.2437,
-              longitude: 73.1355,
+              latitude: driverLat,
+              longitude: driverLng,
             }}
-            destination={{
-              latitude: 19.2468,
-              longitude: 73.1392,
-            }}
+            destination={destinationCoords}
             bottomSheetIndex={sheetIndex}
           />
           <BottomSheet
@@ -43,7 +58,18 @@ const ActiveOrdersScreen = () => {
           >
             <BottomSheetView style={styles.sheetWrapper}>
               <View>
-                <Text>Awesome 🔥</Text>
+                <OrderCard
+                  order={{
+                    id: parsedOrder.order_id,
+                    status: parsedOrder.overall_status,
+                    restaurant: parsedOrder.restaurant,
+                    location: parsedOrder.drop_location?.landmark,
+                    address: `${parsedOrder.drop_location?.building}, ${parsedOrder.drop_location?.landmark}`,
+                    earning: parsedOrder.payment?.total,
+                    time: `${parsedOrder.preparation_time} mins`,
+                    distance: "2.5 km", // optional (you can calculate later)
+                  }}
+                />
               </View>
             </BottomSheetView>
           </BottomSheet>
@@ -61,7 +87,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: "hidden", // 🔥 required for rounded map
     marginTop: 10,
-    marginBottom: 20,
+    marginBottom: 16,
     // optional shadow
     shadowColor: "#000",
     shadowOpacity: 0.08,
@@ -71,8 +97,7 @@ const styles = StyleSheet.create({
 
   sheetWrapper: {
     flex: 1,
-    paddingHorizontal: 0, // already given outside
-    paddingTop: 10,
+    paddingHorizontal: 0,
   },
 
   bg: {

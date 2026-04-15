@@ -81,7 +81,7 @@ export default function RootLayout() {
     } catch {}
     setPhase("app");
   }, []);
-  //  usePushNotifications() ;
+
   if (phase === "boot") {
     // 👇 ALWAYS render something
     return <GradientSplashScreen />;

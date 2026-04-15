@@ -11,7 +11,7 @@ export const useAuthStore = create((set, get) => ({
   authLoading: false,
   hydrated: false,
   profileFetched: false,
-
+  otpSessionId: null,
   isRegistered: null,
 
   // 🔥 App status (MAIN THING)
@@ -78,23 +78,23 @@ export const useAuthStore = create((set, get) => ({
 
       return data;
     } catch (error) {
-  console.log("App status error:", error);
-    set({
-      appStatus: null,
-      user: null,
-      currentScreen: "", 
-      onboardingSteps: {},
-      uiFlags: {},
-      profileFetched: true,
-    });
+      console.log("App status error:", error);
+      set({
+        appStatus: null,
+        user: null,
+        currentScreen: "",
+        onboardingSteps: {},
+        uiFlags: {},
+        profileFetched: true,
+      });
 
-  // fallback
-  set({
-    profileFetched: true,
-  });
+      // fallback
+      set({
+        profileFetched: true,
+      });
 
-  return { error: true };
-}
+      return { error: true };
+    }
   },
 
   /* ================= SEND OTP ================= */
@@ -105,9 +105,10 @@ export const useAuthStore = create((set, get) => ({
       const res = await authApi.loginOrRegister({
         mobile_number: phone,
       });
-
+      console.log(res);
       set({
         isRegistered: res?.isRegistered ?? null,
+        otpSessionId: res?.otpSessionId || null,
         authLoading: false,
       });
 
@@ -125,10 +126,13 @@ export const useAuthStore = create((set, get) => ({
   verifyOtp: async (payload) => {
     try {
       set({ authLoading: true });
+      const { otpSessionId } = get();
 
-      const res = await authApi.verifyOtp(payload);
+      const res = await authApi.verifyOtp({
+        ...payload,
+        sessionId: otpSessionId || "rider-app",
+      });
 
-      // ✅ Save token
       await setToken(res.token);
 
       set({

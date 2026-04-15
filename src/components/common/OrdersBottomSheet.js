@@ -1,90 +1,36 @@
-import React, {
-  useRef,
-  useEffect,
-  useMemo,
-  useCallback,
-  useState,
-} from "react";
-import { View, Text, StyleSheet, Dimensions } from "react-native";
+import React, { useRef, useEffect, useMemo, useCallback } from "react";
+import { View, Text, StyleSheet } from "react-native";
 import BottomSheet, {
   BottomSheetFlatList,
   BottomSheetBackdrop,
 } from "@gorhom/bottom-sheet";
 
 import { Colors } from "../../theme";
+import { useDeliveryStore } from "../../store/orderStore";
+import OrderCard from "../Orders/OrderCard"; // ✅ use your real card
 
 export default function OrdersBottomSheet() {
   const bottomSheetRef = useRef(null);
-  const screenHeight = Dimensions.get("window").height;
 
-  const orders = [
-    {
-      orderId: "ORD001",
-      customerName: "Rahul Sharma",
-      status: "pending",
-      items: ["Pizza", "Coke"],
-      total: 250,
-      time: "10:30 AM",
-    },
-    {
-      orderId: "ORD002",
-      customerName: "Anjali Verma",
-      status: "accepted",
-      items: ["Burger", "Fries"],
-      total: 180,
-      time: "10:45 AM",
-    },
-    {
-      orderId: "ORD003",
-      customerName: "Amit Singh",
-      status: "pending",
-      items: ["Biryani"],
-      total: 320,
-      time: "11:00 AM",
-    },
-    {
-      orderId: "ORD004",
-      customerName: "Priya Patel",
-      status: "delivered",
-      items: ["Sandwich"],
-      total: 120,
-      time: "09:50 AM",
-    },
-    {
-      orderId: "ORD005",
-      customerName: "Amit Singh",
-      status: "pending",
-      items: ["Biryani"],
-      total: 320,
-      time: "11:00 AM",
-    },
-    {
-      orderId: "ORD006",
-      customerName: "Priya Patel",
-      status: "delivered",
-      items: ["Sandwich"],
-      total: 120,
-      time: "09:50 AM",
-    },
-    {
-      orderId: "ORD007",
-      customerName: "Amit Singh",
-      status: "pending",
-      items: ["Biryani"],
-      total: 320,
-      time: "11:00 AM",
-    },
-    {
-      orderId: "ORD008",
-      customerName: "Priya Patel",
-      status: "delivered",
-      items: ["Sandwich"],
-      total: 120,
-      time: "09:50 AM",
-    },
-  ];
+  /* ================= STORE ================= */
 
-  const snapPoints = useMemo(() => ["4%", "45%", "75%"], []);
+  const orders = useDeliveryStore((s) => s.orders);
+  const sheetOpen = useDeliveryStore((s) => s.sheetOpen);
+  const closeSheet = useDeliveryStore((s) => s.closeSheet);
+
+  /* ================= FILTER ================= */
+
+  const pendingOrders = useMemo(
+    () => (orders || []).filter((o) => o.status === "pending"),
+    [orders],
+  );
+  console.log(pendingOrders);
+  /* ================= SHEET CONTROL ================= */
+
+  const snapPoints = useMemo(() => ["5%", "45%", "80%"], []);
+
+  /* ================= BACKDROP ================= */
+
   const renderBackdrop = useCallback(
     (props) => (
       <BottomSheetBackdrop
@@ -97,53 +43,41 @@ export default function OrdersBottomSheet() {
     [],
   );
 
-  // 🔥 simple card UI
-  const renderOrderItem = ({ item }) => (
-    <View style={styles.card}>
-      <View style={styles.rowBetween}>
-        <Text style={styles.orderId}>{item.orderId}</Text>
-        <Text style={styles.time}>{item.time}</Text>
-      </View>
-
-      <Text style={styles.customer}>{item.customerName}</Text>
-
-      <Text style={styles.items}>{item.items.join(", ")}</Text>
-
-      <View style={styles.rowBetween}>
-        <Text style={styles.price}>₹{item.total}</Text>
-        <Text style={[styles.status, styles.pending]}>
-          {item.status.toUpperCase()}
-        </Text>
-      </View>
-    </View>
-  );
+  /* ================= RENDER ================= */
 
   return (
     <BottomSheet
       ref={bottomSheetRef}
       index={0}
-      enableOverDrag={false}
       snapPoints={snapPoints}
       enablePanDownToClose={false}
+      onClose={closeSheet}
       backdropComponent={renderBackdrop}
       handleIndicatorStyle={styles.handle}
       backgroundStyle={styles.bg}
     >
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.title}>{orders.length} New Orders</Text>
+        <Text style={styles.title}>{pendingOrders.length} New Orders</Text>
       </View>
+
       {/* LIST */}
       <BottomSheetFlatList
-        data={orders}
+        data={pendingOrders}
         keyExtractor={(item) => item.orderId}
         contentContainerStyle={styles.list}
-        renderItem={renderOrderItem}
-        ListEmptyComponent={<Text style={styles.empty}>No pending orders</Text>}
+        renderItem={({ item }) => (
+          <OrderCard order={item} /> // ✅ REAL CARD
+        )}
+        ListEmptyComponent={
+          <Text style={styles.empty}>No New Delivery Request</Text>
+        }
       />
     </BottomSheet>
   );
 }
+
+/* ================= STYLES ================= */
 
 const styles = StyleSheet.create({
   bg: {
@@ -179,56 +113,5 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 20,
     color: "#999",
-  },
-
-  // 🔥 CARD UI
-  card: {
-    backgroundColor: "#f9f9f9",
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 12,
-  },
-
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-
-  orderId: {
-    fontWeight: "600",
-    fontSize: 14,
-  },
-
-  time: {
-    fontSize: 12,
-    color: "#666",
-  },
-
-  customer: {
-    marginTop: 4,
-    fontSize: 15,
-    fontWeight: "500",
-  },
-
-  items: {
-    marginTop: 4,
-    fontSize: 13,
-    color: "#555",
-  },
-
-  price: {
-    marginTop: 6,
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-
-  status: {
-    marginTop: 6,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-
-  pending: {
-    color: "#ff9800",
   },
 });

@@ -67,6 +67,57 @@ export const useAgentStore = create((set, get) => ({
     }
   },
 
+  updateCurrentLocation: async (location) => {
+    try {
+      set({ loading: true });
+
+      const res = await agentApi.updateCurrentLocation(location);
+      console.log(res);
+      set((state) => ({
+        loading: false,
+      }));
+
+      return res;
+    } catch (error) {
+      console.log("Location Update Error:", error);
+
+      set({
+        loading: false,
+        error: error?.response?.data?.message || "Failed to update location",
+      });
+
+      throw error;
+    }
+  },
+
+  addInsurance: async (payload) => {
+    try {
+      set({ loading: true, error: null });
+
+      const res = await agentApi.addInsurance(payload);
+
+      // 🔥 update profile instantly (no reload needed)
+      set((state) => ({
+        loading: false,
+        profile: {
+          ...state.profile,
+          is_health_insurance_filled: 1,
+          health_insurance: res?.data, // optional if API returns
+        },
+      }));
+
+      return res;
+    } catch (error) {
+      console.log("Insurance Error:", error);
+
+      set({
+        loading: false,
+        error: error?.response?.data?.message || "Failed to submit insurance",
+      });
+
+      throw error;
+    }
+  },
   /* ================= RESET ================= */
 
   resetAgentStore: () => {

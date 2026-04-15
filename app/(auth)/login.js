@@ -28,6 +28,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
+import FirebaseMessagingService from "../../src/service/pushNotificationService";
 const OTP_TIMER = 60;
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
@@ -67,15 +68,51 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   };
 
   /* ---------------- VERIFY OTP ---------------- */
+  // const handleVerifyOtp = async () => {
+  //   if (!isOtpComplete) return;
+
+  //   try {
+  //     await verifyOtp({
+  //       mobile_number: phone.value,
+  //       otp: otp.join(""),
+  //       fcm_token: token || "",
+  //       isRegistered: true,
+  //     });
+
+  //     Toast.show({
+  //       type: "success",
+  //       text1: "Login Successful",
+  //     });
+
+  //     router.push("/");
+  //   } catch (e) {
+  //     Toast.show({
+  //       type: "error",
+  //       text1: "Invalid OTP",
+  //     });
+  //   }
+  // };
+
   const handleVerifyOtp = async () => {
     if (!isOtpComplete) return;
 
     try {
+      // 🔥 Step 1: Ask permission
+      const granted = await FirebaseMessagingService.requestUserPermission();
+
+      let fcmToken = "";
+
+      // 🔥 Step 2: Get token if allowed
+      if (granted) {
+        fcmToken = await FirebaseMessagingService.getFCMToken();
+        console.log("🔥 LOGIN FCM TOKEN:", fcmToken);
+      }
+
+      // 🔥 Step 3: Send to backend
       await verifyOtp({
         mobile_number: phone.value,
         otp: otp.join(""),
-        sessionId: "sdhdh",
-        fcm_token: token || "",
+        fcm_token: fcmToken || "",
         isRegistered: true,
       });
 
@@ -92,7 +129,6 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       });
     }
   };
-
   /* ---------------- TIMER (FIXED) ---------------- */
   useEffect(() => {
     if (step !== "OTP") return;
@@ -188,7 +224,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
           <View style={styles.buttonGroup}>
             <PrimaryButton
-              title={t("verify")}
+              title={t("Verify")}
               fullWidth
               loading={authLoading}
               disabled={!isOtpComplete || authLoading}
