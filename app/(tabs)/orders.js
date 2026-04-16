@@ -34,6 +34,7 @@ import { useLocationStore } from "../../src/store/locationStore";
 import InsuranceBanner from "../../src/components/ui/InsuranceBanner";
 import { useDeliveryStore } from "../../src/store/orderStore";
 import IncomingOrderModal from "../../src/components/Orders/IncomingOrderModal";
+import { startOrderAlert, stopOrderAlert } from "../../src/service/orderSound";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -309,6 +310,14 @@ const Orders = () => {
                 </LinearGradient>
               </View>
             </View>
+
+            {/* <TouchableOpacity onPress={startOrderAlert}>
+              <Text>Play Sound</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={stopOrderAlert}>
+              <Text>Stop Sound</Text>
+            </TouchableOpacity> */}
 
             {/* ILLUSTRATION */}
             <View style={styles.illustrationBox}>

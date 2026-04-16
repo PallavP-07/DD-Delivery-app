@@ -13,7 +13,7 @@ export async function startOrderAlert() {
     }
 
     const { sound: newSound } = await Audio.Sound.createAsync(
-      require("../assets/audio/orders.wav"),
+      require("../../assets/audio/order.wav"),
       {
         isLooping: true,
         volume: 1.0,
