@@ -6,22 +6,112 @@ import { useLocationStore } from "../../store/locationStore";
 import { useEffect, useState } from "react";
 import { getDistanceAndTime } from "../../utils/distancFinder";
 import { useDeliveryStore } from "../../store/orderStore";
+import Toast from "react-native-toast-message";
 
 export default function OrderCard({ order }) {
-  const { status } = order;
+  const { status, statusMeta } = order;
+
   const [showInstructions, setShowInstructions] = useState(false);
+  const [pickupLoading, setPickupLoading] = useState(false);
   const [distanceInfo, setDistanceInfo] = useState(null);
   const currentLocation = useLocationStore((s) => s.currentLocation);
+  const pickupOrder = useDeliveryStore((s) => s.pickupOrder);
   const acceptOrder = useDeliveryStore((s) => s.acceptOrder);
   const rejectOrder = useDeliveryStore((s) => s.rejectOrder);
   const loading = useDeliveryStore((s) => s.loading);
-  const callCustomer = () => {
-    if (status === "pending") {
-      Linking.openURL(`tel:${order.restaurant?.phone}`);
-    } else {
-      Linking.openURL(`tel:${order.customer?.phone}`);
+
+  const isPicked = status === "picked_up";
+  const isTooFar = distanceInfo?.distanceValue > 100;
+  /* ---------------- 📞 CALL ---------------- */
+  const handleCall = () => {
+    const phone = isPicked ? order.customer?.phone : order.restaurant?.phone;
+
+    if (phone) Linking.openURL(`tel:${phone}`);
+  };
+
+  /* ---------------- 📍 DISTANCE ---------------- */
+  useEffect(() => {
+    if (!currentLocation) return;
+
+    const fetchDistance = async () => {
+      const origin = {
+        lat: order.delivery.location.lat,
+        lng: order.delivery.location.lng,
+      };
+
+      const target = isPicked ? order.customer : order.restaurant;
+
+      const destination = {
+        lat: Number(target?.location?.lat),
+        lng: Number(target?.location?.lng),
+      };
+
+      if (!destination.lat || !destination.lng) return;
+
+      const result = await getDistanceAndTime(origin, destination);
+      if (result) setDistanceInfo(result);
+    };
+
+    fetchDistance();
+  }, [currentLocation, status]);
+
+  /* ---------------- ACTIONS ---------------- */
+  const OrderActions = () => {
+    switch (status) {
+      case "pending":
+        return (
+          <View style={styles.row}>
+            <TouchableOpacity style={styles.rejectBtn} onPress={handleReject}>
+              <Text style={styles.rejectText}>Reject</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.acceptBtn} onPress={handleAccept}>
+              <Text style={styles.acceptText}>
+                {loading ? "Accepting..." : "Accept"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        );
+
+      case "on_the_way":
+        return (
+          <TouchableOpacity
+            style={[styles.primaryBtn, isTooFar && { backgroundColor: "#ccc" }]}
+            onPress={handlePickup}
+            disabled={pickupLoading || isTooFar}
+          >
+            <Text style={styles.primaryText}>
+              {pickupLoading
+                ? "Confirming..."
+                : isTooFar
+                  ? "Too far to pickup"
+                  : "Confirm Pickup"}
+            </Text>
+          </TouchableOpacity>
+        );
+
+      case "picked_up":
+        return (
+          <TouchableOpacity
+            style={[styles.primaryBtn, isTooFar && { backgroundColor: "#ccc" }]}
+            onPress={handleDelivery}
+            disabled={deliveryLoading || isTooFar}
+          >
+            <Text style={styles.primaryText}>
+              {deliveryLoading
+                ? "Delivering..."
+                : isTooFar
+                  ? "Too far to deliver"
+                  : "Mark as Delivered"}
+            </Text>
+          </TouchableOpacity>
+        );
+
+      default:
+        return null;
     }
   };
+
   const handleAccept = async () => {
     if (!currentLocation) return;
 
@@ -43,312 +133,226 @@ export default function OrderCard({ order }) {
       longitude: currentLocation.longitude,
     });
   };
-  useEffect(() => {
-    if (!currentLocation) return;
 
-    const fetchDistance = async () => {
-      const origin = {
-        lat: currentLocation.latitude,
-        lng: currentLocation.longitude,
-      };
+  const handlePickup = async () => {
+    if (pickupLoading) return;
+    if (distanceInfo?.distanceValue > 200) {
+      alert("You are too far from restaurant");
+      return;
+    }
+    try {
+      setPickupLoading(true);
 
-      const target = status === "picked" ? order.customer : order.restaurant;
+      await pickupOrder({
+        order_id: order.orderId,
+        branch_id: order.raw?.branch_id,
+      });
 
-      const destination = {
-        lat: Number(target.latitude),
-        lng: Number(target.longitude),
-      };
-
-      const result = await getDistanceAndTime(origin, destination);
-
-      if (result) {
-        setDistanceInfo(result);
-      }
-    };
-
-    fetchDistance();
-  }, [currentLocation, status]);
-  console.log(currentLocation);
-  const OrderActions = ({
-    status,
-    onAccept,
-    onReject,
-    onPickup,
-    onDeliver,
-  }) => {
-    switch (status) {
-      case "pending":
-        return (
-          <View
-            style={{ flex: 1, gap: 20, flexDirection: "row", marginTop: 20 }}
-          >
-            <TouchableOpacity style={styles.rejectBtn} onPress={onReject}>
-              <Text style={{ color: Colors.textLight }}>Reject</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.acceptBtn} onPress={onAccept}>
-              <Text style={{ color: Colors.darkGreen }}>
-                {" "}
-                <Text>{loading ? "Accepting..." : "Accept"}</Text>
-              </Text>
-            </TouchableOpacity>
-          </View>
-        );
-
-      case "on_way":
-        return (
-          <TouchableOpacity style={styles.primaryBtn} onPress={onPickup}>
-            <Text style={styles.primaryText}>Confirm Pickup</Text>
-          </TouchableOpacity>
-        );
-
-      case "picked_up":
-        return (
-          <>
-            <TouchableOpacity style={styles.photoBtn}>
-              <Ionicons name="camera-outline" size={18} />
-              <Text style={styles.photoText}>Click Photo</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.primaryBtn} onPress={onDeliver}>
-              <Text style={styles.primaryText}>Order Delivered</Text>
-            </TouchableOpacity>
-          </>
-        );
-
-      case "delivered":
-        return (
-          <TouchableOpacity>
-            <Text style={styles.link}>Track delivery address</Text>
-          </TouchableOpacity>
-        );
-
-      default:
-        return null;
+      // optional: toast / feedback
+      Toast.show({
+        type: "success",
+        text1: "Order picked up",
+      });
+    } catch (e) {
+      Toast.show({
+        type: "error",
+        text1: "Pickup error",
+      });
+      console.log("❌ Pickup error", e);
+    } finally {
+      setPickupLoading(false);
     }
   };
-  const payment = order.payment || {};
 
-  const isCOD = payment.mode === "cod";
-  const isPaid = payment.status === "paid";
-  const Divider = () => <View style={styles.divider} />;
+  const handleDelivery = async () => {
+    try {
+      const res = await completeOrder({});
+    } catch (e) {
+      console.log(e);
+    }
+  };
+  /* ---------------- UI ---------------- */
   return (
     <View style={styles.card}>
-      {/* 🔝 HEADER */}
-      <View style={styles.headerRow}>
-        <Text style={styles.orderNo}>Order #{order?.orderId}</Text>
-        <Text style={styles.statusBadge}>{status}</Text>
+      {/* HEADER */}
+      <View style={styles.header}>
+        <Text style={styles.orderId}>Order #{order.orderId}</Text>
+        <View style={styles.statusBadge}>
+          <Text style={styles.statusText}>{statusMeta?.label}</Text>
+        </View>
       </View>
 
-      {/* ⏱ META INFO */}
+      {/* DISTANCE INFO */}
       <View style={styles.infoRow}>
-        <View style={styles.infoItem}>
-          <Ionicons name="time-outline" size={16} color="#22C55E" />
-          <Text style={styles.infoLabel}>
-            {" "}
-            {status === "picked" ? "Deliver timeline" : "Pickup timeline"}
-          </Text>
-        </View>
+        <Ionicons name="time-outline" size={16} color={Colors.darkGreen} />
+        <Text style={styles.infoText}>
+          {isPicked ? "Delivery time" : "Pickup time"}:
+        </Text>
         <Text style={styles.infoValue}>
-          {" "}
           {distanceInfo?.durationText || "--"}
         </Text>
       </View>
 
       <View style={styles.infoRow}>
-        <View style={styles.infoItem}>
-          <Ionicons name="location-outline" size={16} color="#22C55E" />
-          <Text style={styles.infoLabel}>
-            {status === "picked" ? "Deliver distance" : "Pickup distance"}
-          </Text>
-        </View>
+        <Ionicons name="location-outline" size={16} color={Colors.darkGreen} />
+        <Text style={styles.infoText}>
+          {isPicked ? "Delivery distance" : "Pickup distance"}:
+        </Text>
         <Text style={styles.infoValue}>
-          {" "}
           {distanceInfo?.distanceText || "--"}
         </Text>
       </View>
 
-      {/* 🍴 RESTAURANT */}
-      {order.restaurant && (
+      {/* RESTAURANT */}
+      {!isPicked && order.restaurant && (
         <>
+          <Divider />
           <View style={styles.section}>
             <Image
               source={{
-                uri: order.restaurant.image || "https://i.pravatar.cc/300",
+                uri: order.restaurant?.image || "https://i.pravatar.cc/300",
               }}
               style={styles.avatar}
             />
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>{order.restaurant?.name}</Text>
-              {order.restaurant && (
-                <Text style={styles.sub}>{order.restaurant?.address}</Text>
-              )}
+              <Text style={styles.title}>
+                {order.restaurant?.name || "Restaurant"}
+              </Text>
+              <Text style={styles.sub}>
+                {order.restaurant?.address || "No address"}
+              </Text>
             </View>
           </View>
-          <Divider />
         </>
       )}
 
-      {/* 💳 PAYMENT */}
-      <View style={styles.paymentRow}>
-        {isCOD ? (
-          <>
-            <MaterialIcons name="payments" size={18} color="#F97316" />
-            <Text style={styles.codText}>
-              ₹{payment.totalAmount} Cash on delivery
-            </Text>
-          </>
-        ) : (
-          <>
-            <MaterialIcons name="verified" size={18} color="#22C55E" />
-            <Text style={styles.paidText}>Paid</Text>
-          </>
-        )}
-
-        <Text style={styles.earning}>You Get : ₹{payment?.deliveryFee}</Text>
-      </View>
+      {/* PAYMENT */}
       <Divider />
+      <View style={styles.paymentRow}>
+        <View style={styles.row}>
+          <MaterialIcons name="payments" size={18} color={Colors.warning} />
+          <Text style={styles.codText}> ₹{order.summary?.grandTotal || 0}</Text>
+        </View>
 
-      {/* 🏠 DELIVERY */}
-      {order.customer && (
-        <>
-          <View style={styles.deliveryRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.heading}>Delivery Address</Text>
-              <Text style={styles.sub}>{order.customer?.address}</Text>
-            </View>
+        <Text style={styles.earning}>
+          You Get ₹{order.summary?.deliveryFee || 0}
+        </Text>
+      </View>
 
-            <TouchableOpacity onPress={callCustomer} style={styles.callBtn}>
-              <Ionicons name="call-outline" size={20} color="#16A34A" />
-            </TouchableOpacity>
-          </View>
-          <Divider />
-        </>
-      )}
+      {/* CUSTOMER */}
+      <Divider />
+      <View style={styles.section}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{order.customer?.name || "Customer"}</Text>
+          <Text style={styles.sub}>
+            {order.customer?.address || "No address"}
+          </Text>
+        </View>
 
-      {/* 📜 INSTRUCTIONS */}
+        <TouchableOpacity onPress={handleCall} style={styles.callBtn}>
+          <Ionicons name="call-outline" size={20} color="#16A34A" />
+        </TouchableOpacity>
+      </View>
+
+      {/* INSTRUCTIONS */}
       <TouchableOpacity
         style={styles.rowBetween}
         onPress={() => setShowInstructions(!showInstructions)}
       >
-        <Text style={styles.heading}>Delivery Instructions</Text>
+        <Text style={styles.heading}>Instructions</Text>
         <Ionicons
           name={showInstructions ? "chevron-up" : "chevron-down"}
-          size={20}
+          size={18}
         />
       </TouchableOpacity>
 
       {showInstructions && (
         <View style={styles.instructionBox}>
-          <Text style={styles.sub}>Leave at door</Text>
+          <Text style={styles.sub}>
+            {order.customer?.instructions?.length
+              ? order.customer.instructions.join(", ")
+              : "No instructions"}
+          </Text>
         </View>
       )}
 
-      {/* 📸 PHOTO */}
-      {status === "picked" && (
-        <TouchableOpacity style={styles.photoBtn}>
-          <Ionicons name="camera-outline" size={18} />
-          <Text style={styles.photoText}>Upload Proof</Text>
-        </TouchableOpacity>
-      )}
-
-      <View style={styles.bottom}>
-        <OrderActions
-          status={status}
-          onAccept={handleAccept}
-          onReject={handleReject}
-          onPickup={() => console.log("pickup")}
-          onDeliver={() => console.log("deliver")}
-        />
+      <View style={{ marginTop: 20 }}>
+        <OrderActions />
       </View>
     </View>
   );
 }
 
+/* ---------------- DIVIDER ---------------- */
+const Divider = () => <View style={styles.divider} />;
+
+/* ---------------- STYLES ---------------- */
 const styles = StyleSheet.create({
   card: {
     backgroundColor: "#fff",
     padding: 16,
-    borderRadius: 18,
+    borderRadius: 20,
     margin: 10,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 3,
+    borderWidth: 1.5,
+    borderColor: Colors.gray100,
   },
 
-  headerRow: {
+  header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
   },
 
-  orderNo: {
-    fontWeight: "700",
+  orderId: {
     fontSize: 15,
+    fontWeight: "700",
   },
 
   statusBadge: {
     backgroundColor: "#E8F5E9",
-    color: "#2E7D32",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 20,
-    fontSize: 12,
   },
 
-  metaRow: {
+  statusText: {
+    fontSize: 12,
+    color: "#2E7D32",
+    fontWeight: "600",
+  },
+
+  infoRow: {
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: 6,
     marginTop: 8,
   },
 
-  meta: {
-    fontSize: 12,
-    color: "#666",
+  infoText: {
+    fontSize: 13,
+    color: "#444",
+  },
+
+  infoValue: {
+    marginLeft: "auto",
+    fontWeight: "600",
   },
 
   divider: {
-    borderBottomWidth: 1,
-    borderStyle: "dashed",
-    borderColor: "#E5E7EB",
-    marginVertical: 12,
+    height: 1,
+    backgroundColor: "#EEF2F7",
+    marginVertical: 14,
   },
 
   section: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginTop: 10,
   },
+
   avatar: {
     width: 50,
     height: 50,
     borderRadius: Radius.round,
-  },
-
-  deliveryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  callBtn: {
-    backgroundColor: "#F0FDF4",
-    padding: 8,
-    borderRadius: 20,
-  },
-
-  instructionBox: {
-    backgroundColor: "#F9FAFB",
-    padding: 10,
-    borderRadius: 10,
-    marginTop: 8,
-  },
-
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
   },
 
   title: {
@@ -362,76 +366,64 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
+  paymentRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  codText: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginLeft: 6,
+  },
+
+  earning: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: Colors.darkGreen,
+  },
+
+  callBtn: {
+    backgroundColor: "#F0FDF4",
+    padding: 10,
+    borderRadius: 20,
+  },
+
+  row: {
+    flexDirection: "row",
+    gap: 10,
+  },
+
+  rowBetween: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 12,
+  },
+
   heading: {
     fontSize: 13,
     fontWeight: "600",
   },
 
-  paymentStatus: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-
-  paidText: {
-    color: "#16A34A",
-    fontWeight: "600",
-  },
-
-  codText: {
-    color: "#F59E0B",
-    fontWeight: "600",
-  },
-
-  earning: {
-    fontWeight: "700",
-    fontSize: 14,
-  },
-
-  infoRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  instructionBox: {
+    backgroundColor: "#F9FAFB",
+    padding: 10,
+    borderRadius: 10,
     marginTop: 8,
   },
 
-  infoItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-
-  infoLabel: {
-    fontSize: 13,
-    color: "#16A34A",
-    fontWeight: "500",
-  },
-
-  infoValue: {
-    fontSize: 13,
-    color: "#444",
-  },
-
-  paymentRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 10,
-  },
-
-  divider: {
-    borderBottomWidth: 1,
-    borderStyle: "dashed",
-    borderColor: "#E5E7EB",
-    marginVertical: 14,
-  },
-
   primaryBtn: {
-    backgroundColor: "#4CAF50",
-    padding: 16,
+    backgroundColor: Colors.darkGreen,
+    padding: 14,
     borderRadius: 12,
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 14,
+  },
+
+  primaryText: {
+    color: "#fff",
+    fontWeight: "600",
   },
 
   acceptBtn: {
@@ -446,20 +438,17 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#EF4444",
     padding: 14,
-    color: Colors.textLight,
     borderRadius: 12,
     alignItems: "center",
   },
 
-  photoBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderWidth: 1,
-    borderColor: "#4CAF50",
-    padding: 12,
-    borderRadius: 20,
-    marginTop: 10,
+  acceptText: {
+    color: Colors.darkGreen,
+    fontWeight: "600",
+  },
+
+  rejectText: {
+    color: "#fff",
+    fontWeight: "600",
   },
 });

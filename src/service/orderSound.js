@@ -1,9 +1,12 @@
 import { Audio } from "expo-av";
 
 let sound = null;
+let soundTimeout = null;
 
-export async function playOrderSound() {
+/* 🔊 START SOUND */
+export async function startOrderAlert() {
   try {
+    // stop previous sound if exists
     if (sound) {
       await sound.unloadAsync();
       sound = null;
@@ -21,16 +24,33 @@ export async function playOrderSound() {
     await sound.playAsync();
 
     console.log("🔊 Order sound playing");
+
+    // ⏱ auto stop after 20 sec
+    if (soundTimeout) clearTimeout(soundTimeout);
+
+    soundTimeout = setTimeout(() => {
+      stopOrderAlert();
+    }, 20000);
   } catch (e) {
     console.log("❌ Sound error", e);
   }
 }
 
-export async function stopOrderSound() {
-  if (sound) {
-    await sound.stopAsync();
-    await sound.unloadAsync();
-    sound = null;
-    console.log("🔇 Order sound stopped");
+/* 🔇 STOP SOUND */
+export async function stopOrderAlert() {
+  try {
+    if (soundTimeout) {
+      clearTimeout(soundTimeout);
+      soundTimeout = null;
+    }
+
+    if (sound) {
+      await sound.stopAsync();
+      await sound.unloadAsync();
+      sound = null;
+      console.log("🔇 Order sound stopped");
+    }
+  } catch (e) {
+    console.log("❌ Stop error", e);
   }
 }

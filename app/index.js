@@ -6,6 +6,7 @@ import * as SecureStore from "expo-secure-store";
 import FirebaseMessagingService from "../src/service/pushNotificationService";
 
 import "../src/service/firebaseBackground";
+import { t } from "i18next";
 
 export default function Index() {
   const { token, fetchAppStatus, currentScreen, hydrated, profileFetched } =
@@ -14,7 +15,7 @@ export default function Index() {
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
   const [fcmInitialized, setFcmInitialized] = useState(false);
-
+  console.log(token);
   /* ---------------- LANGUAGE CHECK ---------------- */
   useEffect(() => {
     const checkLanguage = async () => {

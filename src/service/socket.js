@@ -2,6 +2,7 @@ import { io } from "socket.io-client";
 import { useEffect } from "react";
 import { useDeliveryStore } from "../store/orderStore";
 import { formatOrder } from "../utils/formatNewOrder";
+import { startOrderAlert } from "./orderSound";
 
 /* ================= GLOBAL ================= */
 
