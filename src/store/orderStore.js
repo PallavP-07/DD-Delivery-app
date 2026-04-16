@@ -20,23 +20,88 @@ const mapDeliveryStatus = (order) => {
 
 /* ================= FORMATTER ================= */
 
-const formatOrder = (order) => ({
-  orderId: String(order.order_id),
+const formatOrder = (order) => {
+  const customer = order.customer || {};
+  const vendor = order.vendor || {};
+  const payment = order.payment || {};
+  const delivery = order.delivery_agent || {};
 
-  status: mapDeliveryStatus(order),
+  return {
+    id: String(order.order_id),
 
-  customerName: order.customer?.name || "Customer",
-  time: order.created_at,
+    status: mapDeliveryStatus(order),
+    rawStatus: order.order_status,
 
-  items: order.items?.map((i) => i.name) || [],
-  total: order.payment?.total,
+    createdAt: order.created_at,
 
-  phone: order.customer?.phone,
-  address:
-    order.customer?.building_complex_name || order.drop_location?.building,
+    // 👤 CUSTOMER
+    customer: {
+      name: customer.name || "Customer",
+      phone: customer.phone,
+      address: {
+        building: customer.building_complex_name,
+        floor: customer.floor,
+        room: customer.room,
+        landmark: customer.landmark,
+        pincode: customer.pincode,
+      },
+      location: {
+        latitude: Number(customer.latitude),
+        longitude: Number(customer.longitude),
+      },
+      instructions: customer.delivery_instructions || [],
+    },
 
-  raw: order,
-});
+    // 🏪 VENDOR
+    vendor: {
+      name: vendor.name,
+      phone: vendor.phone,
+      address: vendor.address,
+      image: vendor.image,
+      location: {
+        latitude: Number(vendor.latitude),
+        longitude: Number(vendor.longitude),
+      },
+    },
+
+    // 💰 PAYMENT
+    payment: {
+      total: Number(payment.total),
+      deliveryFee: Number(payment.delivery_fee),
+      mode: payment.mode,
+      status: payment.status,
+    },
+
+    // 📦 ITEMS
+    items: (order.items || []).map((item) => ({
+      name: item.name,
+      quantity: item.quantity,
+      price: item.price,
+    })),
+
+    // 🚚 DELIVERY
+    delivery: {
+      agentId: delivery.agent_id,
+      status: delivery.status,
+      location: delivery.location || null,
+    },
+
+    // 📍 QUICK ACCESS (for UI)
+    display: {
+      title: vendor.name || "Order",
+      subtitle: customer.building_complex_name,
+      price: Number(payment.total),
+      earning: Number(payment.delivery_fee),
+    },
+
+    // ⚡ FLAGS (useful later)
+    isCancelled: order.order_status === "cancelled",
+    isActive: ["accepted", "picked", "on_way"].includes(order.order_status),
+
+    // 🧠 keep raw for debugging
+    raw: order,
+  };
+};
 
 export const useDeliveryStore = create((set, get) => ({
   /* ================= STATE ================= */
@@ -142,7 +207,6 @@ export const useDeliveryStore = create((set, get) => ({
     const res = await get().handleRequest(() => agentApi.getActiveOrders());
 
     const data = res?.data || [];
-
     const formatted = data.map(formatOrder);
     set({ orders: formatted });
 

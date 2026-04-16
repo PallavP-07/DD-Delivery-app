@@ -3,11 +3,9 @@ import { FloatingInput } from "../../src/components/common/FloatingInput";
 import { OtpInput } from "../../src/components/common/OtpInput";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
-import BottomDrawer from "../../src/components/ui/BottomDrawer";
 import { useField } from "../../src/hooks/useFields";
 import { useAuthStore } from "../../src/store/authStore";
 import { Colors, fontStyle, Typography } from "../../src/theme";
-import fcmTokenStorage from "../../src/utils/fcmTokenStorage";
 import { maskPhone } from "../../src/utils/maskPhoneNumber";
 import { Validators } from "../../src/utils/validator";
 import { router } from "expo-router";
@@ -16,7 +14,6 @@ import { useTranslation } from "react-i18next";
 import {
   Dimensions,
   Image,
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -28,7 +25,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
-import FirebaseMessagingService from "../../src/service/pushNotificationService";
+// import FirebaseMessagingService from "../../src/service/pushNotificationService";
 const OTP_TIMER = 60;
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
@@ -36,7 +33,6 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   const [otp, setOtp] = useState(Array(6).fill(""));
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
-  const [token, setToken] = useState(null);
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
 
   const isPhoneValid = phone.value.length === 10;
@@ -98,21 +94,21 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
     try {
       // 🔥 Step 1: Ask permission
-      const granted = await FirebaseMessagingService.requestUserPermission();
+      // const granted = await FirebaseMessagingService.requestUserPermission();
 
       let fcmToken = "";
 
-      // 🔥 Step 2: Get token if allowed
-      if (granted) {
-        fcmToken = await FirebaseMessagingService.getFCMToken();
-        console.log("🔥 LOGIN FCM TOKEN:", fcmToken);
-      }
+      // // 🔥 Step 2: Get token if allowed
+      // if (granted) {
+      //   fcmToken = await FirebaseMessagingService.getFCMToken();
+      //   console.log("🔥 LOGIN FCM TOKEN:", fcmToken);
+      // }
 
       // 🔥 Step 3: Send to backend
       await verifyOtp({
         mobile_number: phone.value,
         otp: otp.join(""),
-        fcm_token: fcmToken || "",
+        fcm_token: fcmToken || "dfuifuisdfu",
         isRegistered: true,
       });
 

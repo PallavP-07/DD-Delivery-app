@@ -33,7 +33,6 @@ import LottieView from "lottie-react-native";
 import { useLocationStore } from "../../src/store/locationStore";
 import InsuranceBanner from "../../src/components/ui/InsuranceBanner";
 import { useDeliveryStore } from "../../src/store/orderStore";
-import OrderAlertBar from "../../src/components/Orders/OrderAlertBar.";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -47,45 +46,68 @@ const Orders = () => {
   const { fetchActiveOrders, orders } = useDeliveryStore();
   const [showBanner, setShowBanner] = useState(true);
 
+
+  //insuranch realated thing//
+
   const isInsuranceRequired =
     profile?.personal_info?.is_insurance_required === 1;
-
   const isInsuranceFilled = profile?.is_health_insurance_filled === 1;
 
   const router = useRouter();
 
   useEffect(() => {
     getProfile();
-
     if (!orders || orders.length === 0) {
       fetchActiveOrders();
     }
   }, []);
-  const lastLocationRef = useRef(null);
 
-  useEffect(() => {
-    if (!currentLocation) return;
+const lastSentRef = useRef({
+  time: 0,
+  latitude: null,
+  longitude: null,
+});
 
-    const last = lastLocationRef.current;
+useEffect(() => {
+  if (!currentLocation || !isOnline) return;
 
-    if (
-      !last ||
-      Math.abs(last.latitude - currentLocation.latitude) > 0.0001 ||
-      Math.abs(last.longitude - currentLocation.longitude) > 0.0001
-    ) {
-      // updateCurrentLocation({
-      //   latitude: currentLocation.latitude,
-      //   longitude: currentLocation.longitude,
-      // });
+  const now = Date.now();
+  const last = lastSentRef.current;
 
-      lastLocationRef.current = currentLocation;
-    }
-  }, [currentLocation]);
+  const MIN_TIME = 5000; // 5 sec
+  const MIN_DISTANCE = 0.0002; // ~20 meters
+
+  const timePassed = now - last.time > MIN_TIME;
+
+  const hasMoved =
+    last.latitude && last.longitude
+      ? Math.abs(currentLocation.latitude - last.latitude) > MIN_DISTANCE ||
+        Math.abs(currentLocation.longitude - last.longitude) > MIN_DISTANCE
+      : true; // first time always send
+
+  if (timePassed && hasMoved) {
+    updateCurrentLocation({
+      latitude: currentLocation.latitude,
+      longitude: currentLocation.longitude,
+    });
+
+    lastSentRef.current = {
+      time: now,
+      latitude: currentLocation.latitude,
+      longitude: currentLocation.longitude,
+    };
+
+    console.log("📍 Location sent");
+  }
+}, [currentLocation, isOnline]);
+
+
   const activeOrders = (orders || []).filter((o) => o.status !== "pending");
   const hasActiveOrders = activeOrders.length > 0;
   const isOnline = profile?.is_online === 1;
   useDeliverySocket(profile?.id, isOnline, currentLocation);
 
+  //sos request send thing///
   const handleSOS = async () => {
     try {
       const location = await Location.getCurrentPositionAsync({});
@@ -110,6 +132,8 @@ const Orders = () => {
 
     return () => sub.remove();
   }, []);
+
+
   useEffect(() => {
     if (!isOnline) return;
 
@@ -165,10 +189,29 @@ const Orders = () => {
       ]),
     ).start();
   }, []);
-  console.log(orders);
   if (!locationEnabled) {
     return <LocationBlocked />;
   }
+
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+const handlePressIn = () => {
+  Animated.spring(scaleAnim, {
+    toValue: 0.97,
+    useNativeDriver: true,
+  }).start();
+};
+
+const handlePressOut = (order) => {
+  Animated.spring(scaleAnim, {
+    toValue: 1,
+    useNativeDriver: true,
+  }).start();
+
+  router.push({
+    pathname: "/(orders)/active-orders",
+    params: { order: JSON.stringify(order) },
+  });
+};
   return (
     <>
       <GradientScreen>
@@ -289,54 +332,65 @@ const Orders = () => {
                   style={{ width: "100%", marginTop: 20 }}
                   showsVerticalScrollIndicator={false}
                 >
-                  {activeOrders.map((order, index) => (
-                    <TouchableOpacity
-                      key={order.orderId}
-                      style={styles.orderCard}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/(orders)/active-orders",
-                          params: { order: JSON.stringify(order) },
-                        })
-                      }
-                    >
-                      <View style={styles.rowBetween}>
-                        <Text style={styles.orderId}>
-                          Order #{order.orderId}
-                        </Text>
+                     {activeOrders.map((order, index) => (
+                  <Animated.View  key={`${order.id}-${index}`} style={{ transform: [{ scale: scaleAnim }] }}>
+  <TouchableOpacity
+    activeOpacity={0.9}
+    onPressIn={handlePressIn}
+    onPressOut={() => handlePressOut(order)}
+    style={{ marginBottom: 14 }}
+  >
+    <LinearGradient
+      colors={["#ffffff", "#e3fdced5"]}
+      style={styles.newCard}
+    >
+      {/* TOP ROW */}
+      <View style={styles.rowBetween}>
+        <Text style={styles.orderId}>
+         Order #{order.id}
+        </Text>
 
-                        <Text style={styles.status}>{order.status}</Text>
-                      </View>
+        <View style={styles.earnBox}>
+          <Text style={styles.earnText}>
+            ₹{order.payment.deliveryFee}
+          </Text>
+        </View>
+      </View>
 
-                      <Text style={styles.restaurant}>
-                        {order.raw?.restaurant || "Restaurant"}
-                      </Text>
+  
+      <Text style={styles.restaurant}>
+        {order.raw?.vendor.name || "Restaurant"}
+      </Text>
 
-                      <Text style={styles.address}>📍 {order.address}</Text>
+   
+      <Text style={styles.address}>
+        📍 {order?.raw.vendor.address}
+      </Text>
 
-                      <View style={styles.rowBetween}>
-                        <Text style={styles.price}>₹{order.total}</Text>
-
-                        <Text style={styles.time}>
-                          ⏱ {order.raw?.preparation_time || "--"} mins
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
+      {/* FOOTER */}
+      <View style={styles.rowBetween}>
+        <Text style={styles.arrow}></Text>
+        <Text style={styles.tapHint}>View Details </Text>
+      </View>
+    </LinearGradient>
+  </TouchableOpacity>
+</Animated.View>
                   ))}
+               
                 </ScrollView>
               ) : (
                 // 🟡 ONLINE BUT NO ORDERS
                 <>
-                  {/* <LottieView
-                    source={require("../../assets/lotti-files/Radar.json")}
+                  <LottieView
+                    source={require("../../assets/lotti-files/online-boy.json")}
                     autoPlay
                     loop
-                    style={{ width: 10, height: 150 }}
-                  /> */}
-                  <Image
+                    style={{ width: 340, height: 340}}
+                  />
+                  {/* <Image
                     source={require("../../assets/png/online.png")}
                     style={styles.illustration}
-                  />
+                  /> */}
                   <Text style={styles.bottomText}>
                     No orders yet. Stay online, orders will appear here.
                   </Text>
@@ -345,7 +399,6 @@ const Orders = () => {
             </View>
           </View>
         </View>
-        <OrderAlertBar />
       </GradientScreen>
       {isOnline && <OrdersBottomSheet />}
     </>
@@ -566,8 +619,8 @@ const styles = StyleSheet.create({
   },
 
   orderId: {
-    fontWeight: "bold",
-    fontSize: 16,
+    fontFamily:fontStyle.semiBold,
+    fontSize:Typography.small,
   },
 
   status: {
@@ -598,4 +651,42 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#666",
   },
+
+  newCard: {
+  padding: 16,
+  borderRadius: 18,
+  borderWidth: 1,
+  borderColor: "#e0f2e9",
+},
+
+earnBox: {
+  backgroundColor: Colors.darkGreen,
+  paddingHorizontal: 10,
+  paddingVertical: 4,
+  borderRadius: 6,
+},
+
+earnText: {
+  color: Colors.textLight,
+  fontFamily:fontStyle.regular,
+  fontSize: 12,
+},
+
+tapHint: {
+  fontSize:Typography.body,
+  color: Colors.darkGreen,
+  marginTop: 10,
+  textAlign:"right",
+  backgroundColor:Colors.lightBackground,
+  padding:5,
+  borderWidth:1,
+  borderColor:Colors.primary,
+  borderRadius:6,
+},
+
+arrow: {
+  fontSize: 18,
+  color: "#2E7D32",
+  fontWeight: "bold",
+},
 });

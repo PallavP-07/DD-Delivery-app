@@ -1,5 +1,5 @@
 import { View, Text } from "react-native";
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useLocationStore } from "../../src/store/locationStore";
@@ -12,41 +12,47 @@ import { useLocalSearchParams } from "expo-router";
 import OrderCard from "../../src/components/Orders/OrderCard";
 const ActiveOrdersScreen = () => {
   const { order } = useLocalSearchParams();
-  const parsedOrder = JSON.parse(order);
-  console.log(parsedOrder);
-  const { currentLocation } = useLocationStore();
+  const parsedOrder = order ? JSON.parse(order) : null;
+
+if (!parsedOrder) return null;
+  console.log(parsedOrder.vendor);
+  const currentLocation = useLocationStore((s) => s.currentLocation);
   const [sheetIndex, setSheetIndex] = useState(0);
   const bottomSheetRef = useRef(null);
-
   const snapPoints = useMemo(() => ["20%", "50%", "70%"], []);
-  const driverLat = Number(parsedOrder?.delivery_agent?.location?.lat);
-  const driverLng = Number(parsedOrder?.delivery_agent?.location?.lng);
+const driverLocation = {
+  latitude: Number(parsedOrder?.delivery?.location?.lat),
+  longitude: Number(parsedOrder?.delivery?.location?.lng),
+};
 
-  const vendorLat = Number(parsedOrder?.vendor_location?.lat);
-  const vendorLng = Number(parsedOrder?.vendor_location?.lng);
+const vendorLocation = {
+  latitude: Number(parsedOrder?.vendor?.location?.latitude),
+  longitude: Number(parsedOrder?.vendor?.location?.longitude),
+};
 
-  const userLat = Number(parsedOrder?.drop_location?.lat);
-  const userLng = Number(parsedOrder?.drop_location?.lng);
+const customerLocation = {
+  latitude: Number(parsedOrder?.customer?.location?.latitude),
+  longitude: Number(parsedOrder?.customer?.location?.longitude),
+};
 
-  // 🚀 Decide destination based on status
-  const destinationCoords =
-    parsedOrder?.overall_status === "picked"
-      ? { latitude: userLat, longitude: userLng } // 🏠 go to user
-      : { latitude: vendorLat, longitude: vendorLng }; // 🍴 go to vendor
+ 
+const destination =
+  parsedOrder?.delivery?.status === "on_way"
+    ?  vendorLocation // 🏠
+    : customerLocation;  // 🍴
   return (
     <GradientScreen>
-      <CommonHeader title={`Order : ${parsedOrder.order_id}`} />
+      <CommonHeader title={`Current Order : ${parsedOrder.id}`} />
       <View style={{ flex: 1, paddingHorizontal: 10 }}>
         {/* MAP CONTAINER */}
         <View style={styles.mapContainer}>
-          <LiveTrackingMap
-            driverLocation={{
-              latitude: driverLat,
-              longitude: driverLng,
-            }}
-            destination={destinationCoords}
-            bottomSheetIndex={sheetIndex}
-          />
+      <LiveTrackingMap
+  driverLocation={driverLocation}
+  destination={destination}
+  bottomSheetIndex={sheetIndex}
+/>
+
+          
           <BottomSheet
             ref={bottomSheetRef}
             index={1}
@@ -58,9 +64,10 @@ const ActiveOrdersScreen = () => {
           >
             <BottomSheetView style={styles.sheetWrapper}>
               <View>
-                <OrderCard
+                <Text>hii</Text>
+                {/* <OrderCard
                   order={{
-                    id: parsedOrder.order_id,
+                    id: parsedOrder.id,
                     status: parsedOrder.overall_status,
                     restaurant: parsedOrder.restaurant,
                     location: parsedOrder.drop_location?.landmark,
@@ -69,7 +76,7 @@ const ActiveOrdersScreen = () => {
                     time: `${parsedOrder.preparation_time} mins`,
                     distance: "2.5 km", // optional (you can calculate later)
                   }}
-                />
+                /> */}
               </View>
             </BottomSheetView>
           </BottomSheet>

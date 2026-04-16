@@ -101,7 +101,7 @@ export default function OrderCard({ order }) {
           </TouchableOpacity>
         );
 
-      case "picked":
+      case "picked_up":
         return (
           <>
             <TouchableOpacity style={styles.photoBtn}>

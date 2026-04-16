@@ -22,7 +22,7 @@ const mapSocketStatus = (status) => {
 
 /* ================= CONNECT ================= */
 
-export const connectDeliverySocket = (agentId, location) => {
+export const connectDeliverySocket = (agentId) => {
   if (socket?.connected) return socket;
 
   socket = io("https://dd-backend.webiknows.cloud", {
@@ -43,8 +43,6 @@ export const connectDeliverySocket = (agentId, location) => {
 
     socket.emit("agentOnline", {
       agentId: Number(agentId),
-      latitude: location?.latitude || 0,
-      longitude: location?.longitude || 0,
     });
   });
 
@@ -94,12 +92,12 @@ export const disconnectDeliverySocket = () => {
 
 /* ================= HOOK ================= */
 
-export const useDeliverySocket = (agentId, isOnline, location) => {
+export const useDeliverySocket = (agentId, isOnline) => {
   useEffect(() => {
-    if (!agentId || !isOnline || !location) return;
+    if (!agentId || !isOnline) return;
 
-    connectDeliverySocket(agentId, location);
+    connectDeliverySocket(agentId);
 
     return () => disconnectDeliverySocket();
-  }, [agentId, isOnline, location]);
+  }, [agentId, isOnline]);
 };
