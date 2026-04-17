@@ -1,101 +1,138 @@
 export const formatOrder = (order) => {
-  const getStatus = () => {
-    if (order.delivery_agent?.status === "on_way") return "on_the_way";
-    if (order.order_status === "accepted") return "accepted";
-    if (order.order_status === "unassigned") return "pending";
-    return order.order_status || "unknown";
+  /* ================= SAFE PARSE ================= */
+
+  const toNum = (val) => Number(val || 0);
+
+  /* ================= STATUS ================= */
+
+  const status = order.delivery_order_status || "pending";
+
+  const STATUS_META = {
+    pending: { label: "New Order", color: "#FF9800" },
+    on_way: { label: "On the Way", color: "#2196F3" },
+    picked_up: { label: "Picked Up", color: "#9C27B0" },
+    delivered: { label: "Delivered", color: "#4CAF50" },
   };
 
-  const status = getStatus();
-
-  const getStatusMeta = () => {
-    switch (status) {
-      case "pending":
-        return { label: "Pending", color: "orange" };
-      case "accepted":
-        return { label: "Accepted", color: "blue" };
-      case "on_the_way":
-        return { label: "On the way", color: "green" };
-      default:
-        return { label: status, color: "gray" };
-    }
+  const statusMeta = STATUS_META[status] || {
+    label: status,
+    color: "#9E9E9E",
   };
+
+  /* ================= ITEMS ================= */
 
   const items =
     order.items?.map((item) => ({
       name: item.name,
-      price: Number(item.price),
+      price: toNum(item.price),
       quantity: item.quantity,
-      totalPrice: Number(item.total_price),
+      totalPrice: toNum(item.total_price),
     })) || [];
 
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
+  const itemsTotal = items.reduce((acc, item) => acc + item.totalPrice, 0);
+
+  /* ================= RESTAURANT ================= */
+
+  const restaurant = {
+    name: order.vendor?.name || "",
+    address: order.vendor?.address || "",
+    phone: order.vendor?.phone || "",
+    location: {
+      lat: toNum(order.vendor?.latitude),
+      lng: toNum(order.vendor?.longitude),
+    },
+    image: order.vendor?.image
+      ? `https://dd-backend.webiknows.cloud/${order.vendor.image.replace(/\\/g, "/")}`
+      : null,
+  };
+
+  /* ================= CUSTOMER ================= */
+
+  const customer = {
+    name: order.customer?.name || "",
+    phone: order.customer?.phone || "",
+    address: [
+      order.customer?.building_complex_name,
+      order.customer?.landmark,
+      order.customer?.pincode,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    location: {
+      lat: toNum(order.customer?.latitude),
+      lng: toNum(order.customer?.longitude),
+    },
+    instructions: order.customer?.delivery_instructions || [],
+  };
+
+  /* ================= SUMMARY ================= */
+
+  const summary = {
+    totalItems,
+    itemsTotal,
+    deliveryFee: toNum(order.payment?.delivery_fee),
+    grandTotal: toNum(order.payment?.total),
+
+    // 🔥 UI helpers
+    displayTotal: `₹${toNum(order.payment?.total)}`,
+    displayItems: `${totalItems} item${totalItems > 1 ? "s" : ""}`,
+  };
+
+  /* ================= PAYMENT ================= */
+
+  const payment = {
+    mode: order.payment?.mode,
+    status: order.payment?.status,
+    isPaid: order.payment?.status === "paid",
+
+    // 🔥 UI helper
+    label:
+      order.payment?.mode === "cod"
+        ? "Cash on Delivery"
+        : order.payment?.mode,
+  };
+
+  /* ================= TIME ================= */
+
+  const createdAt = order.created_at;
+
+  const timestamps = {
+    createdAt,
+    createdAtFormatted: new Date(createdAt).toLocaleString(),
+
+    // 🔥 useful later
+    createdAtMs: new Date(createdAt).getTime(),
+  };
+
+  /* ================= RETURN ================= */
 
   return {
     orderId: String(order.order_id),
 
     status,
-    statusMeta: getStatusMeta(),
+    statusMeta,
 
-    restaurant: {
-      name: order.vendor?.name,
-      address: order.vendor?.address,
-      location: {
-        lat: Number(order.vendor?.latitude),
-        lng: Number(order.vendor?.longitude),
-      },
-      phone: order.vendor?.phone,
-      image: order.vendor?.image
-        ? `https://dd-backend.webiknows.cloud/${order.vendor.image.replace(/\\/g, "/")}`
-        : null,
+    restaurant,
+    customer,
+
+    delivery: {
+      status,
+      agentId: order.delivery_agent?.agent_id || null,
     },
-
-    customer: {
-      name: order.customer?.name,
-      phone: order.customer?.phone,
-      address: [
-        order.customer?.building_complex_name,
-        order.customer?.landmark,
-        order.customer?.pincode,
-      ]
-        .filter(Boolean)
-        .join(", "),
-      location: {
-        lat: Number(order.customer?.latitude),
-        lng: Number(order.customer?.longitude),
-      },
-      instructions: order.customer?.delivery_instructions || [],
-    },
-
-    delivery: order.delivery_agent
-      ? {
-          agentId: order.delivery_agent.agent_id,
-          status: order.delivery_agent.status,
-          location: {
-            lat: Number(order.delivery_agent.location?.lat),
-            lng: Number(order.delivery_agent.location?.lng),
-          },
-        }
-      : null,
 
     items,
+    summary,
+    payment,
+    timestamps,
 
-    summary: {
-      totalItems,
-      itemsTotal: items.reduce((acc, i) => acc + i.totalPrice, 0),
-      deliveryFee: Number(order.payment?.delivery_fee || 0),
-      grandTotal: Number(order.payment?.total || 0),
-    },
-
-    payment: {
-      mode: order.payment?.mode,
-      status: order.payment?.status,
-      isPaid: order.payment?.status === "paid",
-    },
-
-    timestamps: {
-      createdAt: order.created_at,
-      createdAtFormatted: new Date(order.created_at).toLocaleString(),
+    // 🔥 super useful for card
+    ui: {
+      title: restaurant.name,
+      subtitle: customer.address,
+      amount: summary.displayTotal,
+      itemCount: summary.displayItems,
+      statusLabel: statusMeta.label,
     },
 
     raw: order,

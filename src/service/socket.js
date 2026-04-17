@@ -13,9 +13,11 @@ let socket = null;
 const mapSocketStatus = (status) => {
   switch (status) {
     case "PICKED_UP":
-      return "picked";
+      return "picked_up"; // ✅ FIX
     case "DELIVERED":
       return "delivered";
+    case "ON_WAY":
+      return "on_way"; // add this too
     default:
       return null;
   }
@@ -55,7 +57,7 @@ export const connectDeliverySocket = (agentId) => {
 
     const store = useDeliveryStore.getState();
     const formatted = formatOrder(order);
-    store.upsertOrder(formatted);
+    store.upsertPendingOrder(formatted);
     store.openSheet();
   });
 

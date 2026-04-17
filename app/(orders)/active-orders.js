@@ -21,24 +21,24 @@ const ActiveOrdersScreen = () => {
   const bottomSheetRef = useRef(null);
   const snapPoints = useMemo(() => ["20%", "50%", "70%"], []);
   const driverLocation = {
-    latitude: Number(parsedOrder?.delivery?.location?.lat),
-    longitude: Number(parsedOrder?.delivery?.location?.lng),
+    latitude: Number(currentLocation.latitude),
+    longitude: Number(currentLocation.longitude),
   };
 
-  const vendorLocation = {
-    latitude: Number(parsedOrder?.vendor?.location?.latitude),
-    longitude: Number(parsedOrder?.vendor?.location?.longitude),
-  };
+const vendorLocation = {
+  latitude: Number(parsedOrder?.restaurant?.location?.lat),
+  longitude: Number(parsedOrder?.restaurant?.location?.lng),
+};
 
-  const customerLocation = {
-    latitude: Number(parsedOrder?.customer?.location?.latitude),
-    longitude: Number(parsedOrder?.customer?.location?.longitude),
-  };
+const customerLocation = {
+  latitude: Number(parsedOrder?.customer?.location?.lat),
+  longitude: Number(parsedOrder?.customer?.location?.lng),
+};
 
   const destination =
-    parsedOrder?.delivery?.status === "on_way"
-      ? vendorLocation // 🏠
-      : customerLocation; // 🍴
+  parsedOrder?.status === "on_way"
+    ? vendorLocation   // go to restaurant
+    : customerLocation; // go to customer
   return (
     <GradientScreen>
       <CommonHeader title={`Current Order : ${parsedOrder.orderId}`} />

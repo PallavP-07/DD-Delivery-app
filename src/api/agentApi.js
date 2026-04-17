@@ -19,5 +19,9 @@ export const agentApi = {
 
   pickupOrder: (data) => api.post(ENDPOINTS.ORDERS.PICKUP, data),
 
-  completeOrder: (data) => api.post(ENDPOINTS.ORDERS.DELIVERED, data),
+  completeOrder: (data) => api.post(ENDPOINTS.ORDERS.DELIVERED, data, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
 };

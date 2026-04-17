@@ -14,7 +14,7 @@ import {
 import * as Location from "expo-location";
 import { LinearGradient } from "expo-linear-gradient";
 import { useDeliverySocket } from "../../src/service/socket";
-import { Colors, fontStyle, Radius, Typography } from "../../src/theme";
+import { Colors, fontStyle, Radius, Spacing, Typography } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { useAgentStore } from "../../src/store/agentStore";
 import OrdersBottomSheet from "../../src/components/common/OrdersBottomSheet";
@@ -35,6 +35,7 @@ import InsuranceBanner from "../../src/components/ui/InsuranceBanner";
 import { useDeliveryStore } from "../../src/store/orderStore";
 import IncomingOrderModal from "../../src/components/Orders/IncomingOrderModal";
 import { startOrderAlert, stopOrderAlert } from "../../src/service/orderSound";
+import OnlineToggle from "../../src/components/common/CustomOnlineOfflineButton";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -45,7 +46,7 @@ const Orders = () => {
     useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
   const { currentLocation } = useLocationStore();
-  const { fetchActiveOrders, orders } = useDeliveryStore();
+  const {fetchActiveOrders,activeOrders}= useDeliveryStore()
   const [showBanner, setShowBanner] = useState(true);
 
   //insuranch realated thing//
@@ -58,9 +59,7 @@ const Orders = () => {
 
   useEffect(() => {
     getProfile();
-    if (!orders || orders.length === 0) {
-      fetchActiveOrders();
-    }
+    fetchActiveOrders()
   }, []);
 
   const lastSentRef = useRef({
@@ -102,7 +101,7 @@ const Orders = () => {
     }
   }, [currentLocation, isOnline]);
 
-  const activeOrders = (orders || []).filter((o) => o.status !== "pending");
+  
   const hasActiveOrders = activeOrders.length > 0;
   const isOnline = profile?.is_online === 1;
   useDeliverySocket(profile?.id, isOnline, currentLocation);
@@ -132,7 +131,6 @@ const Orders = () => {
 
     return () => sub.remove();
   }, []);
-
   useEffect(() => {
     if (!isOnline) return;
 
@@ -211,6 +209,8 @@ const Orders = () => {
       params: { order: JSON.stringify(order) },
     });
   };
+
+  console.log(activeOrders,"sdsjdjsdshd")
   return (
     <>
       <GradientScreen>
@@ -223,7 +223,7 @@ const Orders = () => {
             <View style={styles.userRow}>
               <View style={styles.userInfo}>
                 <Image
-                  source={{ uri: "https://i.pravatar.cc/300" }}
+                  source={{ uri: "https://i.pravatar.cc/300/" }}
                   style={styles.avatar}
                 />
                 <View>
@@ -240,10 +240,14 @@ const Orders = () => {
             </View>
 
             <View style={styles.switchWrapper}>
-              <Switch value={isOnline} onValueChange={toggleOnlineStatus} />
+              {/* <Switch value={isOnline} onValueChange={toggleOnlineStatus} />
               <Text style={styles.statusText}>
                 {isOnline ? "Online" : "Offline"}
-              </Text>
+              </Text> */}
+<OnlineToggle
+  isOnline={isOnline}
+  onToggle={() => toggleOnlineStatus(!isOnline)}
+/>
             </View>
           </LinearGradient>
           {isInsuranceRequired && !isInsuranceFilled && showBanner && (
@@ -259,7 +263,7 @@ const Orders = () => {
             <View style={styles.cardContainer}>
               {/* BIG CARD */}
               <LinearGradient
-                colors={["#2E7D32", "#66BB6A"]}
+                 colors={["#fff", "#E3F2FD"]}
                 style={styles.bigCard}
               >
                 <View style={styles.bigCardContent}>
@@ -339,6 +343,7 @@ const Orders = () => {
                   style={{ width: "100%", marginTop: 20 }}
                   showsVerticalScrollIndicator={false}
                 >
+                  <Text style={{fontSize:Typography.body,fontFamily:fontStyle.semiBold,paddingHorizontal:Spacing.md,marginVertical:Spacing.md,color:Colors.darkGreen}}>Active Orders</Text>
                   {activeOrders.map((order, index) => (
                     <Animated.View
                       key={`${order.orderId}-${index}`}
@@ -357,7 +362,7 @@ const Orders = () => {
                           {/* TOP ROW */}
                           <View style={styles.rowBetween}>
                             <Text style={styles.orderId}>
-                              Order #{order.orderId}
+                              Order ID #{order.orderId}
                             </Text>
 
                             <View style={styles.earnBox}>
@@ -368,7 +373,7 @@ const Orders = () => {
                           </View>
 
                           <Text style={styles.restaurant}>
-                            {order.raw?.vendor.name || "Restaurant"}
+                            {order.raw?.customer.name || "Restaurant"}
                           </Text>
 
                           <Text style={styles.address}>
@@ -480,6 +485,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginTop: 10,
+    justifyContent:"flex-end"
   },
 
   statusText: {
@@ -549,14 +555,17 @@ const styles = StyleSheet.create({
   },
 
   cardLabelWhite: {
-    fontSize: 14,
-    color: "#E8F5E9",
+    fontSize:Typography.small,
+    fontFamily:fontStyle.medium,
+    color: Colors.darkGreen,
   },
 
   bigValueWhite: {
-    fontSize: isTablet ? 40 : 32,
-    color: "#fff",
-    fontWeight: "bold",
+    fontSize: isTablet ? 40 : 36,
+    fontFamily:fontStyle.semiBold,
+    color: Colors.darkGreen,
+    textAlign:"center",
+    marginTop:10
   },
 
   cardLabel: {
@@ -690,11 +699,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.primary,
     borderRadius: 6,
-  },
-
-  arrow: {
-    fontSize: 18,
-    color: "#2E7D32",
-    fontWeight: "bold",
   },
 });

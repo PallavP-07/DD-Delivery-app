@@ -14,17 +14,14 @@ export default function OrdersBottomSheet() {
 
   /* ================= STORE ================= */
 
-  const orders = useDeliveryStore((s) => s.orders);
+
   const sheetOpen = useDeliveryStore((s) => s.sheetOpen);
   const closeSheet = useDeliveryStore((s) => s.closeSheet);
 
   /* ================= FILTER ================= */
 
-  const pendingOrders = useMemo(
-    () => (orders || []).filter((o) => o.status === "pending"),
-    [orders],
-  );
-  console.log(pendingOrders);
+ const pendingOrders = useDeliveryStore((s) => s.pendingOrders);
+
   /* ================= SHEET CONTROL ================= */
 
   const snapPoints = useMemo(() => ["5%", "45%", "80%"], []);

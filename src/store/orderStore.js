@@ -1,14 +1,14 @@
 import { create } from "zustand";
+import { startOrderAlert, stopOrderAlert } from "../service/orderSound";
 import { agentApi } from "../api/agentApi";
 import { formatOrder } from "../utils/formatNewOrder";
-import { startOrderAlert, stopOrderAlert } from "../service/orderSound";
-
-/* ================= FORMATTER ================= */
 
 export const useDeliveryStore = create((set, get) => ({
   /* ================= STATE ================= */
 
-  orders: [],
+  pendingOrders: [],
+  activeOrders: [],
+
   loading: false,
   error: null,
   sheetOpen: false,
@@ -16,96 +16,111 @@ export const useDeliveryStore = create((set, get) => ({
 
   /* ================= SOCKET ================= */
 
-  // upsertOrder: (order) =>
-  //   set((state) => {
-  //     const index = state.orders.findIndex((o) => o.orderId === order.orderId);
-
-  //     if (index >= 0) {
-  //       const updated = [...state.orders];
-  //       updated[index] = { ...updated[index], ...order };
-  //       return { orders: updated };
-  //     }
-
-  //     return { orders: [order, ...state.orders] };
-  //   }),
-
-  upsertOrder: (order) =>
+  upsertPendingOrder: (order) =>
     set((state) => {
-      const exists = state.orders.find((o) => o.orderId === order.orderId);
+      const formatted = order.orderId ? order : formatOrder(order);
 
-      // 👉 NEW ORDER
+      const exists = state.pendingOrders.find(
+        (o) => o.orderId === formatted.orderId
+      );
+
       if (!exists) {
-        startOrderAlert(); // 🔊 start sound
+        startOrderAlert();
 
         return {
-          orders: [order, ...state.orders],
-          isIncomingOrder: true, // 🎬 show modal
+          pendingOrders: [formatted, ...state.pendingOrders],
+          isIncomingOrder: true,
         };
       }
 
-      // 👉 UPDATE EXISTING
       return {
-        orders: state.orders.map((o) =>
-          o.orderId === order.orderId ? { ...o, ...order } : o,
+        pendingOrders: state.pendingOrders.map((o) =>
+          o.orderId === formatted.orderId ? formatted : o
         ),
       };
     }),
 
-  updateOrderStatus: (orderId, status) =>
+  /* ================= REMOVE ================= */
+
+  removePendingOrder: (orderId) =>
     set((state) => ({
-      orders: state.orders.map((o) =>
-        o.orderId === orderId ? { ...o, status } : o,
+      pendingOrders: state.pendingOrders.filter(
+        (o) => String(o.orderId) !== String(orderId)
       ),
     })),
 
   /* ================= ORDER DECISION ================= */
 
-  acceptOrder: async ({ orderId, branchId, latitude, longitude }) => {
+  acceptOrder: async (payload) => {
+    console.log(payload)
     const res = await get().handleRequest(() =>
-      agentApi.orderDecision({
-        order_id: Number(orderId),
-        branch_id: branchId,
-        action: "accept",
-        latitude,
-        longitude,
-      }),
+      agentApi.orderDecision(payload),
     );
-    await stopOrderAlert(); // 🔇 stop sound
-    get().clearIncomingOrder(); // ❌ close modal
+console.log(res)
+    // 🔥 remove from pending immediately
+    get().removePendingOrder(payload.orderId);
+
+    await stopOrderAlert();
+    get().clearIncomingOrder();
+
+    // 🔥 fetch active separately
     await get().fetchActiveOrders();
 
     return res;
   },
 
-  rejectOrder: async ({ orderId, branchId, latitude, longitude }) => {
+  rejectOrder: async (payload) => {
     const res = await get().handleRequest(() =>
-      agentApi.orderDecision({
-        order_id: Number(orderId),
-        branch_id: branchId,
-        action: "reject",
-        latitude,
-        longitude,
-      }),
+      agentApi.orderDecision(payload),
     );
-
-    // 🔥 remove from UI immediately
-    get().removeOrder(orderId);
-    await stopOrderAlert(); // 🔇 stop sound
-    get().clearIncomingOrder(); // ❌ close modal
+    await stopOrderAlert();
+    get().removePendingOrder(orderId);
+    get().clearIncomingOrder();
     return res;
   },
 
-  removeOrder: (orderId) =>
-    set((state) => ({
-      orders: state.orders.filter((o) => o.orderId !== orderId),
-    })),
+  /* ================= ACTIVE ORDERS ================= */
 
-  setOrders: (orders) => set({ orders }),
+  fetchActiveOrders: async () => {
+    const res = await agentApi.getActiveOrders();
+    console.log(res.data,"new data without filter")
+    const data = res?.data || [];
+    const formatted = data.map(formatOrder);
+    set({ activeOrders: formatted });
+    return formatted;
+  },
+
+  /* ================= ACTIONS ================= */
+
+  pickupOrder: async (payload) => {
+    const res = await get().handleRequest(() =>
+      agentApi.pickupOrder(payload)
+    );
+
+    await get().fetchActiveOrders();
+    return res;
+  },
+
+  completeOrder: async (payload) => {
+    try{
+  const res = await  agentApi.completeOrder(payload)
+    console.log(res)
+    }catch(e){
+console.log(e)
+    }
+  
+
+    // await get().fetchActiveOrders();
+    // return res;
+  },
 
   /* ================= UI ================= */
 
   openSheet: () => set({ sheetOpen: true }),
   closeSheet: () => set({ sheetOpen: false }),
+
+  setIncomingOrder: () => set({ isIncomingOrder: true }),
+  clearIncomingOrder: () => set({ isIncomingOrder: false }),
 
   /* ================= API HANDLER ================= */
 
@@ -126,36 +141,4 @@ export const useDeliveryStore = create((set, get) => ({
       throw error;
     }
   },
-
-  /* ================= FETCH ACTIVE ================= */
-
-  fetchActiveOrders: async () => {
-    const res = await get().handleRequest(() => agentApi.getActiveOrders());
-    const data = res?.data || [];
-    const formatted = data.map(formatOrder);
-    set({ orders: formatted });
-
-    return formatted;
-  },
-
-  /* ================= ORDER ACTIONS ================= */
-
-  pickupOrder: async (payload) => {
-    const res = await get().handleRequest(() => agentApi.pickupOrder(payload));
-
-    await get().fetchActiveOrders(); // 🔥 sync
-    return res;
-  },
-
-  completeOrder: async (payload) => {
-    const res = await get().handleRequest(() =>
-      agentApi.completeOrder(payload),
-    );
-
-    await get().fetchActiveOrders(); // 🔥 sync
-    return res;
-  },
-
-  setIncomingOrder: () => set({ isIncomingOrder: true }),
-  clearIncomingOrder: () => set({ isIncomingOrder: false }),
 }));
