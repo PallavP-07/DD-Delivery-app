@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   View,
   Text,
@@ -12,11 +12,21 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, fontStyle, Typography, Spacing } from "../../src/theme";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
 import { router } from "expo-router";
-
+import { useHistoryStore } from "../../src/store/orderHistoryStore";
 const { width } = Dimensions.get("window");
 const isTablet = width >= 768;
+const formatAmount = (value) => {
+  if (!value) return "0";
 
+  return Number(value).toLocaleString("en-IN");
+};
 const WalletScreen = () => {
+  const { wallet, totalTips, fetchWallet } = useHistoryStore();
+
+  useEffect(() => {
+    fetchWallet(); // ✅ only once
+  }, []);
+
   const handlePress = (type) => {
     console.log(type);
   };
@@ -32,8 +42,7 @@ const WalletScreen = () => {
           style={styles.earningCard}
         >
           <Text style={styles.label}>My Earning</Text>
-          <Text style={styles.amount}>₹5,000</Text>
-
+          <Text style={styles.amount}>₹{formatAmount(wallet?.balance)}</Text>
           {/* Floating Withdraw Button */}
           <View style={styles.withdrawWrapper}>
             <PrimaryButton
@@ -50,12 +59,12 @@ const WalletScreen = () => {
           <View style={styles.row}>
             <InfoCard
               title="Accessory loan"
-              value="₹500"
+              value={`₹${formatAmount(wallet?.loan)}`}
               onPress={() => handlePress("loan")}
             />
             <InfoCard
               title="Cash order"
-              value="₹1500"
+              value={`₹${formatAmount(wallet?.cash_order)}`}
               onPress={() => router.push("/(profile)/cash-orders")}
             />
           </View>
@@ -63,7 +72,7 @@ const WalletScreen = () => {
           {/* FULL CARD */}
           <InfoCard
             title="Customer tip"
-            value="₹50"
+            value={`₹${formatAmount(totalTips)}`}
             full
             onPress={() => router.push("/(profile)/order-tips")}
           />
@@ -73,7 +82,7 @@ const WalletScreen = () => {
             <PrimaryButton
               fullWidth
               title={"Deposit"}
-              onPress={() => handlePress("deposit")}
+              onPress={() => router.push("/(profile)/deposite-screen")}
             />
           </View>
         </View>

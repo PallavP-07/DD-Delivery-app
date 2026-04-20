@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -11,6 +11,9 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, fontStyle, Typography } from "../../src/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { UnderLinedTabBar } from "../../src/components/ui/UnderLinedTabBar";
+import { FilterDropdown } from "../../src/components/ui/FilterDropDown";
+import { useHistoryStore } from "../../src/store/orderHistoryStore";
+
 /* 🔹 Tabs */
 const TABS = [
   { key: "breakfast", title: "Breakfast" },
@@ -19,57 +22,56 @@ const TABS = [
   { key: "dinner", title: "Dinner" },
 ];
 
-/* 🔹 Dummy Data (add type for filtering) */
-const DATA = [
-  {
-    id: "1",
-    type: "breakfast",
-    name: "Hamza Ali",
-    address: "201/D, Annata Apts, Andheri 400069",
-    time: "Yesterday, 09:00PM",
-    items: "Aloo tiki (1), Chicken Masala (1)",
-    amount: "400",
-    orderId: "998070",
-  },
-  {
-    id: "2",
-    type: "lunch",
-    name: "Ali Khan",
-    address: "Green Valley, Mumbai 400070",
-    time: "Today, 08:30PM",
-    items: "Paneer Tikka (2), Butter Chicken (1)",
-    amount: "400",
-    orderId: "998071",
-  },
-  {
-    id: "3",
-    type: "snacks",
-    name: "Ali Khan",
-    address: "Green Valley, Mumbai 400070",
-    time: "Yesterday, 08:30PM",
-    items: "Aloo Tikki (1), Chicken Curry (1)",
-    amount: "450",
-    orderId: "998072",
-  },
-  {
-    id: "4",
-    type: "dinner",
-    name: "Ayesha Khan",
-    address: "Blue Sky Residency, Mumbai 400070",
-    time: "Today, 08:15PM",
-    items: "Paneer Tikka (2), Chicken Biryani (1)",
-    amount: "550",
-    orderId: "998073",
-  },
+const timelineOptions = [
+  { label: "Daily", value: "daily" },
+  { label: "Weekly", value: "weekly" },
+  { label: "Fortnightly", value: "fortnightly" },
+  { label: "Monthly", value: "monthly" },
+  { label: "Quarterly", value: "quarterly" },
+  { label: "6 Months", value: "6months" },
+  { label: "Yearly", value: "yearly" },
 ];
 
 const DeliveryHistoryScreen = () => {
   const [activeTab, setActiveTab] = useState("breakfast");
 
-  /* 🔹 Filter data */
+  const { orderHistory, fetchOrderHistory, loading } = useHistoryStore();
+
+  useEffect(() => {
+    fetchOrderHistory({});
+  }, []);
+
+  /* 🔹 Map API → UI */
+  const mappedData = useMemo(() => {
+    if (!orderHistory) return [];
+
+    return orderHistory.map((item) => {
+      const addr = item.delivery_address;
+
+      return {
+        id: item.order_id.toString(),
+
+        // ⚠️ until backend gives meal_type
+        type: getMealType(item.delivered_at),
+
+        name: item.user?.name,
+
+        address: `${addr?.room}, ${addr?.building_complex_name}, ${addr?.landmark} ${addr?.pincode}`,
+
+        time: formatDate(item.delivered_at),
+
+        items: item.items?.map((i) => `${i.name} (${i.quantity})`).join(", "),
+
+        amount: item.amount,
+        orderId: item.order_id,
+      };
+    });
+  }, [orderHistory]);
+
+  /* 🔹 Filter by tab */
   const filteredData = useMemo(() => {
-    return DATA.filter((item) => item.type === activeTab);
-  }, [activeTab]);
+    return mappedData.filter((item) => item.type === activeTab);
+  }, [mappedData, activeTab]);
 
   const renderItem = ({ item }) => (
     <OrderCard item={item} onPress={() => console.log(item.id)} />
@@ -79,21 +81,37 @@ const DeliveryHistoryScreen = () => {
     <GradientScreen>
       <CommonHeader title={"Delivery History"} />
 
-      {/* 🔥 TAB BAR */}
+      {/* 🔥 Filter */}
+      <View style={{ paddingHorizontal: 16, marginTop: 10 }}>
+        <FilterDropdown
+          options={timelineOptions}
+          onSelect={(item) => {
+            fetchOrderHistory({
+              timeline: item?.value,
+            });
+          }}
+        />
+      </View>
+
+      {/* 🔥 Tabs */}
       <UnderLinedTabBar
         tabs={TABS}
         activeKey={activeTab}
         onTabChange={setActiveTab}
       />
 
-      {/* 🔥 LIST */}
+      {/* 🔥 List */}
       <FlatList
         data={filteredData}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item, index) => `${item.id}-${index}`}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={<Text style={styles.empty}>No orders found</Text>}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {loading ? "Loading..." : "No orders found"}
+          </Text>
+        }
       />
     </GradientScreen>
   );
@@ -136,6 +154,34 @@ const OrderCard = ({ item, onPress }) => {
       </View>
     </TouchableOpacity>
   );
+};
+
+const formatDate = (dateString) => {
+  if (!dateString) return "";
+
+  const date = new Date(dateString);
+
+  const options = {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  };
+
+  const time = date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return `${date.toLocaleDateString("en-IN", options)}, ${time}`;
+};
+
+const getMealType = (dateString) => {
+  const hour = new Date(dateString).getHours();
+
+  if (hour < 11) return "breakfast";
+  if (hour < 15) return "lunch";
+  if (hour < 18) return "snacks";
+  return "dinner";
 };
 
 const styles = StyleSheet.create({

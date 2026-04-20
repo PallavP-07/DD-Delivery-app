@@ -1,47 +1,64 @@
-import { View, Text } from "react-native";
+import { View, Text, ScrollView } from "react-native";
 import React, { useMemo, useRef, useState } from "react";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useLocationStore } from "../../src/store/locationStore";
-import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
+import BottomSheet, {
+  BottomSheetScrollView,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
 import LiveTrackingMap from "../../src/components/Orders/liveTrackTest";
 import { StyleSheet } from "react-native";
 
 import { Colors } from "../../src/theme";
 import { useLocalSearchParams } from "expo-router";
 import OrderCard from "../../src/components/Orders/OrderCard";
+import { useDeliveryStore } from "../../src/store/orderStore";
 const ActiveOrdersScreen = () => {
-  const { order } = useLocalSearchParams();
-  const parsedOrder = order ? JSON.parse(order) : null;
-  console.log(parsedOrder);
-  if (!parsedOrder) return null;
-  console.log(parsedOrder.vendor);
+  const { orderId } = useLocalSearchParams();
+  const activeOrders = useDeliveryStore((s) => s.activeOrders);
+
+  const order = useMemo(() => {
+    return activeOrders.find((o) => String(o.orderId) === String(orderId));
+  }, [activeOrders, orderId]);
+
   const currentLocation = useLocationStore((s) => s.currentLocation);
   const [sheetIndex, setSheetIndex] = useState(0);
   const bottomSheetRef = useRef(null);
-  const snapPoints = useMemo(() => ["20%", "50%", "70%"], []);
+  const snapPoints = useMemo(() => ["15%", "45%", "75%"], []);
   const driverLocation = {
     latitude: Number(currentLocation.latitude),
     longitude: Number(currentLocation.longitude),
   };
 
-const vendorLocation = {
-  latitude: Number(parsedOrder?.restaurant?.location?.lat),
-  longitude: Number(parsedOrder?.restaurant?.location?.lng),
-};
+  const vendorLocation = {
+    latitude: Number(order?.restaurant?.location?.lat),
+    longitude: Number(order?.restaurant?.location?.lng),
+  };
 
-const customerLocation = {
-  latitude: Number(parsedOrder?.customer?.location?.lat),
-  longitude: Number(parsedOrder?.customer?.location?.lng),
-};
+  const customerLocation = {
+    latitude: Number(order?.customer?.location?.lat),
+    longitude: Number(order?.customer?.location?.lng),
+  };
 
   const destination =
-  parsedOrder?.status === "on_way"
-    ? vendorLocation   // go to restaurant
-    : customerLocation; // go to customer
+    order?.status === "on_way"
+      ? vendorLocation // go to restaurant
+      : customerLocation; // go to customer
+
+  if (!order) {
+    return (
+      <GradientScreen>
+        <CommonHeader title="Order" />
+        <Text style={{ textAlign: "center", marginTop: 50 }}>
+          Loading order...
+        </Text>
+      </GradientScreen>
+    );
+  }
   return (
     <GradientScreen>
-      <CommonHeader title={`Current Order : ${parsedOrder.orderId}`} />
+      <CommonHeader title={`Current Order : ${order.orderId}`} />
       <View style={{ flex: 1, paddingHorizontal: 10 }}>
         {/* MAP CONTAINER */}
         <View style={styles.mapContainer}>
@@ -53,18 +70,19 @@ const customerLocation = {
 
           <BottomSheet
             ref={bottomSheetRef}
-            index={1}
+            index={0}
             onChange={(index) => setSheetIndex(index)}
             snapPoints={snapPoints}
             enablePanDownToClose={false}
             handleIndicatorStyle={styles.handle}
             backgroundStyle={styles.bg}
           >
-            <BottomSheetView style={styles.sheetWrapper}>
-              <View>
-                <OrderCard order={parsedOrder} />
-              </View>
-            </BottomSheetView>
+            <BottomSheetScrollView
+              contentContainerStyle={{ paddingBottom: 40 }}
+              showsVerticalScrollIndicator={false}
+            >
+              <OrderCard order={order} />
+            </BottomSheetScrollView>
           </BottomSheet>
         </View>
       </View>
@@ -78,7 +96,7 @@ const styles = StyleSheet.create({
   mapContainer: {
     flex: 1,
     borderRadius: 16,
-    overflow: "hidden", // 🔥 required for rounded map
+    overflow: "hidden",
     marginTop: 10,
     marginBottom: 16,
     // optional shadow
@@ -90,7 +108,6 @@ const styles = StyleSheet.create({
 
   sheetWrapper: {
     flex: 1,
-    paddingHorizontal: 0,
   },
 
   bg: {

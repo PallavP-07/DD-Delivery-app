@@ -6,7 +6,7 @@ export const formatOrder = (order) => {
   /* ================= STATUS ================= */
 
   const status = order.delivery_order_status || "pending";
-
+  const fakeOrderId = order.dispatch_id || 1000;
   const STATUS_META = {
     pending: { label: "New Order", color: "#FF9800" },
     on_way: { label: "On the Way", color: "#2196F3" },
@@ -75,7 +75,7 @@ export const formatOrder = (order) => {
     grandTotal: toNum(order.payment?.total),
 
     // 🔥 UI helpers
-    displayTotal: `₹${toNum(order.payment?.total)}`,
+    displayTotal: `${toNum(order.payment?.total)}`,
     displayItems: `${totalItems} item${totalItems > 1 ? "s" : ""}`,
   };
 
@@ -84,13 +84,7 @@ export const formatOrder = (order) => {
   const payment = {
     mode: order.payment?.mode,
     status: order.payment?.status,
-    isPaid: order.payment?.status === "paid",
-
-    // 🔥 UI helper
-    label:
-      order.payment?.mode === "cod"
-        ? "Cash on Delivery"
-        : order.payment?.mode,
+    label: order.payment?.mode === "cod" ? "Cash on Delivery" : "Online Paid",
   };
 
   /* ================= TIME ================= */
@@ -112,7 +106,7 @@ export const formatOrder = (order) => {
 
     status,
     statusMeta,
-
+    fakeOrderId,
     restaurant,
     customer,
 

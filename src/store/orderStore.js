@@ -2,13 +2,15 @@ import { create } from "zustand";
 import { startOrderAlert, stopOrderAlert } from "../service/orderSound";
 import { agentApi } from "../api/agentApi";
 import { formatOrder } from "../utils/formatNewOrder";
+import { Vibration } from "react-native";
 
 export const useDeliveryStore = create((set, get) => ({
   /* ================= STATE ================= */
 
   pendingOrders: [],
   activeOrders: [],
-
+  feedbackLoading: false,
+  feedbackError: null,
   loading: false,
   error: null,
   sheetOpen: false,
@@ -21,12 +23,12 @@ export const useDeliveryStore = create((set, get) => ({
       const formatted = order.orderId ? order : formatOrder(order);
 
       const exists = state.pendingOrders.find(
-        (o) => o.orderId === formatted.orderId
+        (o) => o.orderId === formatted.orderId,
       );
 
       if (!exists) {
         startOrderAlert();
-
+        Vibration.vibrate(300);
         return {
           pendingOrders: [formatted, ...state.pendingOrders],
           isIncomingOrder: true,
@@ -35,7 +37,7 @@ export const useDeliveryStore = create((set, get) => ({
 
       return {
         pendingOrders: state.pendingOrders.map((o) =>
-          o.orderId === formatted.orderId ? formatted : o
+          o.orderId === formatted.orderId ? formatted : o,
         ),
       };
     }),
@@ -43,28 +45,41 @@ export const useDeliveryStore = create((set, get) => ({
   /* ================= REMOVE ================= */
 
   removePendingOrder: (orderId) =>
-    set((state) => ({
-      pendingOrders: state.pendingOrders.filter(
-        (o) => String(o.orderId) !== String(orderId)
-      ),
-    })),
+    set((state) => {
+      const updated = state.pendingOrders.filter(
+        (o) => String(o.orderId) !== String(orderId),
+      );
+
+      if (updated.length === 0) {
+        stopOrderAlert(); // 🔥 only stop when empty
+      }
+
+      return { pendingOrders: updated };
+    }),
 
   /* ================= ORDER DECISION ================= */
 
   acceptOrder: async (payload) => {
-    console.log(payload)
     const res = await get().handleRequest(() =>
       agentApi.orderDecision(payload),
     );
-console.log(res)
-    // 🔥 remove from pending immediately
-    get().removePendingOrder(payload.orderId);
+
+    const orderId = payload.orderId;
+
+    // remove from pending
+    const order = get().pendingOrders.find((o) => o.orderId === orderId);
+    get().removePendingOrder(orderId);
+
+    // add directly to active (no refetch)
+    if (order) {
+      set((state) => ({
+        activeOrders: [order, ...state.activeOrders],
+      }));
+    }
 
     await stopOrderAlert();
-    get().clearIncomingOrder();
-
-    // 🔥 fetch active separately
     await get().fetchActiveOrders();
+    get().clearIncomingOrder();
 
     return res;
   },
@@ -73,9 +88,13 @@ console.log(res)
     const res = await get().handleRequest(() =>
       agentApi.orderDecision(payload),
     );
+
+    get().removePendingOrder(payload.orderId);
+
     await stopOrderAlert();
-    get().removePendingOrder(orderId);
+    await get().fetchActiveOrders();
     get().clearIncomingOrder();
+
     return res;
   },
 
@@ -83,7 +102,7 @@ console.log(res)
 
   fetchActiveOrders: async () => {
     const res = await agentApi.getActiveOrders();
-    console.log(res.data,"new data without filter")
+    console.log(res.data, "new data without filter");
     const data = res?.data || [];
     const formatted = data.map(formatOrder);
     set({ activeOrders: formatted });
@@ -93,25 +112,23 @@ console.log(res)
   /* ================= ACTIONS ================= */
 
   pickupOrder: async (payload) => {
-    const res = await get().handleRequest(() =>
-      agentApi.pickupOrder(payload)
-    );
+    const res = await get().handleRequest(() => agentApi.pickupOrder(payload));
 
     await get().fetchActiveOrders();
     return res;
   },
 
   completeOrder: async (payload) => {
-    try{
-  const res = await  agentApi.completeOrder(payload)
-    console.log(res)
-    }catch(e){
-console.log(e)
-    }
-  
-
-    // await get().fetchActiveOrders();
-    // return res;
+    console.log("delivery order payload", payload);
+    const res = await agentApi.completeOrder(payload);
+    // console.log(res);
+    set((state) => ({
+      activeOrders: state.activeOrders.filter(
+        (o) => o.orderId !== payload.orderId,
+      ),
+    }));
+    await get().fetchActiveOrders();
+    return res;
   },
 
   /* ================= UI ================= */
@@ -136,6 +153,26 @@ console.log(e)
       set({
         loading: false,
         error: error?.response?.data?.message || "Something went wrong",
+      });
+
+      throw error;
+    }
+  },
+
+  submitFeedback: async (payload) => {
+    try {
+      set({ feedbackLoading: true, feedbackError: null });
+
+      const res = await agentApi.addOrderFeedback(payload);
+
+      set({ feedbackLoading: false });
+
+      return res;
+    } catch (error) {
+      set({
+        feedbackLoading: false,
+        feedbackError:
+          error?.response?.data?.message || "Failed to submit feedback",
       });
 
       throw error;

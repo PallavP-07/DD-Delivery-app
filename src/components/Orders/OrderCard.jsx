@@ -1,6 +1,13 @@
-import { View, Text, StyleSheet, TouchableOpacity, Image, Platform } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Platform,
+} from "react-native";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { Colors, Radius } from "../../theme";
+import { Colors, fontStyle, Radius } from "../../theme";
 import * as Linking from "expo-linking";
 import { useLocationStore } from "../../store/locationStore";
 import { useEffect, useState } from "react";
@@ -8,30 +15,30 @@ import { getDistanceAndTime } from "../../utils/distancFinder";
 import { useDeliveryStore } from "../../store/orderStore";
 import Toast from "react-native-toast-message";
 import * as ImagePicker from "expo-image-picker";
+import SelectionItem from "../common/selections/SelectionItem";
 
 export default function OrderCard({ order }) {
-  const { status, statusMeta } = order;
+  const { status, statusMeta, fakeOrderId, payment } = order;
+  const isPaid = payment?.status === "paid";
   const [showInstructions, setShowInstructions] = useState(false);
   const [pickupLoading, setPickupLoading] = useState(false);
   const [deliveryLoading, setDeliveryLoading] = useState(false);
   const [distanceInfo, setDistanceInfo] = useState(null);
-const [deliveryImage, setDeliveryImage] = useState(null);
+  const [deliveryImage, setDeliveryImage] = useState(null);
+  const [showItems, setShowItems] = useState(false);
+  const [amountCollected, setAmountCollected] = useState(isPaid);
   const currentLocation = useLocationStore((s) => s.currentLocation);
-
   const pickupOrder = useDeliveryStore((s) => s.pickupOrder);
   const acceptOrder = useDeliveryStore((s) => s.acceptOrder);
   const rejectOrder = useDeliveryStore((s) => s.rejectOrder);
   const completeOrder = useDeliveryStore((s) => s.completeOrder);
   const loading = useDeliveryStore((s) => s.loading);
-
   const isPicked = status === "picked_up";
   const isTooFar = distanceInfo?.distanceValue > 200;
 
   /* ---------------- 📞 CALL ---------------- */
   const handleCall = () => {
-    const phone = isPicked
-      ? order.customer?.phone
-      : order.restaurant?.phone;
+    const phone = isPicked ? order.customer?.phone : order.restaurant?.phone;
 
     if (phone) Linking.openURL(`tel:${phone}`);
   };
@@ -65,27 +72,29 @@ const [deliveryImage, setDeliveryImage] = useState(null);
   /* ---------------- ACTIONS ---------------- */
 
   const openCamera = async () => {
-  const permission = await ImagePicker.requestCameraPermissionsAsync();
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
 
-  if (!permission.granted) {
-    Toast.show({ type: "error", text1: "Camera permission required" });
-    return;
-  }
+    if (!permission.granted) return;
 
-  const result = await ImagePicker.launchCameraAsync({
-    mediaTypes: ImagePicker.MediaTypeOptions.Images,
-    quality: 0.7,
-  });
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+    });
 
-  if (!result.canceled) {
-    setDeliveryImage(result.assets[0]);
-  }
-};
+    if (!result.canceled) {
+      const asset = result.assets[0];
 
+      setDeliveryImage({
+        uri: asset.uri,
+        name: asset.fileName || `photo_${Date.now()}.jpg`,
+        type: asset.mimeType || "image/jpeg", // 🔥 FIX
+      });
+    }
+  };
 
   const handleAccept = async () => {
     if (!currentLocation) return;
-console.log(order.orderId,order.raw.branch_id)
+    console.log(order.orderId, order.raw.branch_id);
     await acceptOrder({
       order_id: order?.orderId,
       branch_id: order.raw?.branch_id,
@@ -99,8 +108,9 @@ console.log(order.orderId,order.raw.branch_id)
     if (!currentLocation) return;
 
     await rejectOrder({
-      orderId: order.orderId,
-      branchId: order.raw?.branch_id,
+      order_id: order?.orderId,
+      branch_id: order.raw?.branch_id,
+      action: "reject",
       latitude: currentLocation.latitude,
       longitude: currentLocation.longitude,
     });
@@ -131,58 +141,67 @@ console.log(order.orderId,order.raw.branch_id)
   };
 
   const appendFile = (formData, key, file) => {
-  if (!file?.uri) return;
+    if (!file?.uri) return;
 
-  formData.append(key, {
-    uri:
-      Platform.OS === "android"
-        ? file.uri
-        : file.uri.replace("file://", ""),
-    name: file.fileName || file.name || `${key}.jpg`,
-    type: file.type || "image/jpeg",
-  });
-};
-const handleDelivery = async () => {
-  if (deliveryLoading) return;
+    formData.append(key, {
+      uri:
+        Platform.OS === "android" ? file.uri : file.uri.replace("file://", ""),
+      name: file.name || `upload.jpg`,
+      type: file.type || "image/jpeg",
+    });
+  };
+  const handleDelivery = async () => {
+    if (deliveryLoading) return;
+    if (!deliveryImage) {
+      Toast.show({ type: "error", text1: "Please capture delivery image" });
+      return;
+    }
+    if (isTooFar) {
+      Toast.show({ type: "error", text1: "Too far to deliver" });
+      return;
+    }
 
-  if (!deliveryImage) {
-    Toast.show({ type: "error", text1: "Please capture delivery image" });
-    return;
-  }
+    try {
+      setDeliveryLoading(true);
 
-  if (isTooFar) {
-    Toast.show({ type: "error", text1: "Too far to deliver" });
-    return;
-  }
+      const formData = new FormData();
 
-  try {
-    setDeliveryLoading(true);
+      formData.append("order_id", Number(order.orderId));
+      formData.append("branch_id", order.raw?.branch_id);
+      formData.append(
+        "is_amount_collected",
+        isPaid ? 1 : amountCollected ? 1 : 0,
+      );
+      // 🔥 SAME AS DOCUMENT FLOW
+      appendFile(formData, "delivery_image", deliveryImage);
 
-    const formData = new FormData();
+      console.log("DELIVERY IMAGE >>>", deliveryImage);
 
-    formData.append("order_id", Number(order.orderId));
-    formData.append("branch_id", order.raw?.branch_id);
+      console.log("FORM DATA CHECK >>>", {
+        uri: deliveryImage?.uri,
+        name: deliveryImage?.name,
+        type: deliveryImage?.type,
+      });
+      console.log("FORM DATA READY", formData);
 
-    // 🔥 SAME AS DOCUMENT FLOW
-    appendFile(formData, "delivery_image", deliveryImage);
+      // await completeOrder(formData);
 
-    console.log("FORM DATA READY", formData);
+      Toast.show({ type: "success", text1: "Order delivered" });
 
-    await completeOrder(formData);
+      setDeliveryImage(null);
+    } catch (e) {
+      console.log("DELIVERY ERROR", e);
+      Toast.show({ type: "error", text1: "Delivery failed" });
+    } finally {
+      setDeliveryLoading(false);
+    }
+  };
 
-    Toast.show({ type: "success", text1: "Order delivered" });
-
-    setDeliveryImage(null);
-  } catch (e) {
-    console.log("DELIVERY ERROR", e);
-    Toast.show({ type: "error", text1: "Delivery failed" });
-  } finally {
-    setDeliveryLoading(false);
-  }
-};
-
-  /* ---------------- STATUS ACTIONS ---------------- */
-console.log(status)
+  const isDisabled =
+    deliveryLoading ||
+    isTooFar ||
+    !deliveryImage ||
+    (!isPaid && !amountCollected);
   const OrderActions = () => {
     switch (status) {
       case "pending":
@@ -212,10 +231,7 @@ console.log(status)
       case "on_way":
         return (
           <TouchableOpacity
-            style={[
-              styles.primaryBtn,
-              isTooFar && styles.disabledBtn,
-            ]}
+            style={[styles.primaryBtn, isTooFar && styles.disabledBtn]}
             onPress={handlePickup}
             disabled={pickupLoading || isTooFar}
           >
@@ -223,69 +239,103 @@ console.log(status)
               {pickupLoading
                 ? "Confirming..."
                 : isTooFar
-                ? "Too far to pickup"
-                : "Confirm Pickup"}
+                  ? "Too far to pickup"
+                  : "Confirm Pickup"}
             </Text>
           </TouchableOpacity>
         );
 
       case "picked_up":
-  return (
-    <View>
-      {/* 📸 IMAGE PICK */}
-      <TouchableOpacity
-        style={styles.imagePicker}
-        onPress={openCamera}
-        activeOpacity={0.8}
-      >
-        {deliveryImage ? (
-          <>
-          <TouchableOpacity onPress={() => setDeliveryImage(null)}>
-  <Text style={{ color: "red", marginTop: 6 }}>Remove</Text>
-</TouchableOpacity>
-<Image
-  source={{ uri: deliveryImage.uri }}
-  style={styles.previewImage}
-/>
-          </>
-        ) : (
-          <Text style={styles.imageText}>📸 Capture Delivery Image</Text>
-        )}
-      </TouchableOpacity>
-
-      {/* 🚚 DELIVERY BUTTON */}
-      <TouchableOpacity
-        style={[
-          styles.primaryBtn,
-          (isTooFar || !deliveryImage) && styles.disabledBtn,
-        ]}
-        onPress={handleDelivery}
-        disabled={deliveryLoading || isTooFar || !deliveryImage}
-      >
-        <Text style={styles.primaryText}>
-          {deliveryLoading
-            ? "Delivering..."
-            : !deliveryImage
-            ? "Capture Image First"
-            : isTooFar
-            ? "Too far to deliver"
-            : "Mark as Delivered"}
-        </Text>
-      </TouchableOpacity>
-    </View>
-  );
+        return (
+          <View>
+            {/* 📸 IMAGE PICK */}
+            <TouchableOpacity
+              style={styles.imagePicker}
+              onPress={openCamera}
+              activeOpacity={0.85}
+            >
+              {deliveryImage ? (
+                <View>
+                  <Image
+                    source={{ uri: deliveryImage.uri }}
+                    style={{
+                      width: 300,
+                      height: 200,
+                      borderRadius: 8,
+                      backgroundColor: Colors.gray100,
+                      objectFit: "contain",
+                    }}
+                  />
+                  <TouchableOpacity onPress={() => setDeliveryImage(null)}>
+                    <Text style={styles.removeText}>Remove</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View style={styles.cameraBox}>
+                  <MaterialIcons
+                    name="camera-alt"
+                    size={28}
+                    color={Colors.primary}
+                  />
+                  <Text style={styles.imageText}>Capture Delivery Proof</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+            {!isPaid && (
+              <View style={styles.paymentBox}>
+                <Text style={styles.sectionTitle}>Collect Payment</Text>
+                <SelectionItem
+                  label={`I have collected ₹${order.ui.amount}`}
+                  selected={amountCollected}
+                  onPress={() => setAmountCollected(!amountCollected)}
+                />
+              </View>
+            )}
+            {/* 🚚 DELIVERY BUTTON */}
+            <TouchableOpacity
+              style={[styles.primaryBtn, isDisabled && styles.disabledBtn]}
+              onPress={handleDelivery}
+              disabled={isDisabled}
+            >
+              <Text style={styles.primaryText}>
+                {deliveryLoading
+                  ? "Delivering..."
+                  : isTooFar
+                    ? "Too far to deliver"
+                    : !deliveryImage
+                      ? "Capture image first"
+                      : !isPaid && !amountCollected
+                        ? "Collect payment first"
+                        : "Mark as Delivered"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        );
       default:
         return null;
     }
   };
+  const getItemsPreview = (items = []) => {
+    if (!items.length) return "No items";
 
+    const firstTwo = items.slice(0, 2);
+    const remaining = items.length - 2;
+
+    let text = firstTwo.map((i) => `${i.quantity}x ${i.name}`).join(", ");
+
+    if (remaining > 0) {
+      text += ` +${remaining} more`;
+    }
+
+    return text;
+  };
   /* ---------------- UI ---------------- */
 
   return (
     <View style={styles.card}>
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.orderId}>Order #{order.orderId}</Text>
+        <Text style={styles.orderId}>Order #{order.fakeOrderId}</Text>
 
         <View
           style={[
@@ -337,18 +387,59 @@ console.log(status)
           </View>
         </>
       )}
+      <Divider />
 
+      <TouchableOpacity
+        style={styles.rowBetween}
+        onPress={() => setShowItems(!showItems)}
+      >
+        <Text style={styles.heading}>
+          {" "}
+          Ordered Items ({order.summary.totalItems})
+        </Text>
+
+        <Ionicons name={showItems ? "chevron-up" : "chevron-down"} size={18} />
+      </TouchableOpacity>
+
+      {/* 🔹 COLLAPSED */}
+      {/* {!showItems && (
+        <Text style={styles.itemsPreview}>{getItemsPreview(order.items)}</Text>
+      )} */}
+
+      {/* 🔹 EXPANDED */}
+      {showItems && (
+        <View style={styles.itemsContainer}>
+          {order.items.map((item, index) => (
+            <View key={index} style={styles.itemRow}>
+              <Text style={styles.itemQty}>{item.quantity}x</Text>
+              <Text style={styles.itemName}>{item.name}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       {/* PAYMENT */}
       <Divider />
       <View style={styles.paymentRow}>
         <View style={styles.row}>
-          <MaterialIcons name="payments" size={18} color={Colors.warning} />
-          <Text style={styles.codText}>{order.ui.amount}</Text>
-        </View>
+          <MaterialIcons
+            name={isPaid ? "check-circle" : "payments"}
+            size={18}
+            color={isPaid ? Colors.success : Colors.warning}
+          />
 
-        <Text style={styles.earning}>
-          You Get ₹{order.summary.deliveryFee}
-        </Text>
+          <Text
+            style={[
+              styles.codText,
+              { color: isPaid ? Colors.success : Colors.warning },
+            ]}
+          >
+            {isPaid ? "Paid" : "Pending"} • ₹{order.ui.amount}
+          </Text>
+        </View>
+        <View style={styles.earningBox}>
+          <MaterialIcons name="account-balance-wallet" size={16} color="#fff" />
+          <Text style={styles.earningText}>₹{order.summary.deliveryFee}</Text>
+        </View>
       </View>
 
       {/* CUSTOMER */}
@@ -367,13 +458,13 @@ console.log(status)
           <Ionicons name="call-outline" size={20} color="#16A34A" />
         </TouchableOpacity>
       </View>
-
+      <Divider />
       {/* INSTRUCTIONS */}
       <TouchableOpacity
         style={styles.rowBetween}
         onPress={() => setShowInstructions(!showInstructions)}
       >
-        <Text style={styles.heading}>Instructions</Text>
+        <Text style={styles.heading}>Delivery Instructions</Text>
         <Ionicons
           name={showInstructions ? "chevron-up" : "chevron-down"}
           size={18}
@@ -491,10 +582,20 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
 
-  earning: {
+  earningBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.primary, // strong highlight
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+
+  earningText: {
+    color: "#fff",
     fontSize: 14,
-    fontWeight: "700",
-    color: Colors.darkGreen,
+    fontFamily: fontStyle.bold,
+    marginLeft: 4,
   },
 
   callBtn: {
@@ -567,26 +668,106 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontWeight: "600",
   },
+
+  imageText: {
+    color: "#666",
+    fontSize: 14,
+  },
+
+  paymentBox: {
+    backgroundColor: "#f9fefb",
+    borderWidth: 1,
+    borderColor: "#d1fae5",
+    padding: 14,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+
+  sectionTitle: {
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
+    marginBottom: 10,
+    color: Colors.darkGreen,
+  },
+
   imagePicker: {
-  borderWidth: 1.5,
-  borderColor: "#ddd",
-  borderStyle: "dashed",
-  borderRadius: 12,
-  padding: 16,
-  alignItems: "center",
-  justifyContent: "center",
-  marginBottom: 12,
-  backgroundColor: "#fafafa",
-},
+    borderWidth: 1.5,
+    borderColor: Colors.green300,
+    borderStyle: "dashed",
+    borderRadius: 14,
+    padding: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+    backgroundColor: "#f9fefb",
+  },
 
-imageText: {
-  color: "#666",
-  fontSize: 14,
-},
+  cameraBox: {
+    alignItems: "center",
+    gap: 6,
+  },
 
-previewImage: {
-  width: "100%",
-  height: 140,
-  borderRadius: 10,
-},
+  imageText: {
+    fontSize: 13,
+    color: Colors.darkGreen,
+  },
+
+  previewImage: {
+    width: "100%",
+    height: 180,
+    borderRadius: 12,
+    zIndex: 99,
+  },
+
+  removeText: {
+    color: "red",
+    textAlign: "center",
+    marginTop: 10,
+    fontSize: 16,
+  },
+
+  primaryBtn: {
+    backgroundColor: Colors.primary,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+
+  disabledBtn: {
+    backgroundColor: "#cbd5e1",
+  },
+
+  primaryText: {
+    color: "#fff",
+    fontSize: 15,
+    fontFamily: fontStyle.semiBold,
+  },
+  itemsPreview: {
+    fontSize: 13,
+    color: "#555",
+    marginTop: 6,
+  },
+
+  itemsContainer: {
+    marginTop: 8,
+    backgroundColor: "#f9fafb",
+    borderRadius: 10,
+    padding: 10,
+  },
+
+  itemRow: {
+    flexDirection: "row",
+    marginBottom: 4,
+  },
+
+  itemQty: {
+    fontWeight: "700",
+    marginRight: 6,
+    color: Colors.darkGreen,
+  },
+
+  itemName: {
+    flex: 1,
+    color: "#333",
+  },
 });

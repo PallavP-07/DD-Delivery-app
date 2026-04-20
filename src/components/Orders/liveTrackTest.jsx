@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -14,23 +14,11 @@ import destiIcon from "../../../assets/png/location-pin.png";
 import { Colors, fontStyle, Typography } from "../../theme";
 import centerIcon from "../../../assets/png/center.png";
 import mapIcon from "../../../assets/png/map.png";
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+
 const GOOGLE_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY;
-/* ================= UTILS ================= */
-const calculateDistanceMeters = (lat1, lon1, lat2, lon2) => {
-  const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
 
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
-
+/* ================= COMPONENT ================= */
 const decodePolyline = (t) => {
   let points = [];
   let index = 0,
@@ -69,9 +57,6 @@ const decodePolyline = (t) => {
 
   return points;
 };
-
-/* ================= MAIN COMPONENT ================= */
-
 const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
   const mapRef = useRef(null);
 
@@ -81,6 +66,10 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
 
   const lastDriverLocation = useRef(driverLocation);
   const lastRouteFetchTime = useRef(0);
+  const fitTimeout = useRef(null);
+
+  /* ================= SAFETY ================= */
+  if (!driverLocation || !destination) return null;
 
   /* ================= ANIMATED DRIVER ================= */
   const animatedRegion = useRef(
@@ -92,19 +81,15 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
     }),
   ).current;
 
-  /* ================= DRIVER MOVEMENT ================= */
+  /* ================= DRIVER MOVE ================= */
   useEffect(() => {
     const prev = lastDriverLocation.current;
+    if (!prev) return;
 
-    const movedDistance = calculateDistanceMeters(
-      prev.latitude,
-      prev.longitude,
-      driverLocation.latitude,
-      driverLocation.longitude,
-    );
+    const movedDistance =
+      Math.abs(driverLocation.latitude - prev.latitude) * 111000;
 
-    // 🔋 Ignore small movement (<10m)
-    if (movedDistance < 10) return;
+    if (movedDistance < 15) return; // 🔋 ignore small movement
 
     lastDriverLocation.current = driverLocation;
 
@@ -112,20 +97,35 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
       .timing({
         latitude: driverLocation.latitude,
         longitude: driverLocation.longitude,
-        duration: 1000,
+        duration: 800,
         useNativeDriver: false,
       })
       .start();
 
+    // 🎯 Smooth camera follow
+    mapRef.current?.animateCamera(
+      {
+        center: driverLocation,
+        zoom: 16,
+      },
+      { duration: 800 },
+    );
+
     maybeFetchRoute(movedDistance);
   }, [driverLocation]);
 
-  /* ================= ROUTE LOGIC ================= */
+  /* ================= ROUTE ================= */
   const maybeFetchRoute = async (movedDistance) => {
     const now = Date.now();
 
-    // 🔋 Throttle API calls
-    if (now - lastRouteFetchTime.current < 25000 && movedDistance < 50) return;
+    const MIN_TIME = 30000;
+    const MIN_DISTANCE = 80;
+
+    if (
+      now - lastRouteFetchTime.current < MIN_TIME &&
+      movedDistance < MIN_DISTANCE
+    )
+      return;
 
     lastRouteFetchTime.current = now;
 
@@ -140,63 +140,67 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
           },
         },
       );
-      console.log(res.data);
-      const route = res.data.routes[0];
+
+      const route = res.data.routes?.[0];
+      if (!route) return;
+
       const points = route.overview_polyline.points;
 
-      setRouteCoords(decodePolyline(points));
+      const decoded = decodePolyline(points);
+      setRouteCoords(decoded);
 
-      const leg = route.legs[0];
-      setDistance(leg.distance.text);
-      setDuration(leg.duration.text);
+      const leg = route.legs?.[0];
+      setDistance(leg?.distance?.text || "--");
+      setDuration(leg?.duration?.text || "--");
 
-      // 📍 Fit map nicely
-      mapRef.current?.fitToCoordinates([driverLocation, destination], {
-        edgePadding: {
-          top: 80,
-          right: 80,
-          bottom: 200,
-          left: 80,
-        },
-        animated: true,
-      });
+      safeFit();
     } catch (err) {
       console.log("Route error:", err);
     }
   };
+
+  /* ================= SAFE FIT ================= */
+  const safeFit = () => {
+    clearTimeout(fitTimeout.current);
+
+    fitTimeout.current = setTimeout(() => {
+      mapRef.current?.fitToCoordinates([driverLocation, destination], {
+        edgePadding: {
+          top: 80,
+          right: 50,
+          bottom: 250,
+          left: 50,
+        },
+        animated: true,
+      });
+    }, 300);
+  };
+
+  /* ================= INITIAL ROUTE ================= */
   useEffect(() => {
     maybeFetchRoute(100);
-  }, []);
+  }, [destination]);
 
+  /* ================= BOTTOM SHEET EFFECT ================= */
   useEffect(() => {
-    const bottomPadding =
-      bottomSheetIndex === 0 ? 200 : bottomSheetIndex === 1 ? 300 : 400;
-
-    mapRef.current?.fitToCoordinates([driverLocation, destination], {
-      edgePadding: {
-        top: 80,
-        right: 50,
-        bottom: bottomPadding,
-        left: 50,
-      },
-      animated: true,
-    });
+    safeFit();
   }, [bottomSheetIndex]);
 
+  /* ================= ACTIONS ================= */
   const handleCenter = () => {
-    mapRef.current?.animateToRegion({
-      latitude: driverLocation.latitude,
-      longitude: driverLocation.longitude,
-      latitudeDelta: 0.01,
-      longitudeDelta: 0.01,
+    mapRef.current?.animateCamera({
+      center: driverLocation,
+      zoom: 16,
     });
   };
 
   const openGoogleMaps = () => {
-    const url = `https://www.google.com/maps/dir/?api=1&origin=${driverLocation.latitude},${driverLocation.longitude}&destination=${destination.latitude},${destination.longitude}&travelmode=driving`;
-
+    const url = `google.navigation:q=${destination.latitude},${destination.longitude}`;
     Linking.openURL(url);
   };
+
+  /* ================= RENDER ================= */
+
   return (
     <View style={{ flex: 1 }}>
       <MapView
@@ -208,62 +212,51 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
           latitudeDelta: 0.01,
           longitudeDelta: 0.01,
         }}
-        scrollEnabled={true}
-        zoomEnabled={true}
-        pitchEnabled={true}
-        rotateEnabled={true}
       >
         {/* DRIVER */}
         <Marker.Animated coordinate={animatedRegion} anchor={{ x: 0.5, y: 1 }}>
-          <Image
-            source={bikeIcon}
-            style={{
-              width: 40,
-              height: 40,
-              resizeMode: "contain",
-            }}
-          />
+          <Image source={bikeIcon} style={styles.marker} />
         </Marker.Animated>
 
         {/* DESTINATION */}
         <Marker coordinate={destination}>
-          <Image
-            source={destiIcon}
-            style={{
-              width: 40,
-              height: 40,
-              resizeMode: "contain",
-            }}
-          />
+          <Image source={destiIcon} style={styles.marker} />
         </Marker>
 
         {/* ROUTE */}
         <Polyline
           coordinates={routeCoords}
-          strokeWidth={5}
+          strokeWidth={4}
           strokeColor="#2E7D32"
+          lineCap="round"
+          lineJoin="round"
+          geodesic
         />
       </MapView>
 
-      {/* INFO PANEL */}
+      {/* INFO */}
       <View style={styles.infoBox}>
-        <View style={styles.row}>
-          <Text style={styles.label}>Distance</Text>
-          <Text style={styles.value}>{distance || "--"}</Text>
+        <View style={styles.infoRow}>
+          <MaterialIcons name="route" size={18} color="#2E7D32" />
+          <Text style={styles.infoText}>
+            {distance ? `${distance} away` : "Locating route..."}
+          </Text>
         </View>
 
-        <View style={styles.row}>
-          <Text style={styles.label}>Distance in Time</Text>
-          <Text style={styles.value}>{duration || "--"}</Text>
+        <View style={styles.infoRow}>
+          <Ionicons name="time-outline" size={18} color="#2E7D32" />
+          <Text style={styles.infoText}>
+            {duration ? `Reach in ${duration}` : "Calculating ETA..."}
+          </Text>
         </View>
       </View>
+
+      {/* FLOATING BUTTONS */}
       <View style={styles.floatingContainer}>
-        {/* CENTER BUTTON */}
         <TouchableOpacity style={styles.fab} onPress={handleCenter}>
           <Image source={centerIcon} style={styles.fabIcon} />
         </TouchableOpacity>
 
-        {/* GOOGLE MAP BUTTON */}
         <TouchableOpacity style={styles.fab} onPress={openGoogleMaps}>
           <Image source={mapIcon} style={styles.fabIcon} />
         </TouchableOpacity>
@@ -272,7 +265,7 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
   );
 };
 
-export default LiveTrackingMap;
+export default React.memo(LiveTrackingMap);
 
 /* ================= STYLES ================= */
 
@@ -350,5 +343,22 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     resizeMode: "cover",
+  },
+  marker: {
+    width: 40,
+    height: 40,
+    resizeMode: "contain",
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+
+  infoText: {
+    marginLeft: 8,
+    color: Colors.darkGreen,
+    fontSize: Typography.small,
+    fontFamily: fontStyle.semiBold,
   },
 });

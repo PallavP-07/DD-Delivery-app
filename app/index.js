@@ -3,9 +3,9 @@ import { useAuthStore } from "../src/store/authStore";
 import AppLoader from "../src/components/common/AppLoader";
 import { useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import FirebaseMessagingService from "../src/service/pushNotificationService";
+// import FirebaseMessagingService from "../src/service/pushNotificationService";
 
-import "../src/service/firebaseBackground";
+// import "../src/service/firebaseBackground";
 import { t } from "i18next";
 
 export default function Index() {
@@ -35,26 +35,26 @@ export default function Index() {
   }, [token]);
 
   /* ---------------- FCM SETUP (AFTER LOGIN + READY) ---------------- */
-  useEffect(() => {
-    FirebaseMessagingService.requestUserPermission();
-  }, []);
-  useEffect(() => {
-    if (!token || fcmInitialized) return;
+  // useEffect(() => {
+  //   FirebaseMessagingService.requestUserPermission();
+  // }, []);
+  // useEffect(() => {
+  //   if (!token || fcmInitialized) return;
 
-    const initFCM = async () => {
-      try {
-        console.log("🚀 Initializing FCM...");
+  //   const initFCM = async () => {
+  //     try {
+  //       console.log("🚀 Initializing FCM...");
 
-        await FirebaseMessagingService.init(); // ✅ ONLY THIS
-        console.log("✅ FCM Ready");
-        setFcmInitialized(true);
-      } catch (e) {
-        console.log("❌ FCM init failed:", e);
-      }
-    };
+  //       await FirebaseMessagingService.init(); // ✅ ONLY THIS
+  //       console.log("✅ FCM Ready");
+  //       setFcmInitialized(true);
+  //     } catch (e) {
+  //       console.log("❌ FCM init failed:", e);
+  //     }
+  //   };
 
-    initFCM();
-  }, [token, fcmInitialized]);
+  //   initFCM();
+  // }, [token, fcmInitialized]);
   /* ---------------- LOADING STATES ---------------- */
 
   useEffect(() => {

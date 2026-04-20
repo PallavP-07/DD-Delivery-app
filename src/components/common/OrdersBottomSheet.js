@@ -14,20 +14,23 @@ export default function OrdersBottomSheet() {
 
   /* ================= STORE ================= */
 
-
   const sheetOpen = useDeliveryStore((s) => s.sheetOpen);
   const closeSheet = useDeliveryStore((s) => s.closeSheet);
 
   /* ================= FILTER ================= */
 
- const pendingOrders = useDeliveryStore((s) => s.pendingOrders);
-
+  const pendingOrders = useDeliveryStore((s) => s.pendingOrders);
+  const isIncomingOrder = useDeliveryStore((s) => s.isIncomingOrder);
   /* ================= SHEET CONTROL ================= */
 
-  const snapPoints = useMemo(() => ["5%", "45%", "80%"], []);
+  const snapPoints = useMemo(() => ["5%", "25%", "80%"], []);
 
   /* ================= BACKDROP ================= */
-
+  useEffect(() => {
+    if (isIncomingOrder && bottomSheetRef.current) {
+      bottomSheetRef.current.snapToIndex(1); // 👈 bump to middle
+    }
+  }, [isIncomingOrder]);
   const renderBackdrop = useCallback(
     (props) => (
       <BottomSheetBackdrop
@@ -81,8 +84,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: "#fff",
-    borderColor: Colors.green300,
-    borderWidth: 1.5,
+    borderColor: Colors.green500,
+    borderWidth: 1.8,
   },
 
   handle: {
@@ -102,7 +105,6 @@ const styles = StyleSheet.create({
   },
 
   list: {
-    paddingHorizontal: 16,
     paddingBottom: 40,
   },
 

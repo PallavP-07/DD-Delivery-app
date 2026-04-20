@@ -28,6 +28,7 @@ export const ENDPOINTS = {
     ACTIVE: `${BASE}/active-order`,
     DASHBOARD: `${BASE}/agent-dashboard`,
     TOGGLE_ONLINE: `${BASE}/agent/online-offline`,
+    ORDER_FEEDBACK: `${BASE}/feedback`,
   },
 
   DASHBOARD: {
@@ -49,6 +50,12 @@ export const ENDPOINTS = {
   },
 
   WALLET: {
-    // future endpoints
+    AGENT_WALLET: `${BASE}/agent-wallet`,
+  },
+
+  HISTORY: {
+    ORDER_HISTORY: `${BASE}/order-history`,
+    COD_ORDER_HISTORY: `${BASE}/cod/order-history`,
+    TIP_ORDER_HISTORY: `${BASE}/tip/order-history`,
   },
 };

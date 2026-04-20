@@ -14,7 +14,13 @@ import {
 import * as Location from "expo-location";
 import { LinearGradient } from "expo-linear-gradient";
 import { useDeliverySocket } from "../../src/service/socket";
-import { Colors, fontStyle, Radius, Spacing, Typography } from "../../src/theme";
+import {
+  Colors,
+  fontStyle,
+  Radius,
+  Spacing,
+  Typography,
+} from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { useAgentStore } from "../../src/store/agentStore";
 import OrdersBottomSheet from "../../src/components/common/OrdersBottomSheet";
@@ -22,11 +28,8 @@ import { useRef } from "react";
 import { Animated } from "react-native";
 import { useRouter } from "expo-router";
 import {
-  requestLocationPermission,
-  checkLocationEnabled,
-  startLiveTracking,
-  startBackgroundTracking,
-  stopBackgroundTracking,
+  initLocationTracking,
+  ensureLocationEnabled,
 } from "../../src/service/locationService";
 import LocationBlocked from "../../src/components/common/LocationBlocker";
 import LottieView from "lottie-react-native";
@@ -36,6 +39,7 @@ import { useDeliveryStore } from "../../src/store/orderStore";
 import IncomingOrderModal from "../../src/components/Orders/IncomingOrderModal";
 import { startOrderAlert, stopOrderAlert } from "../../src/service/orderSound";
 import OnlineToggle from "../../src/components/common/CustomOnlineOfflineButton";
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -45,8 +49,9 @@ const Orders = () => {
   const { getProfile, profile, toggleOnlineStatus, updateCurrentLocation } =
     useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
+  const [hasLocationAccess, setHasLocationAccess] = useState(true);
   const { currentLocation } = useLocationStore();
-  const {fetchActiveOrders,activeOrders}= useDeliveryStore()
+  const { fetchActiveOrders, activeOrders } = useDeliveryStore();
   const [showBanner, setShowBanner] = useState(true);
 
   //insuranch realated thing//
@@ -59,8 +64,8 @@ const Orders = () => {
 
   useEffect(() => {
     getProfile();
-    fetchActiveOrders()
-  }, []);
+    fetchActiveOrders();
+  }, [getProfile, fetchActiveOrders]);
 
   const lastSentRef = useRef({
     time: 0,
@@ -69,13 +74,13 @@ const Orders = () => {
   });
 
   useEffect(() => {
-    if (!currentLocation || !isOnline) return;
+    if (!isOnline || !currentLocation) return;
 
     const now = Date.now();
     const last = lastSentRef.current;
 
-    const MIN_TIME = 5000; // 5 sec
-    const MIN_DISTANCE = 0.0002; // ~20 meters
+    const MIN_TIME = 10000; // 5 sec
+    const MIN_DISTANCE = 0.0004; // ~20 meters
 
     const timePassed = now - last.time > MIN_TIME;
 
@@ -101,9 +106,8 @@ const Orders = () => {
     }
   }, [currentLocation, isOnline]);
 
-  
   const hasActiveOrders = activeOrders.length > 0;
-  const isOnline = profile?.is_online === 1;
+  const isOnline = !!profile?.is_online;
   useDeliverySocket(profile?.id, isOnline, currentLocation);
 
   //sos request send thing///
@@ -119,98 +123,44 @@ const Orders = () => {
       Alert.alert("Error", "Unable to fetch location");
     }
   };
-  const blinkAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    const sub = AppState.addEventListener("change", async (state) => {
+    if (!isOnline) return;
+
+    const init = async () => {
+      const ok = await initLocationTracking();
+      setHasLocationAccess(ok);
+    };
+
+    init();
+  }, [isOnline]);
+  useEffect(() => {
+    const check = async () => {
+      const enabled = await ensureLocationEnabled();
+      setLocationEnabled(enabled);
+    };
+
+    check();
+
+    const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") {
-        const enabled = await checkLocationEnabled();
-        setLocationEnabled(enabled);
+        check();
       }
     });
 
     return () => sub.remove();
   }, []);
-  useEffect(() => {
-    if (!isOnline) return;
-
-    let subscription;
-
-    const initLocation = async () => {
-      const hasPermission = await requestLocationPermission();
-      if (!hasPermission) return;
-
-      const isEnabled = await checkLocationEnabled();
-      if (!isEnabled) return;
-
-      subscription = await startLiveTracking();
-
-      try {
-        await startBackgroundTracking();
-      } catch (e) {
-        console.log("❌ BG error:", e.message);
-      }
-    };
-
-    initLocation();
-
-    return () => {
-      subscription?.remove();
-      stopBackgroundTracking();
-    };
-  }, [isOnline]);
-  useEffect(() => {
-    if (!isOnline) return;
-
-    const interval = setInterval(async () => {
-      const enabled = await checkLocationEnabled();
-      setLocationEnabled(enabled);
-    }, 15000); // slower = better UX
-
-    return () => clearInterval(interval);
-  }, [isOnline]);
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(blinkAnim, {
-          toValue: 0.2,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-        Animated.timing(blinkAnim, {
-          toValue: 1,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-      ]),
-    ).start();
-  }, []);
-  if (!locationEnabled) {
+  if (!hasLocationAccess || !locationEnabled) {
     return <LocationBlocked />;
   }
 
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const handlePressIn = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 0.97,
-      useNativeDriver: true,
-    }).start();
-  };
-
   const handlePressOut = (order) => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
-
     router.push({
       pathname: "/(orders)/active-orders",
-      params: { order: JSON.stringify(order) },
+      params: { orderId: order.orderId },
     });
   };
 
-  console.log(activeOrders,"sdsjdjsdshd")
   return (
     <>
       <GradientScreen>
@@ -244,10 +194,10 @@ const Orders = () => {
               <Text style={styles.statusText}>
                 {isOnline ? "Online" : "Offline"}
               </Text> */}
-<OnlineToggle
-  isOnline={isOnline}
-  onToggle={() => toggleOnlineStatus(!isOnline)}
-/>
+              <OnlineToggle
+                isOnline={isOnline}
+                onToggle={() => toggleOnlineStatus(!isOnline)}
+              />
             </View>
           </LinearGradient>
           {isInsuranceRequired && !isInsuranceFilled && showBanner && (
@@ -263,7 +213,7 @@ const Orders = () => {
             <View style={styles.cardContainer}>
               {/* BIG CARD */}
               <LinearGradient
-                 colors={["#fff", "#E3F2FD"]}
+                colors={["#fff", "#E3F2FD"]}
                 style={styles.bigCard}
               >
                 <View style={styles.bigCardContent}>
@@ -343,26 +293,31 @@ const Orders = () => {
                   style={{ width: "100%", marginTop: 20 }}
                   showsVerticalScrollIndicator={false}
                 >
-                  <Text style={{fontSize:Typography.body,fontFamily:fontStyle.semiBold,paddingHorizontal:Spacing.md,marginVertical:Spacing.md,color:Colors.darkGreen}}>Active Orders</Text>
+                  <Text
+                    style={{
+                      fontSize: Typography.body,
+                      fontFamily: fontStyle.semiBold,
+                      paddingHorizontal: Spacing.md,
+                      marginVertical: Spacing.md,
+                      color: Colors.darkGreen,
+                    }}
+                  >
+                    Active Orders
+                  </Text>
                   {activeOrders.map((order, index) => (
-                    <Animated.View
-                      key={`${order.orderId}-${index}`}
-                      style={{ transform: [{ scale: scaleAnim }] }}
-                    >
+                    <View key={`${order.orderId}-${index}`}>
                       <TouchableOpacity
-                        activeOpacity={0.9}
-                        onPressIn={handlePressIn}
-                        onPressOut={() => handlePressOut(order)}
+                        activeOpacity={0.8}
+                        onPress={() => handlePressOut(order)}
                         style={{ marginBottom: 14 }}
                       >
                         <LinearGradient
-                          colors={["#ffffff", "#e3fdced5"]}
+                          colors={["#ffffff", "#e8f8ec"]}
                           style={styles.newCard}
                         >
-                          {/* TOP ROW */}
-                          <View style={styles.rowBetween}>
+                          <View style={styles.topRow}>
                             <Text style={styles.orderId}>
-                              Order ID #{order.orderId}
+                              Order ID #{order.fakeOrderId}
                             </Text>
 
                             <View style={styles.earnBox}>
@@ -372,22 +327,31 @@ const Orders = () => {
                             </View>
                           </View>
 
-                          <Text style={styles.restaurant}>
-                            {order.raw?.customer.name || "Restaurant"}
+                          <Text style={styles.customer}>
+                            {order.raw?.customer.name || "Customer"}
                           </Text>
 
-                          <Text style={styles.address}>
-                            📍 {order?.raw.vendor.address}
-                          </Text>
+                          <View style={styles.addressRow}>
+                            <Ionicons
+                              name="location-outline"
+                              size={16}
+                              color={Colors.gray600}
+                            />
+                            <Text style={styles.address} numberOfLines={1}>
+                              {order?.customer.address}
+                            </Text>
+                          </View>
 
-                          {/* FOOTER */}
-                          <View style={styles.rowBetween}>
-                            <Text style={styles.arrow}></Text>
-                            <Text style={styles.tapHint}>View Details </Text>
+                          <View style={styles.footer}>
+                            <Ionicons
+                              name="arrow-forward-circle"
+                              size={35}
+                              color={Colors.primary}
+                            />
                           </View>
                         </LinearGradient>
                       </TouchableOpacity>
-                    </Animated.View>
+                    </View>
                   ))}
                 </ScrollView>
               ) : (
@@ -397,7 +361,7 @@ const Orders = () => {
                     source={require("../../assets/lotti-files/online-boy.json")}
                     autoPlay
                     loop
-                    style={{ width: 340, height: 340 }}
+                    style={styles.illustrationLotti}
                   />
                   {/* <Image
                     source={require("../../assets/png/online.png")}
@@ -485,7 +449,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginTop: 10,
-    justifyContent:"flex-end"
+    justifyContent: "flex-end",
   },
 
   statusText: {
@@ -555,17 +519,17 @@ const styles = StyleSheet.create({
   },
 
   cardLabelWhite: {
-    fontSize:Typography.small,
-    fontFamily:fontStyle.medium,
+    fontSize: Typography.small,
+    fontFamily: fontStyle.medium,
     color: Colors.darkGreen,
   },
 
   bigValueWhite: {
     fontSize: isTablet ? 40 : 36,
-    fontFamily:fontStyle.semiBold,
+    fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
-    textAlign:"center",
-    marginTop:10
+    textAlign: "center",
+    marginTop: 10,
   },
 
   cardLabel: {
@@ -586,6 +550,11 @@ const styles = StyleSheet.create({
     height: undefined,
     aspectRatio: 1,
     resizeMode: "contain",
+  },
+  illustrationLotti: {
+    width: 300,
+    resizeMode: "cover",
+    aspectRatio: 1,
   },
 
   bottomText: {
@@ -635,11 +604,6 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
-  orderId: {
-    fontFamily: fontStyle.semiBold,
-    fontSize: Typography.small,
-  },
-
   status: {
     color: "#2E7D32",
     fontWeight: "600",
@@ -649,12 +613,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 14,
     fontWeight: "500",
-  },
-
-  address: {
-    marginTop: 4,
-    fontSize: 12,
-    color: "#666",
   },
 
   price: {
@@ -668,36 +626,67 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#666",
   },
-
   newCard: {
     padding: 16,
-    borderRadius: 18,
+    borderRadius: 20,
+
+    marginHorizontal: 6,
+
     borderWidth: 1,
-    borderColor: "#e0f2e9",
+    borderColor: Colors.gray200,
+  },
+
+  topRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  orderId: {
+    fontSize: Typography.small,
+    color: Colors.textDark,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  customer: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.semiBold,
+    color: "#111",
+  },
+
+  addressRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+
+  address: {
+    fontSize: Typography.small,
+    color: Colors.gray600,
+    flex: 1,
+    textTransform: "capitalize",
   },
 
   earnBox: {
-    backgroundColor: Colors.darkGreen,
-    paddingHorizontal: 10,
+    backgroundColor: "#f1fff7",
+    paddingHorizontal: 18,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: Radius.round,
+    borderWidth: 1,
+    borderColor: "#bbf7d0",
+    flexDirection: "row",
+    gap: 4,
   },
 
   earnText: {
-    color: Colors.textLight,
-    fontFamily: fontStyle.regular,
-    fontSize: 12,
+    color: Colors.darkGreen,
+    fontWeight: "700",
+    fontSize: 13,
   },
 
-  tapHint: {
-    fontSize: Typography.tiny,
-    color: Colors.darkGreen,
-    marginTop: 10,
-    textAlign: "right",
-    backgroundColor: Colors.green100,
-    padding: 5,
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    borderRadius: 6,
+  footer: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
   },
 });
