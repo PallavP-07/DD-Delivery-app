@@ -27,10 +27,14 @@ export default function OrdersBottomSheet() {
 
   /* ================= BACKDROP ================= */
   useEffect(() => {
-    if (isIncomingOrder && bottomSheetRef.current) {
-      bottomSheetRef.current.snapToIndex(1); // 👈 bump to middle
+    if (!bottomSheetRef.current) return;
+
+    if (isIncomingOrder) {
+      bottomSheetRef.current.snapToIndex(1);
+    } else if (pendingOrders.length === 0) {
+      bottomSheetRef.current.snapToIndex(0);
     }
-  }, [isIncomingOrder]);
+  }, [isIncomingOrder, pendingOrders.length]);
   const renderBackdrop = useCallback(
     (props) => (
       <BottomSheetBackdrop
@@ -64,7 +68,8 @@ export default function OrdersBottomSheet() {
       {/* LIST */}
       <BottomSheetFlatList
         data={pendingOrders}
-        keyExtractor={(item) => item.orderId}
+        extraData={pendingOrders}
+        keyExtractor={(item) => String(item.orderId)}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
           <OrderCard order={item} /> // ✅ REAL CARD

@@ -74,7 +74,7 @@ const ProfileScreen = () => {
     {
       label: t("settings"),
       icon: <Ionicons name="settings-outline" size={moderateScale(22)} />,
-      onPress: () => router.push("/(profile)/app-setting"),
+      onPress: () => router.push("/(profile)/app-settings"),
     },
     {
       label: t("My Delivery"),

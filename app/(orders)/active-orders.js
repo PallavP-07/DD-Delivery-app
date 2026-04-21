@@ -15,12 +15,14 @@ import { useLocalSearchParams } from "expo-router";
 import OrderCard from "../../src/components/Orders/OrderCard";
 import { useDeliveryStore } from "../../src/store/orderStore";
 const ActiveOrdersScreen = () => {
-  const { orderId } = useLocalSearchParams();
+  const { orderId, fakeOrderId } = useLocalSearchParams();
   const activeOrders = useDeliveryStore((s) => s.activeOrders);
 
   const order = useMemo(() => {
-    return activeOrders.find((o) => String(o.orderId) === String(orderId));
-  }, [activeOrders, orderId]);
+    return activeOrders.find(
+      (o) => String(o.fakeOrderId) === String(fakeOrderId),
+    );
+  }, [activeOrders, fakeOrderId]);
 
   const currentLocation = useLocationStore((s) => s.currentLocation);
   const [sheetIndex, setSheetIndex] = useState(0);

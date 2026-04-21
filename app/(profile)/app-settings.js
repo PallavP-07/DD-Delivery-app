@@ -1,0 +1,317 @@
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Switch,
+  ScrollView,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
+import * as SecureStore from "expo-secure-store";
+import Toast from "react-native-toast-message";
+import i18n from "../../src/i18n";
+
+import { Colors, Spacing, Typography, fontStyle } from "../../src/theme";
+import GradientScreen from "../../src/components/layout/ScreenLayout";
+import CommonHeader from "../../src/components/common/stackHeader";
+
+const AppSetting = () => {
+  const { t } = useTranslation();
+
+  const [bankOpen, setBankOpen] = useState(false);
+  const [emergencyOpen, setEmergencyOpen] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
+
+  const [mute, setMute] = useState(false);
+  const [language, setLanguage] = useState("en");
+
+  const [banks, setBanks] = useState([
+    {
+      id: 1,
+      name: "John Doe",
+      ifsc: "SBIN0001234",
+      account: "1234567890",
+    },
+  ]);
+
+  const [contacts, setContacts] = useState([
+    { id: 1, phone: "+91 9876543210" },
+  ]);
+
+  useEffect(() => {
+    const loadLanguage = async () => {
+      const saved = await SecureStore.getItemAsync("LANGUAGE");
+      if (saved) setLanguage(saved);
+    };
+    loadLanguage();
+  }, []);
+
+  const changeLanguage = async (lang) => {
+    await SecureStore.setItemAsync("LANGUAGE", lang);
+    await i18n.changeLanguage(lang);
+    setLanguage(lang);
+
+    Toast.show({
+      type: "success",
+      text1: "Updated",
+      text2: "Language changed",
+    });
+  };
+
+  const deleteBank = (id) => {
+    setBanks(banks.filter((b) => b.id !== id));
+  };
+
+  const deleteContact = (id) => {
+    setContacts(contacts.filter((c) => c.id !== id));
+  };
+
+  const maskAccount = (acc) => "•••• " + acc.slice(-4);
+
+  return (
+    <GradientScreen>
+      <CommonHeader title={"Settings"} />
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* SECTION CARD */}
+        <View style={styles.section}>
+          <TouchableOpacity
+            style={styles.header}
+            onPress={() => setBankOpen(!bankOpen)}
+          >
+            <Text style={styles.title}>Bank & Payment Setup</Text>
+            <Ionicons
+              name={bankOpen ? "chevron-up" : "chevron-down"}
+              size={20}
+            />
+          </TouchableOpacity>
+
+          {bankOpen && (
+            <View style={styles.content}>
+              {banks.map((item) => (
+                <View key={item.id} style={styles.bankCard}>
+                  <View>
+                    <Text style={styles.bankName}>{item.name}</Text>
+                    <Text style={styles.bankMeta}>
+                      {maskAccount(item.account)}
+                    </Text>
+                    <Text style={styles.bankMeta}>{item.ifsc}</Text>
+                  </View>
+
+                  <TouchableOpacity onPress={() => deleteBank(item.id)}>
+                    <Ionicons name="trash-outline" size={20} color="#ff4d4f" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+
+              <TouchableOpacity style={styles.addButton}>
+                <Ionicons name="add" size={18} color={Colors.primary} />
+                <Text style={styles.addText}>Add Bank</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+
+        {/* EMERGENCY */}
+        <View style={styles.section}>
+          <TouchableOpacity
+            style={styles.header}
+            onPress={() => setEmergencyOpen(!emergencyOpen)}
+          >
+            <Text style={styles.title}>Emergency Details</Text>
+            <Ionicons
+              name={emergencyOpen ? "chevron-up" : "chevron-down"}
+              size={20}
+            />
+          </TouchableOpacity>
+
+          {emergencyOpen && (
+            <View style={styles.content}>
+              {contacts.map((item) => (
+                <View key={item.id} style={styles.rowCard}>
+                  <Text style={styles.phone}>{item.phone}</Text>
+
+                  <TouchableOpacity onPress={() => deleteContact(item.id)}>
+                    <Ionicons name="trash-outline" size={20} color="#ff4d4f" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+
+              <TouchableOpacity style={styles.addButton}>
+                <Ionicons name="add" size={18} color={Colors.primary} />
+                <Text style={styles.addText}>Add Contact</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+
+        {/* LANGUAGE */}
+        <View style={styles.section}>
+          <TouchableOpacity
+            style={styles.header}
+            onPress={() => setLanguageOpen(!languageOpen)}
+          >
+            <Text style={styles.title}>Select Language</Text>
+            <Ionicons
+              name={languageOpen ? "chevron-up" : "chevron-down"}
+              size={20}
+            />
+          </TouchableOpacity>
+
+          {languageOpen && (
+            <View style={styles.content}>
+              {["en", "hi"].map((lang) => (
+                <TouchableOpacity
+                  key={lang}
+                  style={[
+                    styles.languageRow,
+                    language === lang && styles.activeLang,
+                  ]}
+                  onPress={() => changeLanguage(lang)}
+                >
+                  <Text style={styles.langText}>{lang.toUpperCase()}</Text>
+
+                  {language === lang && (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={18}
+                      color={Colors.primary}
+                    />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
+
+        {/* MUTE */}
+        <View style={styles.section}>
+          <View style={styles.switchRow}>
+            <Text style={styles.title}>Mute Notification</Text>
+            <Switch value={mute} onValueChange={setMute} />
+          </View>
+        </View>
+      </ScrollView>
+    </GradientScreen>
+  );
+};
+
+export default AppSetting;
+
+/* ---------------- STYLES ---------------- */
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: 16,
+  },
+
+  section: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    marginBottom: 14,
+    overflow: "hidden",
+    elevation: 2,
+  },
+
+  header: {
+    padding: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+
+  title: {
+    fontSize: 15,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+  },
+
+  content: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+
+  bankCard: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    borderBottomWidth: 0.5,
+    borderColor: "#eee",
+  },
+
+  bankName: {
+    fontSize: 14,
+    fontFamily: fontStyle.medium,
+  },
+
+  bankMeta: {
+    fontSize: 12,
+    color: "#777",
+  },
+
+  rowCard: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 14,
+    borderBottomWidth: 0.5,
+    borderColor: "#eee",
+  },
+
+  phone: {
+    fontSize: 14,
+  },
+
+  addButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 12,
+    gap: 6,
+  },
+
+  addText: {
+    color: Colors.primary,
+    fontFamily: fontStyle.medium,
+  },
+
+  languageRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+  },
+
+  activeLang: {
+    backgroundColor: "#f0f9f4",
+  },
+
+  langText: {
+    fontSize: 14,
+  },
+
+  switchRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    padding: 16,
+  },
+
+  saveBtn: {
+    backgroundColor: Colors.primary,
+    padding: 16,
+    borderRadius: 14,
+    alignItems: "center",
+    marginTop: 10,
+  },
+
+  saveText: {
+    color: "#fff",
+    fontSize: 16,
+    fontFamily: fontStyle.medium,
+  },
+});

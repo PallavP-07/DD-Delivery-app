@@ -157,7 +157,7 @@ const Orders = () => {
   const handlePressOut = (order) => {
     router.push({
       pathname: "/(orders)/active-orders",
-      params: { orderId: order.orderId },
+      params: { orderId: order.orderId, fakeOrderId: order.fakeOrderId },
     });
   };
 

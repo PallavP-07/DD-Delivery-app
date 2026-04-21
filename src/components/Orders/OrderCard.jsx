@@ -184,7 +184,7 @@ export default function OrderCard({ order }) {
       });
       console.log("FORM DATA READY", formData);
 
-      // await completeOrder(formData);
+      await completeOrder(formData);
 
       Toast.show({ type: "success", text1: "Order delivered" });
 

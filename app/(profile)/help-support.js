@@ -1,152 +1,108 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Alert,
+  TextInput,
 } from "react-native";
 
 import { Colors, Spacing, Typography, fontStyle } from "../../src/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-// import { useProfileManagementStore } from "@/store/profile.store";
 import Toast from "react-native-toast-message";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
+import CommonHeader from "../../src/components/common/stackHeader";
+import { helpData } from "../../src/lib/FaqData";
 
 /* ---------------- DATA ---------------- */
 
-const helpMenu = [
-  "DearDabba Management",
-  "Help Center",
-  "Check updates",
-  "Share feedback",
-];
+const helpMenu = ["Help Center", "Share Feedback"];
 
 const helpTopics = [
-  "Chat With Us",
-  "Orders & Delivery",
-  "Payments & Refunds",
+  "Getting Started",
+  "Orders & Deliveries",
+  "Earnings & Payments",
+  "Gigs & Working Hours",
+  "App Issues",
   "Account & Profile",
-  "Discounts & Offers",
-  "Restaurants & Menu",
-  "Customer Support",
+  "Support",
 ];
 
-const faqData = [
-  {
-    q: "How do I place an order?",
-    a: "Open the app, browse restaurants, select items, add them to cart and proceed to checkout.",
-  },
-  {
-    q: "How can I track my order?",
-    a: "You can track your order in real-time from the Orders section of the app.",
-  },
-  {
-    q: "What if my order is late?",
-    a: "If your order is delayed, you can contact the restaurant or reach out to support.",
-  },
-  {
-    q: "Can I cancel my order?",
-    a: "Orders can be cancelled before the restaurant starts preparing them.",
-  },
-  {
-    q: "What happens if I receive the wrong order?",
-    a: "Please contact support immediately so we can resolve the issue.",
-  },
-];
-
-/* ---------------- SCREEN ---------------- */
+/* ---------------- COMPONENT ---------------- */
 
 export default function HelpSupport() {
   const [screen, setScreen] = useState("menu");
-
-  const [activeFAQ, setActiveFAQ] = useState(0);
-
-  const [question, setQuestion] = useState("");
+  const [selectedTopic, setSelectedTopic] = useState(null);
+  const [activeFAQ, setActiveFAQ] = useState(null);
 
   const [email, setEmail] = useState("");
   const [feedback, setFeedback] = useState("");
   const [rating, setRating] = useState(0);
-
   const [errors, setErrors] = useState({});
-  //   const { shareAppFeedback, loading } = useProfileManagementStore();
 
-  /* ---------------- VALIDATION ---------------- */
+  /* ---------------- EFFECT ---------------- */
+
+  useEffect(() => {
+    setActiveFAQ(null);
+  }, [selectedTopic]);
+
+  /* ---------------- HANDLERS ---------------- */
 
   const validateFeedback = () => {
-    const newErrors = {};
+    const err = {};
+    if (!email.trim()) err.email = "Required";
+    if (!feedback.trim()) err.feedback = "Required";
+    if (!rating) err.rating = "Rate your experience";
 
-    if (!email.trim()) {
-      newErrors.email = "Email is required";
-    }
-
-    if (!feedback.trim()) {
-      newErrors.feedback = "Feedback message is required";
-    }
-
-    if (rating === 0) {
-      newErrors.rating = "Please rate your experience";
-    }
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
+    setErrors(err);
+    return Object.keys(err).length === 0;
   };
 
   const handleFeedbackSubmit = async () => {
     if (!validateFeedback()) return;
 
     try {
-      //   await shareAppFeedback({
-      //     message: feedback,
-      //     rating,
-      //     email_or_phone: email,
-      //     feedbacker_type: "vendor",
-      //   });
-
       Toast.show({
         type: "success",
-        text1: "Feedback Submitted 🎉",
-        text2: "Thanks for helping us improve!",
+        text1: "Feedback submitted",
       });
 
-      // reset form
       setEmail("");
       setFeedback("");
       setRating(0);
-    } catch (e) {
-      Toast.show({
-        type: "error",
-        text1: "Submission Failed",
-        text2: e?.response?.data?.message || "Try again later",
-      });
+    } catch {
+      Toast.show({ type: "error", text1: "Failed" });
     }
   };
 
-  const handleQuestionSubmit = () => {
-    if (!question.trim()) {
-      Alert.alert("Please enter your question");
-      return;
-    }
+  /* ---------------- UI PARTS ---------------- */
 
-    Alert.alert("Question Sent", "Our support team will contact you soon.");
-    setQuestion("");
-  };
-
-  /* ---------------- RENDERERS ---------------- */
+  const InputBox = ({ label, value, onChangeText, multiline }) => (
+    <View style={styles.inputBox}>
+      <Text style={styles.inputLabel}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        multiline={multiline}
+        style={[
+          styles.input,
+          multiline && { height: 100, textAlignVertical: "top" },
+        ]}
+      />
+    </View>
+  );
 
   const renderMenu = () => (
     <View>
-      {helpMenu.map((item, index) => (
+      {helpMenu.map((item) => (
         <TouchableOpacity
-          key={index}
+          key={item}
           style={styles.card}
-          onPress={() => {
-            if (item === "Help Center") setScreen("topics");
-            if (item === "Share feedback") setScreen("feedback");
-          }}
+          onPress={() =>
+            setScreen(item === "Help Center" ? "topics" : "feedback")
+          }
         >
           <Text style={styles.cardText}>{item}</Text>
         </TouchableOpacity>
@@ -156,11 +112,14 @@ export default function HelpSupport() {
 
   const renderTopics = () => (
     <View>
-      {helpTopics.map((item, index) => (
+      {helpTopics.map((item) => (
         <TouchableOpacity
-          key={index}
+          key={item}
           style={styles.card}
-          onPress={() => setScreen("faq")}
+          onPress={() => {
+            setSelectedTopic(item);
+            setScreen(item === "Gigs & Working Hours" ? "gigs" : "faq");
+          }}
         >
           <Text style={styles.cardText}>{item}</Text>
         </TouchableOpacity>
@@ -168,75 +127,98 @@ export default function HelpSupport() {
     </View>
   );
 
-  const renderFAQ = () => (
+  const renderFAQ = () => {
+    const topicData = helpData[selectedTopic] || {};
+
+    return (
+      <View>
+        {/* QUICK ACTIONS */}
+        <View style={styles.quickRow}>
+          <TouchableOpacity style={styles.quickBtn}>
+            <Text>📞 Call Support</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.quickBtn}>
+            <Text>🚨 Emergency</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* QUICK FIX */}
+        <Text style={styles.sectionTitle}>Quick Fix</Text>
+        {topicData.quickFixes?.map((item, i) => (
+          <Text key={i} style={styles.answer}>
+            • {item}
+          </Text>
+        ))}
+
+        {/* FAQ */}
+        <Text style={styles.sectionTitle}>FAQs</Text>
+
+        {topicData.faqs?.map((item, index) => {
+          const open = activeFAQ === index;
+
+          return (
+            <View key={index} style={styles.faqItem}>
+              <TouchableOpacity
+                style={styles.row}
+                onPress={() => setActiveFAQ(open ? null : index)}
+              >
+                <Text style={styles.question}>{item.q}</Text>
+
+                <Ionicons
+                  name={open ? "chevron-up" : "chevron-down"}
+                  size={18}
+                />
+              </TouchableOpacity>
+
+              {open && <Text style={styles.answer}>{item.a}</Text>}
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
+
+  const renderGigs = () => (
     <View>
-      {faqData.map((item, index) => {
-        const open = activeFAQ === index;
+      <Text style={styles.sectionTitle}>Gigs & Working Hours</Text>
 
-        return (
-          <View key={index} style={styles.faqItem}>
-            <TouchableOpacity
-              style={styles.row}
-              onPress={() => setActiveFAQ(open ? null : index)}
-            >
-              <Text style={styles.question}>
-                {index + 1}. {item.q}
-              </Text>
+      <Text style={styles.answer}>
+        Gigs are working time slots where you receive more delivery orders.
+      </Text>
 
-              <Ionicons
-                name={open ? "remove-circle-outline" : "add-circle-outline"}
-                size={22}
-                color={Colors.primary}
-              />
-            </TouchableOpacity>
-
-            {open && <Text style={styles.answer}>{item.a}</Text>}
-          </View>
-        );
-      })}
-
-      <Text style={styles.askTitle}>Didn't find your question?</Text>
-
-      <FloatingInput
-        label="Ask your question"
-        value={question}
-        onChange={setQuestion}
-        multiline
-      />
-
-      <PrimaryButton title="Send" fullWidth onPress={handleQuestionSubmit} />
+      <Text style={styles.answer}>
+        Stay active during your slot to maximize earnings.
+      </Text>
     </View>
   );
 
   const renderFeedback = () => (
-    <View>
+    <View style={styles.feedbackCard}>
       <Text style={styles.feedbackTitle}>Share Your Feedback With Us</Text>
 
-      <FloatingInput
-        label="Email or Phone"
-        value={email}
-        onChange={setEmail}
-        error={errors.email}
-      />
+      <InputBox label="Email / Phone" value={email} onChangeText={setEmail} />
+      {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
 
-      <FloatingInput
+      <InputBox
         label="Share feedback"
-        type="message"
         value={feedback}
-        onChange={setFeedback}
-        error={errors.feedback}
+        onChangeText={setFeedback}
         multiline
       />
+      {errors.feedback && (
+        <Text style={styles.errorText}>{errors.feedback}</Text>
+      )}
 
-      <Text style={styles.rateTitle}>Rate your experience</Text>
+      <Text style={styles.rateTitle}>Rate your Experience</Text>
 
       <View style={styles.starRow}>
         {[1, 2, 3, 4, 5].map((i) => (
           <TouchableOpacity key={i} onPress={() => setRating(i)}>
             <Ionicons
               name={i <= rating ? "star" : "star-outline"}
-              size={34}
-              color={"#ffd117"}
+              size={30}
+              color={i <= rating ? Colors.primary : "#ccc"}
             />
           </TouchableOpacity>
         ))}
@@ -244,57 +226,28 @@ export default function HelpSupport() {
 
       {errors.rating && <Text style={styles.errorText}>{errors.rating}</Text>}
 
-      <PrimaryButton
-        title="Send"
-        fullWidth
-        // loading={loading}
-        onPress={handleFeedbackSubmit}
-      />
+      <TouchableOpacity style={styles.submitBtn} onPress={handleFeedbackSubmit}>
+        <Text style={styles.submitText}>Send</Text>
+      </TouchableOpacity>
     </View>
   );
 
-  /* ---------------- UI ---------------- */
+  /* ---------------- MAIN UI ---------------- */
 
   return (
     <GradientScreen>
       <CommonHeader
-        title={
-          screen === "menu"
-            ? "Help & Support"
-            : screen === "topics"
-              ? "Help Center"
-              : screen === "faq"
-                ? "Help Center"
-                : "Share feedback"
+        title="Help & Support"
+        onBackPress={() =>
+          screen === "menu" ? router.back() : setScreen("menu")
         }
-        onBackPress={() => {
-          if (screen === "faq") {
-            setScreen("topics");
-            return;
-          }
-
-          if (screen === "topics") {
-            setScreen("menu");
-            return;
-          }
-
-          if (screen === "feedback") {
-            setScreen("menu");
-            return;
-          }
-
-          // if already at menu → go back to previous page
-          router.push("/(tabs)/profile");
-        }}
       />
 
-      <ScrollView
-        contentContainerStyle={styles.container}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.container}>
         {screen === "menu" && renderMenu()}
         {screen === "topics" && renderTopics()}
         {screen === "faq" && renderFAQ()}
+        {screen === "gigs" && renderGigs()}
         {screen === "feedback" && renderFeedback()}
       </ScrollView>
     </GradientScreen>
@@ -306,72 +259,116 @@ export default function HelpSupport() {
 const styles = StyleSheet.create({
   container: {
     padding: Spacing.lg,
-    paddingBottom: 80,
   },
 
   card: {
     backgroundColor: "#F4F4F4",
-    borderRadius: 14,
-    padding: 18,
-    marginBottom: Spacing.md,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
   },
 
   cardText: {
     fontSize: Typography.body,
     fontFamily: fontStyle.medium,
-    color: Colors.textDark,
+  },
+
+  quickRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 20,
+  },
+
+  quickBtn: {
+    flex: 1,
+    padding: 12,
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    alignItems: "center",
+  },
+
+  sectionTitle: {
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    marginVertical: 10,
   },
 
   faqItem: {
-    marginBottom: 18,
+    marginBottom: 14,
+    borderBottomWidth: 0.5,
+    borderColor: "#eee",
+    paddingBottom: 10,
   },
 
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
   },
 
   question: {
     flex: 1,
-    fontSize: Typography.body,
-    fontFamily: fontStyle.semiBold,
-    color: Colors.textDark,
-    paddingRight: 10,
+    fontFamily: fontStyle.medium,
   },
 
   answer: {
-    marginTop: 10,
-    color: Colors.gray600,
-    lineHeight: 22,
+    marginTop: 8,
+    color: "#666",
   },
 
-  askTitle: {
-    textAlign: "center",
-    marginVertical: 20,
-    color: Colors.gray600,
+  feedbackCard: {
+    backgroundColor: "#fff",
+    padding: 18,
+    borderRadius: 16,
   },
 
   feedbackTitle: {
-    fontSize: Typography.h3,
     fontFamily: fontStyle.semiBold,
-    marginBottom: 20,
+    marginBottom: 15,
+  },
+
+  inputBox: {
+    backgroundColor: "#F4F4F4",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+
+  inputLabel: {
+    fontSize: 12,
+    color: "#888",
+    marginBottom: 5,
+  },
+
+  input: {
+    fontSize: 14,
   },
 
   rateTitle: {
-    marginTop: 20,
-    fontSize: Typography.body,
+    marginTop: 10,
     fontFamily: fontStyle.semiBold,
   },
 
   starRow: {
     flexDirection: "row",
-    marginVertical: 20,
-    gap: 10,
+    gap: 8,
+    marginVertical: 15,
+  },
+
+  submitBtn: {
+    backgroundColor: Colors.primary,
+    padding: 14,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+
+  submitText: {
+    color: "#fff",
+    fontFamily: fontStyle.medium,
   },
 
   errorText: {
-    color: Colors.brandRed,
-    marginBottom: 10,
+    color: "red",
+    fontSize: 12,
+    marginBottom: 8,
   },
 });
