@@ -21,7 +21,11 @@ export const useDeliveryStore = create((set, get) => ({
   upsertPendingOrder: (order) =>
     set((state) => {
       const formatted = order.orderId ? order : formatOrder(order);
+      const alreadyActive = state.activeOrders.find(
+        (o) => o.orderId === formatted.orderId,
+      );
 
+      if (alreadyActive) return state;
       const exists = state.pendingOrders.find(
         (o) => o.orderId === formatted.orderId,
       );

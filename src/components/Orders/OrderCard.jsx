@@ -16,6 +16,7 @@ import { useDeliveryStore } from "../../store/orderStore";
 import Toast from "react-native-toast-message";
 import * as ImagePicker from "expo-image-picker";
 import SelectionItem from "../common/selections/SelectionItem";
+import { router } from "expo-router";
 
 export default function OrderCard({ order }) {
   const { status, statusMeta, fakeOrderId, payment } = order;
@@ -187,8 +188,9 @@ export default function OrderCard({ order }) {
       await completeOrder(formData);
 
       Toast.show({ type: "success", text1: "Order delivered" });
-
-      setDeliveryImage(null);
+      setTimeout(() => {
+        router.push("/orders");
+      }, 300);
     } catch (e) {
       console.log("DELIVERY ERROR", e);
       Toast.show({ type: "error", text1: "Delivery failed" });

@@ -50,6 +50,7 @@ export default function HealthInsuranceForm() {
   const insurance = profile?.health_insurance;
   const isFilled = profile?.is_health_insurance_filled === 1;
   /* ================= PREFILL ================= */
+
   useEffect(() => {
     if (!profile) return;
 

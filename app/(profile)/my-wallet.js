@@ -47,7 +47,7 @@ const WalletScreen = () => {
             <PrimaryButton
               fullWidth
               title={"Withdraw"}
-              onPress={() => handlePress("withdraw")}
+              onPress={() => router.push("/(profile)/withdraw-money")}
             />
           </View>
         </LinearGradient>
@@ -76,11 +76,7 @@ const WalletScreen = () => {
             onPress={() => router.push("/(profile)/order-tips")}
           />
 
-
-<CashLimitBar
-  current={wallet?.cash_order || 0}
-  max={5000}
-/>
+          <CashLimitBar current={wallet?.cash_order || 0} max={5000} />
           {/* DEPOSIT BUTTON */}
           <View style={styles.depositWrapper}>
             <PrimaryButton
@@ -112,8 +108,6 @@ const InfoCard = ({ title, value, full, onPress }) => {
   );
 };
 
-
-
 const CashLimitBar = ({ current = 0, max = 5000 }) => {
   const percentage = Math.min((current / max) * 100, 100);
 
@@ -122,9 +116,7 @@ const CashLimitBar = ({ current = 0, max = 5000 }) => {
 
   return (
     <View style={styles.progressContainer}>
-      <Text style={styles.progressTitle}>
-        Cash Collection Limit
-      </Text>
+      <Text style={styles.progressTitle}>Cash Collection Limit</Text>
 
       <View style={styles.progressBarBg}>
         <View
@@ -135,8 +127,8 @@ const CashLimitBar = ({ current = 0, max = 5000 }) => {
               backgroundColor: isFull
                 ? "#DC2626"
                 : isNearLimit
-                ? "#F59E0B"
-                : Colors.primary,
+                  ? "#F59E0B"
+                  : Colors.primary,
             },
           ]}
         />
@@ -253,44 +245,44 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   progressContainer: {
-  marginTop: 20,
-  backgroundColor: "#fff",
-  padding: 14,
-  borderRadius: 14,
-  borderWidth: 1,
-  borderColor: "#E5E7EB",
-},
+    marginTop: 20,
+    backgroundColor: "#fff",
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
 
-progressTitle: {
-  fontSize: Typography.small,
-  fontFamily: fontStyle.semiBold,
-  color: Colors.textDark,
-  marginBottom: 8,
-},
+  progressTitle: {
+    fontSize: Typography.small,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+    marginBottom: 8,
+  },
 
-progressBarBg: {
-  height: 10,
-  backgroundColor: "#E5E7EB",
-  borderRadius: 10,
-  overflow: "hidden",
-},
+  progressBarBg: {
+    height: 10,
+    backgroundColor: "#E5E7EB",
+    borderRadius: 10,
+    overflow: "hidden",
+  },
 
-progressBarFill: {
-  height: "100%",
-  backgroundColor: Colors.primary,
-  borderRadius: 10,
-},
+  progressBarFill: {
+    height: "100%",
+    backgroundColor: Colors.primary,
+    borderRadius: 10,
+  },
 
-progressValue: {
-  marginTop: 6,
-  fontSize: 13,
-  color: Colors.textDark,
-  fontFamily: fontStyle.medium,
-},
+  progressValue: {
+    marginTop: 6,
+    fontSize: 13,
+    color: Colors.textDark,
+    fontFamily: fontStyle.medium,
+  },
 
-progressMsg: {
-  marginTop: 6,
-  fontSize: 12,
-  color: Colors.gray600,
-},
+  progressMsg: {
+    marginTop: 6,
+    fontSize: 12,
+    color: Colors.gray600,
+  },
 });

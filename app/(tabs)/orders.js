@@ -50,10 +50,11 @@ const Orders = () => {
     useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [hasLocationAccess, setHasLocationAccess] = useState(true);
+
   const { currentLocation } = useLocationStore();
   const { fetchActiveOrders, activeOrders } = useDeliveryStore();
   const [showBanner, setShowBanner] = useState(true);
-
+  const [loading, setLoading] = useState(true);
   //insuranch realated thing//
 
   const isInsuranceRequired =
@@ -63,9 +64,18 @@ const Orders = () => {
   const router = useRouter();
 
   useEffect(() => {
-    getProfile();
-    fetchActiveOrders();
-  }, [getProfile, fetchActiveOrders]);
+    const init = async () => {
+      try {
+        await Promise.all([getProfile(), fetchActiveOrders()]);
+      } catch (e) {
+        console.log("Init error", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    init();
+  }, []);
 
   const lastSentRef = useRef({
     time: 0,
@@ -107,7 +117,7 @@ const Orders = () => {
   }, [currentLocation, isOnline]);
 
   const hasActiveOrders = activeOrders.length > 0;
-  const isOnline = !!profile?.is_online;
+  const isOnline = loading ? false : !!profile?.is_online;
   useDeliverySocket(profile?.id, isOnline, currentLocation);
 
   //sos request send thing///
@@ -152,6 +162,21 @@ const Orders = () => {
   }, []);
   if (!hasLocationAccess || !locationEnabled) {
     return <LocationBlocked />;
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.loaderOverlay}>
+        <View style={styles.loaderBox}>
+          <LottieView
+            source={require("../../assets/lotti-files/delivery-bike.json")}
+            autoPlay
+            loop
+            style={{ width: 80, height: 80 }}
+          />
+        </View>
+      </View>
+    );
   }
 
   const handlePressOut = (order) => {
@@ -222,12 +247,12 @@ const Orders = () => {
                     <Text style={styles.bigValueWhite}>0</Text>
                   </View>
 
-                <View style={styles.imageWrapper}>
-  <Image
-    source={require("../../assets/png/rider.png")}
-    style={styles.bigImage}
-  />
-</View>
+                  <View style={styles.imageWrapper}>
+                    <Image
+                      source={require("../../assets/png/rider.png")}
+                      style={styles.bigImage}
+                    />
+                  </View>
                 </View>
               </LinearGradient>
 
@@ -490,19 +515,19 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-imageWrapper: {
-  flexShrink: 1,          // 🔥 prevents overflow
-  alignItems: "flex-end",
-  justifyContent: "center",
-},
+  imageWrapper: {
+    flexShrink: 1, // 🔥 prevents overflow
+    alignItems: "flex-end",
+    justifyContent: "center",
+  },
 
-bigImage: {
-  width: "100%",          // 🔥 responsive instead of fixed
-  maxWidth: 80,           // 🔥 limit size
-  height: undefined,
-  aspectRatio: 1,         // 🔥 maintain ratio
-  resizeMode: "contain",
-},
+  bigImage: {
+    width: "100%", // 🔥 responsive instead of fixed
+    maxWidth: 80, // 🔥 limit size
+    height: undefined,
+    aspectRatio: 1, // 🔥 maintain ratio
+    resizeMode: "contain",
+  },
 
   sideCards: {
     flex: 1,
@@ -697,5 +722,19 @@ bigImage: {
     flexDirection: "row",
     justifyContent: "flex-end",
     alignItems: "center",
+  },
+  loaderOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(73, 204, 16, 0.46)", // 🌿 light green transparent
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 999,
+  },
+
+  loaderBox: {
+    padding: 20,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
