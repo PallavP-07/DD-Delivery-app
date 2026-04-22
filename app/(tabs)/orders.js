@@ -222,10 +222,12 @@ const Orders = () => {
                     <Text style={styles.bigValueWhite}>0</Text>
                   </View>
 
-                  <Image
-                    source={require("../../assets/png/rider.png")}
-                    style={styles.bigImage}
-                  />
+                <View style={styles.imageWrapper}>
+  <Image
+    source={require("../../assets/png/rider.png")}
+    style={styles.bigImage}
+  />
+</View>
                 </View>
               </LinearGradient>
 
@@ -488,12 +490,19 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
+imageWrapper: {
+  flexShrink: 1,          // 🔥 prevents overflow
+  alignItems: "flex-end",
+  justifyContent: "center",
+},
 
-  bigImage: {
-    width: isTablet ? 100 : 80,
-    height: isTablet ? 100 : 80,
-    resizeMode: "contain",
-  },
+bigImage: {
+  width: "100%",          // 🔥 responsive instead of fixed
+  maxWidth: 80,           // 🔥 limit size
+  height: undefined,
+  aspectRatio: 1,         // 🔥 maintain ratio
+  resizeMode: "contain",
+},
 
   sideCards: {
     flex: 1,

@@ -107,6 +107,9 @@ const PersonalDetailsForm = () => {
 
     if (!form.dob) return "Select date of birth";
 
+    const age = calculateAge(form.dob);
+  if (age < 18) return "You must be at least 18 years old";
+
     if (!gender?.value) return "Select gender";
     // if (!addressData || !addressData?.lat || !addressData?.lng)
     //   return "Select address from map";

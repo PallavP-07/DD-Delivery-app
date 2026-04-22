@@ -115,12 +115,17 @@ const DocumentForm = () => {
         text1: "Documents uploaded successfully",
       });
 
-      resetDocumentFiles();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/"); // fallback
+    }
 
-      // 🔥 smooth back navigation
-      setTimeout(() => {
-        router.back();
-      }, 400);
+    setTimeout(() => {
+      resetDocumentFiles();
+    }, 300);
+
+      
     } catch (e) {
       Toast.show({
         type: "error",

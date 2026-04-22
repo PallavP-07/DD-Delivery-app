@@ -9,6 +9,7 @@ export const authApi = {
   acceptTerms: (data) => api.post(ENDPOINTS.AUTH.ACCEPT_TERMS, data),
 
   getTerms: (id) => api.get(ENDPOINTS.AUTH.GET_TERMS(id)),
+  getPreferArea: ()=> api.get(ENDPOINTS.AUTH.GET_PREFERRED_AREA),
 
   setPreferredArea: (data) => api.post(ENDPOINTS.AUTH.SET_PREFERRED_AREA, data),
   getStatusOfOnboard: () => api.get(ENDPOINTS.AUTH.GET_STATUS_ONBOARD),

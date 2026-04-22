@@ -6,6 +6,7 @@ export const ENDPOINTS = {
     VERIFY_OTP: `${BASE}/verify-otp`,
     ACCEPT_TERMS: `${BASE}/accept-terms`,
     GET_TERMS: (id) => `${BASE}/accept-terms/${id}`,
+    GET_PREFERRED_AREA:`/api/admin/delivery-zones`,
     SET_PREFERRED_AREA: `${BASE}/preferred-area`,
     GET_STATUS_ONBOARD: `${BASE}/agent/onboard-status`,
   },

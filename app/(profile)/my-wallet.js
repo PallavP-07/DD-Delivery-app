@@ -24,7 +24,7 @@ const WalletScreen = () => {
   const { wallet, totalTips, fetchWallet } = useHistoryStore();
 
   useEffect(() => {
-    fetchWallet(); // ✅ only once
+    fetchWallet();
   }, []);
 
   const handlePress = (type) => {
@@ -34,7 +34,6 @@ const WalletScreen = () => {
   return (
     <GradientScreen>
       <CommonHeader title={"Wallet"} />
-
       <View style={styles.container}>
         {/* ===== EARNING CARD ===== */}
         <LinearGradient
@@ -77,6 +76,11 @@ const WalletScreen = () => {
             onPress={() => router.push("/(profile)/order-tips")}
           />
 
+
+<CashLimitBar
+  current={wallet?.cash_order || 0}
+  max={5000}
+/>
           {/* DEPOSIT BUTTON */}
           <View style={styles.depositWrapper}>
             <PrimaryButton
@@ -105,6 +109,54 @@ const InfoCard = ({ title, value, full, onPress }) => {
       <Text style={styles.cardTitle}>{title}</Text>
       <Text style={styles.cardValue}>{value}</Text>
     </TouchableOpacity>
+  );
+};
+
+
+
+const CashLimitBar = ({ current = 0, max = 5000 }) => {
+  const percentage = Math.min((current / max) * 100, 100);
+
+  const isNearLimit = current > max * 0.8;
+  const isFull = current >= max;
+
+  return (
+    <View style={styles.progressContainer}>
+      <Text style={styles.progressTitle}>
+        Cash Collection Limit
+      </Text>
+
+      <View style={styles.progressBarBg}>
+        <View
+          style={[
+            styles.progressBarFill,
+            {
+              width: `${percentage}%`,
+              backgroundColor: isFull
+                ? "#DC2626"
+                : isNearLimit
+                ? "#F59E0B"
+                : Colors.primary,
+            },
+          ]}
+        />
+      </View>
+
+      <Text style={styles.progressValue}>
+        ₹{current} / ₹{max}
+      </Text>
+
+      <Text
+        style={[
+          styles.progressMsg,
+          isFull && { color: "#DC2626", fontFamily: fontStyle.semiBold },
+        ]}
+      >
+        {isFull
+          ? "Limit reached. Please deposit to receive new orders."
+          : "You can collect up to ₹5000 in cash. Deposit to continue accepting orders."}
+      </Text>
+    </View>
   );
 };
 
@@ -200,4 +252,45 @@ const styles = StyleSheet.create({
     // nice floating feel
     backgroundColor: "transparent",
   },
+  progressContainer: {
+  marginTop: 20,
+  backgroundColor: "#fff",
+  padding: 14,
+  borderRadius: 14,
+  borderWidth: 1,
+  borderColor: "#E5E7EB",
+},
+
+progressTitle: {
+  fontSize: Typography.small,
+  fontFamily: fontStyle.semiBold,
+  color: Colors.textDark,
+  marginBottom: 8,
+},
+
+progressBarBg: {
+  height: 10,
+  backgroundColor: "#E5E7EB",
+  borderRadius: 10,
+  overflow: "hidden",
+},
+
+progressBarFill: {
+  height: "100%",
+  backgroundColor: Colors.primary,
+  borderRadius: 10,
+},
+
+progressValue: {
+  marginTop: 6,
+  fontSize: 13,
+  color: Colors.textDark,
+  fontFamily: fontStyle.medium,
+},
+
+progressMsg: {
+  marginTop: 6,
+  fontSize: 12,
+  color: Colors.gray600,
+},
 });

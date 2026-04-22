@@ -54,11 +54,11 @@ const ProfileScreen = () => {
   const SPACING = scale(12);
   const PADDING = scale(16);
   const menuItems = [
-    {
-      label: t("notification"),
-      icon: <Ionicons name="notifications-outline" size={moderateScale(22)} />,
-      onPress: () => router.push("/(profile)/notifications"),
-    },
+    // {
+    //   label: t("notification"),
+    //   icon: <Ionicons name="notifications-outline" size={moderateScale(22)} />,
+    //   onPress: () => router.push("/(profile)/notifications"),
+    // },
     {
       label: t("my_payment"),
       icon: (
@@ -67,9 +67,9 @@ const ProfileScreen = () => {
       onPress: () => router.push("/(profile)/payment-screen"),
     },
     {
-      label: t("Gigs"),
-      icon: <Ionicons name="briefcase-outline" size={moderateScale(22)} />,
-      onPress: () => router.push("/(profile)/transfer-ownership"),
+      label: t("Incentives"),
+      icon: <Ionicons name="gift-outline" size={moderateScale(22)} />,
+      onPress: () => router.push("/(profile)/incentive-screen"),
     },
     {
       label: t("settings"),
@@ -78,7 +78,7 @@ const ProfileScreen = () => {
     },
     {
       label: t("My Delivery"),
-      icon: <Ionicons name="cube-outline" size={moderateScale(22)} />,
+      icon: <Ionicons name="bicycle-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/past-deliverys"),
     },
     {
