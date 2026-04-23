@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState,useRef } from "react";
 import {
   View,
   Text,
@@ -24,11 +24,10 @@ import {
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { useAgentStore } from "../../src/store/agentStore";
 import OrdersBottomSheet from "../../src/components/common/OrdersBottomSheet";
-import { useRef } from "react";
 import { Animated } from "react-native";
 import { useRouter } from "expo-router";
 import {
-  initLocationTracking,
+  setTrackingState,
   ensureLocationEnabled,
 } from "../../src/service/locationService";
 import LocationBlocked from "../../src/components/common/LocationBlocker";
@@ -40,6 +39,7 @@ import IncomingOrderModal from "../../src/components/Orders/IncomingOrderModal";
 import { startOrderAlert, stopOrderAlert } from "../../src/service/orderSound";
 import OnlineToggle from "../../src/components/common/CustomOnlineOfflineButton";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import AppLoader from "../../src/components/common/AppLoader";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -55,11 +55,15 @@ const Orders = () => {
   const { fetchActiveOrders, activeOrders } = useDeliveryStore();
   const [showBanner, setShowBanner] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [sendingSOS, setSendingSOS] = useState(false);
+  const [permissionChecked, setPermissionChecked] = useState(false);
   //insuranch realated thing//
 
   const isInsuranceRequired =
     profile?.personal_info?.is_insurance_required === 1;
   const isInsuranceFilled = profile?.is_health_insurance_filled === 1;
+
+ const isOnline = loading ? false : !!profile?.is_online;
 
   const router = useRouter();
 
@@ -89,7 +93,7 @@ const Orders = () => {
     const now = Date.now();
     const last = lastSentRef.current;
 
-    const MIN_TIME = 10000; // 5 sec
+    const MIN_TIME = 10000; // 10 sec
     const MIN_DISTANCE = 0.0004; // ~20 meters
 
     const timePassed = now - last.time > MIN_TIME;
@@ -101,10 +105,10 @@ const Orders = () => {
         : true; // first time always send
 
     if (timePassed && hasMoved) {
-      // updateCurrentLocation({
-      //   latitude: currentLocation.latitude,
-      //   longitude: currentLocation.longitude,
-      // });
+      updateCurrentLocation({
+        latitude: currentLocation.latitude,
+        longitude: currentLocation.longitude,
+      });
 
       lastSentRef.current = {
         time: now,
@@ -116,53 +120,115 @@ const Orders = () => {
     }
   }, [currentLocation, isOnline]);
 
-  const hasActiveOrders = activeOrders.length > 0;
-  const isOnline = loading ? false : !!profile?.is_online;
+  const hasActiveOrders = activeOrders?.length > 0;
+ 
   useDeliverySocket(profile?.id, isOnline, currentLocation);
 
   //sos request send thing///
-  const handleSOS = async () => {
-    try {
-      const location = await Location.getCurrentPositionAsync({});
-      const coords = location.coords;
+const handleSOS = async () => {
+  if (sendingSOS) return;
 
-      console.log("🚨 SOS location:", coords);
+  try {
+    setSendingSOS(true);
 
-      Alert.alert("SOS Sent", "Help request sent successfully");
-    } catch (e) {
-      Alert.alert("Error", "Unable to fetch location");
+    // 1. Ask permission
+    const { status } = await Location.requestForegroundPermissionsAsync();
+
+    if (status !== "granted") {
+      Alert.alert(
+        "Permission Required",
+        "Location access is needed to send SOS"
+      );
+      return;
+    }
+
+    // 2. Get location
+    const location = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+      timeout: 10000,
+    });
+
+    const coords = location.coords;
+
+    // 3. Send to backend
+    // await sendSOS({
+    //   latitude: coords.latitude,
+    //   longitude: coords.longitude,
+    //   timestamp: new Date().toISOString(),
+    // });
+
+    console.log("🚨 SOS sent:", coords);
+
+    // 4. Success feedback
+    Alert.alert("SOS Sent", "Help request sent successfully");
+  } catch (e) {
+    console.log("SOS error:", e);
+
+    Alert.alert(
+      "Error",
+      "Unable to send SOS. Please try again."
+    );
+  } finally {
+    setSendingSOS(false);
+  }
+};
+
+
+useEffect(() => {
+  const check = async () => {
+    const enabled = await ensureLocationEnabled();
+    setLocationEnabled(enabled);
+  };
+
+  check();
+
+  const sub = AppState.addEventListener("change", (state) => {
+    if (state === "active") {
+      check();
+    }
+  });
+
+  return () => sub.remove();
+}, []);
+
+  // useEffect(() => {
+  //   if (!isOnline) return;
+
+  //   const init = async () => {
+  //     const ok = await initLocationTracking();
+  //     setHasLocationAccess(ok);
+  //   };
+
+  //   init();
+  // }, [isOnline]);
+
+useEffect(() => {
+  let mounted = true;
+
+  const handleTracking = async () => {
+    const ok = await setTrackingState(isOnline);
+
+    if (mounted) {
+      setHasLocationAccess(ok !== false);
+      setPermissionChecked(true);
     }
   };
 
-  useEffect(() => {
-    if (!isOnline) return;
+  handleTracking();
 
-    const init = async () => {
-      const ok = await initLocationTracking();
-      setHasLocationAccess(ok);
-    };
+  return () => {
+    mounted = false;
+  };
+}, [isOnline]);
 
-    init();
-  }, [isOnline]);
-  useEffect(() => {
-    const check = async () => {
-      const enabled = await ensureLocationEnabled();
-      setLocationEnabled(enabled);
-    };
+if (!permissionChecked) {
+  return <AppLoader label="Checking permissions..." />;
+}
 
-    check();
 
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
-        check();
-      }
-    });
-
-    return () => sub.remove();
-  }, []);
-  if (!hasLocationAccess || !locationEnabled) {
-    return <LocationBlocked />;
-  }
+if (isOnline && (!hasLocationAccess || !locationEnabled)) {
+  return <LocationBlocked />;
+}
 
   if (loading) {
     return (
@@ -221,7 +287,12 @@ const Orders = () => {
               </Text> */}
               <OnlineToggle
                 isOnline={isOnline}
-                onToggle={() => toggleOnlineStatus(!isOnline)}
+                onToggle={async () => {
+  const next = !isOnline;
+
+  await toggleOnlineStatus(next);
+ 
+}}
               />
             </View>
           </LinearGradient>

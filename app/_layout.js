@@ -33,7 +33,6 @@ export default function RootLayout() {
   const [isConnected, setIsConnected] = useState(true);
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState("boot");
-  const [shouldPlayVideo, setShouldPlayVideo] = useState(false);
   const hydrateAuth = useAuthStore((s) => s.hydrate);
 
   usePendingOrderSound();
@@ -42,12 +41,15 @@ export default function RootLayout() {
     hydrateAuth?.();
   }, []);
   /* ---------------- NETWORK ---------------- */
-  useEffect(() => {
-    const unsub = NetInfo.addEventListener((state) => {
-      setIsConnected(Boolean(state.isConnected));
+useEffect(() => {
+  const unsub = NetInfo.addEventListener((state) => {
+    setIsConnected((prev) => {
+      const next = Boolean(state.isConnected);
+      return prev !== next ? next : prev;
     });
-    return unsub;
-  }, []);
+  });
+  return unsub;
+}, []);
 
   /* ---------------- BOOTSTRAP ---------------- */
   useEffect(() => {
@@ -55,9 +57,6 @@ export default function RootLayout() {
 
     (async () => {
       const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
-
-      setShouldPlayVideo(!firstLaunch);
-
       if (!firstLaunch) {
         await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
       }
@@ -71,9 +70,9 @@ export default function RootLayout() {
     initI18n().then(() => setReady(true));
   }, []);
 
-  if (!ready) {
-    return <GradientSplashScreen />;
-  }
+ if (!ready || phase === "boot") {
+  return <GradientSplashScreen />;
+}
   /* ---------------- SPLASH FLOW ---------------- */
   const onGradientFinish = useCallback(async () => {
     try {
@@ -82,10 +81,7 @@ export default function RootLayout() {
     setPhase("app");
   }, []);
 
-  if (phase === "boot") {
-    // 👇 ALWAYS render something
-    return <GradientSplashScreen />;
-  }
+  
 
   if (phase === "gradient") {
     return <GradientSplashScreen onFinish={onGradientFinish} />;

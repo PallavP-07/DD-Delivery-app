@@ -156,9 +156,11 @@
 //   }
 // };
 
+
+
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
-import { Alert, Linking, Platform } from "react-native";
+import { Alert, Linking, Platform, AppState } from "react-native";
 import { useLocationStore } from "../store/locationStore";
 
 const LOCATION_TASK = "background-location-task";
@@ -168,7 +170,7 @@ const LOCATION_TASK = "background-location-task";
 if (!TaskManager.isTaskDefined(LOCATION_TASK)) {
   TaskManager.defineTask(LOCATION_TASK, ({ data, error }) => {
     if (error) {
-      console.log("❌ Background Task Error:", error);
+      if (__DEV__) console.log("❌ Background Task Error:", error);
       return;
     }
 
@@ -177,7 +179,7 @@ if (!TaskManager.isTaskDefined(LOCATION_TASK)) {
     if (locations?.length > 0) {
       const coords = locations[0].coords;
 
-      console.log("📍 Background Location:", coords);
+      if (__DEV__) console.log("📍 Background:", coords);
 
       useLocationStore.getState().setCurrentLocation(coords);
     }
@@ -188,32 +190,22 @@ if (!TaskManager.isTaskDefined(LOCATION_TASK)) {
 
 export const ensureLocationPermission = async () => {
   try {
-    // Foreground
     const fg = await Location.getForegroundPermissionsAsync();
 
     if (fg.status !== "granted") {
       const req = await Location.requestForegroundPermissionsAsync();
 
       if (req.status !== "granted") {
-        showSettingsAlert("Location permission is required");
-        return false;
-      }
-    }
-
-    // Background
-    const bg = await Location.getBackgroundPermissionsAsync();
-
-    if (bg.status !== "granted") {
-      const req = await Location.requestBackgroundPermissionsAsync();
-
-      if (req.status !== "granted") {
-        showSettingsAlert(
-          "Allow 'All the time' location for delivery tracking",
+        Alert.alert(
+          "Permission Required",
+          "Location access is needed for delivery tracking",
+          [{ text: "Open Settings", onPress: () => Linking.openSettings() }]
         );
         return false;
       }
     }
 
+    // ❌ NO background permission request (as per your requirement)
     return true;
   } catch (e) {
     console.log("❌ Permission Error:", e.message);
@@ -221,13 +213,7 @@ export const ensureLocationPermission = async () => {
   }
 };
 
-const showSettingsAlert = (msg) => {
-  Alert.alert("Permission Required", msg, [
-    { text: "Open Settings", onPress: () => Linking.openSettings() },
-  ]);
-};
-
-/* ---------------- LOCATION SERVICE CHECK ---------------- */
+/* ---------------- LOCATION ENABLED ---------------- */
 
 export const ensureLocationEnabled = async () => {
   const enabled = await Location.hasServicesEnabledAsync();
@@ -240,29 +226,38 @@ export const ensureLocationEnabled = async () => {
   return true;
 };
 
+/* ---------------- TRACKING CONFIG ---------------- */
+
+const getTrackingConfig = (isOnDelivery = false) => ({
+  accuracy: isOnDelivery
+    ? Location.Accuracy.High
+    : Location.Accuracy.Balanced,
+
+  timeInterval: isOnDelivery ? 5000 : 15000,
+  distanceInterval: isOnDelivery ? 5 : 20,
+});
+
 /* ---------------- FOREGROUND TRACKING ---------------- */
 
 let liveSubscription = null;
 
-export const startLiveTracking = async (callback) => {
+export const startLiveTracking = async (callback, isOnDelivery = false) => {
   try {
     if (liveSubscription) return;
 
+    const config = getTrackingConfig(isOnDelivery);
+
     liveSubscription = await Location.watchPositionAsync(
-      {
-        accuracy: Location.Accuracy.High,
-        timeInterval: 5000,
-        distanceInterval: 5,
-      },
+      config,
       (location) => {
         const coords = location.coords;
 
-        console.log("📍 Live:", coords);
+        if (__DEV__) console.log("📍 Live:", coords);
 
         useLocationStore.getState().setCurrentLocation(coords);
 
         callback?.(coords);
-      },
+      }
     );
   } catch (e) {
     console.log("❌ Live tracking error:", e.message);
@@ -284,23 +279,22 @@ export const startBackgroundTracking = async () => {
     if (hasStarted) return;
 
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-      accuracy: Location.Accuracy.High,
-      timeInterval: 10000,
-      distanceInterval: 10,
-      pausesUpdatesAutomatically: false,
+      accuracy: Location.Accuracy.Balanced,
+      timeInterval: 15000,
+      distanceInterval: 20,
+      pausesUpdatesAutomatically: true,
 
       showsBackgroundLocationIndicator: true,
 
-      // Android foreground service (REQUIRED)
       ...(Platform.OS === "android" && {
         foregroundService: {
           notificationTitle: "Delivery Tracking Active",
-          notificationBody: "Your location is being tracked",
+          notificationBody: "Tracking your location for orders",
         },
       }),
     });
 
-    console.log("🚀 Background tracking started");
+    if (__DEV__) console.log("🚀 Background tracking started");
   } catch (e) {
     console.log("❌ Background tracking error:", e.message);
   }
@@ -313,23 +307,29 @@ export const stopBackgroundTracking = async () => {
 
     if (hasStarted) {
       await Location.stopLocationUpdatesAsync(LOCATION_TASK);
-      console.log("🛑 Background stopped");
+      if (__DEV__) console.log("🛑 Background stopped");
     }
   } catch (e) {
     console.log("❌ Stop error:", e.message);
   }
 };
 
-/* ---------------- MASTER INIT ---------------- */
+/* ---------------- MASTER CONTROL ---------------- */
 
-export const initLocationTracking = async () => {
+export const setTrackingState = async (isOnline, isOnDelivery = false) => {
+  if (!isOnline) {
+    stopLiveTracking();
+    await stopBackgroundTracking();
+    return;
+  }
+
   const hasPermission = await ensureLocationPermission();
   if (!hasPermission) return false;
 
   const enabled = await ensureLocationEnabled();
   if (!enabled) return false;
 
-  await startLiveTracking();
+  await startLiveTracking(null, isOnDelivery);
   await startBackgroundTracking();
 
   return true;
