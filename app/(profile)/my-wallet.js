@@ -47,7 +47,14 @@ const WalletScreen = () => {
             <PrimaryButton
               fullWidth
               title={"Withdraw"}
-              onPress={() => router.push("/(profile)/withdraw-money")}
+              onPress={() =>
+                router.push({
+                  pathname: "/(profile)/withdraw-money",
+                  params: {
+                    amount: wallet?.balance || 0,
+                  },
+                })
+              }
             />
           </View>
         </LinearGradient>
@@ -76,13 +83,20 @@ const WalletScreen = () => {
             onPress={() => router.push("/(profile)/order-tips")}
           />
 
-          <CashLimitBar current={wallet?.cash_order || 0} max={5000} />
+          <CashLimitBar current={wallet?.cash_order || 0} max={2000} />
           {/* DEPOSIT BUTTON */}
           <View style={styles.depositWrapper}>
             <PrimaryButton
               fullWidth
               title={"Deposit"}
-              onPress={() => router.push("/(profile)/deposite-screen")}
+              onPress={() =>
+                router.push({
+                  pathname: "/(profile)/deposite-screen",
+                  params: {
+                    amount: wallet?.cash_order || 0,
+                  },
+                })
+              }
             />
           </View>
         </View>
@@ -108,7 +122,7 @@ const InfoCard = ({ title, value, full, onPress }) => {
   );
 };
 
-const CashLimitBar = ({ current = 0, max = 5000 }) => {
+const CashLimitBar = ({ current = 0, max = 2000 }) => {
   const percentage = Math.min((current / max) * 100, 100);
 
   const isNearLimit = current > max * 0.8;
@@ -146,7 +160,7 @@ const CashLimitBar = ({ current = 0, max = 5000 }) => {
       >
         {isFull
           ? "Limit reached. Please deposit to receive new orders."
-          : "You can collect up to ₹5000 in cash. Deposit to continue accepting orders."}
+          : "You can collect up to ₹2000 in cash. Deposit to continue accepting orders."}
       </Text>
     </View>
   );

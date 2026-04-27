@@ -13,18 +13,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
 
-type Option = {
-  label: string;
-  value: string;
-};
 
-type Props = {
-  label?: string;
-  value?: Option | null;
-  options?: Option[];
-  onSelect: (item: Option) => void;
-  error?: string; // ✅ NEW: Error support
-};
 
 const { height: screenHeight, width: screenWidth } = Dimensions.get("window");
 
@@ -34,7 +23,7 @@ export default function CommonDropdown({
   options = [],
   onSelect,
   error,
-}: Props) {
+}) {
   const buttonRef = useRef<View>(null);
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState({
@@ -102,7 +91,7 @@ export default function CommonDropdown({
   // Select option (clears error)
   // -------------------------------
   const handleSelect = useCallback(
-    (item: Option) => {
+    (item) => {
       onSelect(item);
       closeDropdown();
     },
@@ -113,7 +102,7 @@ export default function CommonDropdown({
   // Render item
   // -------------------------------
   const renderItem = useCallback(
-    ({ item }: { item: Option }) => {
+    ({ item }: { item }) => {
       const isSelected = value?.value === item.value;
 
       return (

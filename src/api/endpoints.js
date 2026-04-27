@@ -6,7 +6,7 @@ export const ENDPOINTS = {
     VERIFY_OTP: `${BASE}/verify-otp`,
     ACCEPT_TERMS: `${BASE}/accept-terms`,
     GET_TERMS: (id) => `${BASE}/accept-terms/${id}`,
-    GET_PREFERRED_AREA:`/api/admin/delivery-zones`,
+    GET_PREFERRED_AREA: `/api/admin/delivery-zones`,
     SET_PREFERRED_AREA: `${BASE}/preferred-area`,
     GET_STATUS_ONBOARD: `${BASE}/agent/onboard-status`,
   },
@@ -52,11 +52,28 @@ export const ENDPOINTS = {
 
   WALLET: {
     AGENT_WALLET: `${BASE}/agent-wallet`,
+    WITHDRAW: `${BASE}/wallet/withdraw`,
+    WITHDRAW_HISTORY: `${BASE}/wallet/withdraw/history`,
+
+    DEPOSIT: `${BASE}/wallet/deposit`,
+    VERIFY_DEPOSIT: `${BASE}/wallet/deposit/verify`,
+    DEPOSIT_HISTORY: `${BASE}/wallet/deposit/history`,
   },
 
   HISTORY: {
     ORDER_HISTORY: `${BASE}/order-history`,
     COD_ORDER_HISTORY: `${BASE}/cod/order-history`,
     TIP_ORDER_HISTORY: `${BASE}/tip/order-history`,
+  },
+
+  GIGS: {
+    GET_SLOTS: (date, status = "active") =>
+      `/api/gigs/slots?date=${date}&status=${status}`,
+
+    BOOK_SLOT: (id) => `/api/gigs/slots/${id}/book`,
+
+    CANCEL_SLOT: (id) => `/api/gigs/slots/${id}/book`,
+
+    MY_BOOKINGS: `/api/gigs/my-bookings`,
   },
 };
