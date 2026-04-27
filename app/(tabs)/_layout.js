@@ -2,9 +2,11 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "../../src/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   return (
     <Tabs
@@ -50,10 +52,10 @@ export default function TabLayout() {
         },
       })}
     >
-      <Tabs.Screen name="orders" options={{ title: "Orders" }} />
-      <Tabs.Screen name="gigs" options={{ title: "Gigs" }} />
-      <Tabs.Screen name="updates" options={{ title: "Updates" }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="orders" options={{ title: t("tab_orders") }} />
+      <Tabs.Screen name="gigs" options={{ title: t("tab_gigs") }} />
+      <Tabs.Screen name="updates" options={{ title: t("tab_updates") }} />
+      <Tabs.Screen name="profile" options={{ title: t("tab_profile") }} />
     </Tabs>
   );
 }

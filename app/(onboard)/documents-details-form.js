@@ -19,6 +19,7 @@ import { useOnboardingStore } from "../../src/store/onboardingStore";
 import Toast from "react-native-toast-message";
 import { Colors, fontStyle } from "../../src/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 
 const MAX_SIZE = 5 * 1024 * 1024;
 
@@ -32,9 +33,10 @@ const DocumentForm = () => {
     loading,
     resetDocumentFiles,
   } = useOnboardingStore();
+  const {t} =useTranslation();
 
   const { aadharFront, aadharBack, pan, license, selfie } = documentFiles;
-
+ 
   /* ---------- HANDLE SELFIE RETURN ---------- */
   useEffect(() => {
     if (params?.selfieUri) {
@@ -112,7 +114,7 @@ const DocumentForm = () => {
 
       Toast.show({
         type: "success",
-        text1: "Documents uploaded successfully",
+        text1: `${t("documents_uploaded_success")}`,
       });
 
     if (router.canGoBack()) {
@@ -129,7 +131,7 @@ const DocumentForm = () => {
     } catch (e) {
       Toast.show({
         type: "error",
-        text1: "Upload failed",
+        text1: `${t("upload_failed")}`,
       });
     }
   };
@@ -156,12 +158,12 @@ const DocumentForm = () => {
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
-      <BottomDrawer heightPercent={0.86} headerTitle="Documents verification">
+      <BottomDrawer heightPercent={0.86} headerTitle={t("document_verification")}>
         <ScrollView contentContainerStyle={{ padding: 16 }}>
-          <Text style={styles.hint}>Max file size: 5MB</Text>
+          <Text style={styles.hint}>{t("max_file_size", { size: 5 })}</Text>
 
           {/* ---------- AADHAR FRONT ---------- */}
-          <Text style={styles.title}>Aadhar Front *</Text>
+          <Text style={styles.title}>{t("aadhar_front")} *</Text>
           {!aadharFront ? (
             <UploadButton
               bgColor={Colors.lightBackground}
@@ -175,7 +177,7 @@ const DocumentForm = () => {
           )}
 
           {/* ---------- AADHAR BACK ---------- */}
-          <Text style={styles.title}>Aadhar Back *</Text>
+          <Text style={styles.title}>{t("aadhar_back")} *</Text>
           {!aadharBack ? (
             <UploadButton
               bgColor={Colors.lightBackground}
@@ -189,7 +191,7 @@ const DocumentForm = () => {
           )}
 
           {/* ---------- PAN ---------- */}
-          <Text style={styles.title}>PAN Card *</Text>
+          <Text style={styles.title}>{t("pan_card")} *</Text>
           {!pan ? (
             <UploadButton
               bgColor={Colors.lightBackground}
@@ -203,7 +205,7 @@ const DocumentForm = () => {
           )}
 
           {/* ---------- LICENSE ---------- */}
-          <Text style={styles.title}>Driving License (Optional)</Text>
+          <Text style={styles.title}>{t("driving_license_optional")}</Text>
           {!license ? (
             <UploadButton
               bgColor={Colors.lightBackground}
@@ -217,7 +219,7 @@ const DocumentForm = () => {
           )}
 
           {/* ---------- SELFIE ---------- */}
-          <Text style={styles.title}>Selfie *</Text>
+          <Text style={styles.title}>{t("selfie")} *</Text>
           <TouchableOpacity
             style={styles.selfieBox}
             onPress={() => router.push("/(onboard)/camera")}
@@ -232,7 +234,7 @@ const DocumentForm = () => {
                   size={25}
                   color={Colors.primary}
                 />
-                <Text>Upload Photo</Text>
+                <Text>{t("upload_photo")}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -244,7 +246,7 @@ const DocumentForm = () => {
             onPress={handleSubmit}
           >
             <Text style={styles.buttonText}>
-              {loading ? "Uploading..." : "Save & Proceed"}
+              {loading ? t("uploading") : t("save_proceed")}
             </Text>
           </TouchableOpacity>
         </ScrollView>

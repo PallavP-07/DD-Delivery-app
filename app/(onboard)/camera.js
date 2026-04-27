@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     paddingTop: 80,
-    backgroundColor: "rgba(0,0,0,0.4)", // better than green
+    backgroundColor: "rgba(17, 85, 0, 0.4)", // better than green
   },
 
   title: {
@@ -153,13 +153,11 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: "#FFA500",
   },
-
   captureBtn: {
     position: "absolute",
     bottom: 40,
     alignSelf: "center",
   },
-
   center: {
     flex: 1,
     justifyContent: "center",

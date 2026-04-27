@@ -108,7 +108,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       await verifyOtp({
         mobile_number: phone.value,
         otp: otp.join(""),
-        fcm_token: fcmToken || "dfuifuisdfu",
+        fcm_token: fcmToken || "fake-token-for-dev", 
         isRegistered: true,
       });
 

@@ -125,14 +125,16 @@ import { PrimaryButton } from "../../src/components/common/primaryButton";
 import { authApi } from "../../src/api/auth.api";
 import { useAuthStore } from "../../src/store/authStore";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 const LocationSelectionScreen = () => {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [loading, setLoading] = useState(false);
   const [locations, setLocations] = useState([]);
-
   const user = useAuthStore((s) => s.user);
   const refresh = useAuthStore((s) => s.refreshAppStatus);
+
+  const{t} = useTranslation();
 
   // ✅ Fetch locations from API
   useEffect(() => {
@@ -167,7 +169,10 @@ const LocationSelectionScreen = () => {
       router.replace("/");
     } catch (e) {
       console.log(e);
-      alert("Failed to save location. Please try again.");
+      Toast.show({
+        type: "error",
+        text1: "Failed to save location. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -177,7 +182,7 @@ const LocationSelectionScreen = () => {
     <GradientScreen>
       <View style={styles.container}>
         <Text style={styles.title}>
-          Which Location You Would Prefer To Work In?
+          {t("select_work_location")}
         </Text>
 
         <ScrollView
@@ -195,7 +200,7 @@ const LocationSelectionScreen = () => {
         </ScrollView>
 
         <PrimaryButton
-          title="Continue"
+          title={t("proceed")}
           fullWidth
           disabled={selectedIndex === null || loading}
           loading={loading}

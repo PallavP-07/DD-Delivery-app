@@ -72,7 +72,7 @@ export const ENDPOINTS = {
 
     BOOK_SLOT: (id) => `/api/gigs/slots/${id}/book`,
 
-    CANCEL_SLOT: (id) => `/api/gigs/slots/${id}/book`,
+    CANCEL_SLOT: (id) => `/api/gigs/bookings/${id}`,
 
     MY_BOOKINGS: `/api/gigs/my-bookings`,
   },

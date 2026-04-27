@@ -16,7 +16,19 @@ import i18n from "../../src/i18n";
 import { Colors, Spacing, Typography, fontStyle } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
-
+const LANGUAGES = [
+  { label: "English", native: "English", value: "en" },
+  { label: "हिन्दी", native: "Hindi", value: "hi" },
+  { label: "मराठी", native: "Marathi", value: "mr" },
+  // { label: "தமிழ்", native: "Tamil", value: "ta" },
+  // { label: "తెలుగు", native: "Telugu", value: "te" },
+  // { label: "ಕನ್ನಡ", native: "Kannada", value: "kn" },
+  // { label: "മലയാളം", native: "Malayalam", value: "ml" },
+  // { label: "ગુજરાતી", native: "Gujarati", value: "gu" },
+  // { label: "ਪੰਜਾਬੀ", native: "Punjabi", value: "pa" },
+  // { label: "বাংলা", native: "Bengali", value: "bn" },
+  { label: "ଓଡ଼ିଆ", native: "Odia", value: "or" },
+];
 const AppSetting = () => {
   const { t } = useTranslation();
 
@@ -84,7 +96,7 @@ const AppSetting = () => {
             style={styles.header}
             onPress={() => setBankOpen(!bankOpen)}
           >
-            <Text style={styles.title}>Bank & Payment Setup</Text>
+            <Text style={styles.title}>{t("bank_&_payment_details")}</Text>
             <Ionicons
               name={bankOpen ? "chevron-up" : "chevron-down"}
               size={20}
@@ -123,7 +135,7 @@ const AppSetting = () => {
             style={styles.header}
             onPress={() => setEmergencyOpen(!emergencyOpen)}
           >
-            <Text style={styles.title}>Emergency Details</Text>
+            <Text style={styles.title}>{t("emergency_contact")}</Text>
             <Ionicons
               name={emergencyOpen ? "chevron-up" : "chevron-down"}
               size={20}
@@ -156,7 +168,7 @@ const AppSetting = () => {
             style={styles.header}
             onPress={() => setLanguageOpen(!languageOpen)}
           >
-            <Text style={styles.title}>Select Language</Text>
+            <Text style={styles.title}>{t("select_language")}</Text>
             <Ionicons
               name={languageOpen ? "chevron-up" : "chevron-down"}
               size={20}
@@ -165,21 +177,30 @@ const AppSetting = () => {
 
           {languageOpen && (
             <View style={styles.content}>
-              {["en", "hi"].map((lang) => (
+              {LANGUAGES.map((item) => (
                 <TouchableOpacity
-                  key={lang}
+                  key={item.value}
                   style={[
                     styles.languageRow,
-                    language === lang && styles.activeLang,
+                    language === item.value && styles.activeLang,
                   ]}
-                  onPress={() => changeLanguage(lang)}
+                  onPress={() => changeLanguage(item.value)}
                 >
-                  <Text style={styles.langText}>{lang.toUpperCase()}</Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <Text style={styles.langPrimary}>{item.label}</Text>
+                    <Text style={styles.langSecondary}>{item.native}</Text>
+                  </View>
 
-                  {language === lang && (
+                  {language === item.value && (
                     <Ionicons
                       name="checkmark-circle"
-                      size={18}
+                      size={20}
                       color={Colors.primary}
                     />
                   )}
@@ -192,7 +213,7 @@ const AppSetting = () => {
         {/* MUTE */}
         <View style={styles.section}>
           <View style={styles.switchRow}>
-            <Text style={styles.title}>Mute Notification</Text>
+            <Text style={styles.title}>{t("mute_notifications")}</Text>
             <Switch value={mute} onValueChange={setMute} />
           </View>
         </View>
@@ -231,7 +252,16 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
+  langPrimary: {
+    fontSize: 15,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+  },
 
+  langSecondary: {
+    fontSize: 12,
+    color: "#777",
+  },
   content: {
     paddingHorizontal: 16,
     paddingBottom: 16,

@@ -73,6 +73,7 @@ export const useGigsStore = create((set, get) => ({
   /* ---------------- CANCEL SLOT ---------------- */
 
   cancelSlot: async (slotId) => {
+    console.log("Attempting to cancel slot with ID:", slotId); // Debug log
     try {
       await get().handleRequest(() => gigsApi.cancelSlot(slotId));
 

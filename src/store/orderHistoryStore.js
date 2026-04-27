@@ -60,7 +60,7 @@ export const useHistoryStore = create((set, get) => ({
       const res = await historyApi.getCodOrderHistory(params);
 
       set({
-        codOrderHistory: res.data?.data || [], // ✅ FIX
+        codOrderHistory: res?.data|| [], // ✅ FIX
         loading: false,
       });
     } catch (err) {
@@ -76,7 +76,7 @@ export const useHistoryStore = create((set, get) => ({
       const res = await historyApi.getTipOrderHistory(params);
 
       set({
-        tipOrderHistory: res.data?.data || [], // ✅ FIX
+        tipOrderHistory: res.data || [], // ✅ FIX
         loading: false,
       });
     } catch (err) {

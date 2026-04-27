@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { ms } from "react-native-size-matters";
 import i18n from "../../src/i18n";
+import { useTranslation } from "react-i18next";
 
 export const LANGUAGES = [
   { label: "English (English)", value: "en" },
@@ -24,6 +25,8 @@ export const LANGUAGES = [
 ];
 const SelectLanguageScreen = () => {
   const [language, setLanguage] = useState(null);
+
+  const {t} =useTranslation();
   const handleProceed = async () => {
     if (!language) return;
 
@@ -52,7 +55,7 @@ const SelectLanguageScreen = () => {
           {/* Language Dropdown */}
           <View style={styles.dropdownContainer}>
             <CommonDropdown
-              label="Select Language"
+              label={t("select_language")}
               value={language}
               options={LANGUAGES}
               onSelect={setLanguage}
@@ -63,7 +66,7 @@ const SelectLanguageScreen = () => {
         {/* Bottom Button */}
         <View style={styles.bottomButton}>
           <PrimaryButton
-            title="Continue"
+            title={t("continue")}
             disabled={!language}
             fullWidth
             onPress={handleProceed}

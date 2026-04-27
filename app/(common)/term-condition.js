@@ -34,15 +34,14 @@ const TermCondition = () => {
         agent_id: user?.id,
         terms_accepted: true,
       });
-
-      // 🔥 Refresh app status → auto navigation handled by Index
       await refresh();
-
-      // Optional: force move (not required if Index handles routing)
       router.replace("/");
     } catch (e) {
       console.log(e);
-      alert("Failed to accept terms. Please try again.");
+      Toast.show({
+        type: "error",
+        text1: "Failed to accept terms. Please try again.",
+      });
     } finally {
       setLoading(false);
     }

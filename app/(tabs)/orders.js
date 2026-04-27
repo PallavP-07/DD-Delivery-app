@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import {
   View,
   Text,
@@ -41,6 +41,7 @@ import OnlineToggle from "../../src/components/common/CustomOnlineOfflineButton"
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import AppLoader from "../../src/components/common/AppLoader";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
+import CashLimitBanner from "../../src/components/common/CashLimitBanner";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -59,12 +60,21 @@ const Orders = () => {
   const [loading, setLoading] = useState(true);
   const [sendingSOS, setSendingSOS] = useState(false);
   const [permissionChecked, setPermissionChecked] = useState(false);
+  const [localOnline, setLocalOnline] = useState(null);
+
+useEffect(() => {
+  if (profile?.is_online !== undefined) {
+    setLocalOnline(profile.is_online === 1);
+  }
+}, [profile]);
+
+const isOnline = localOnline;
 
   const isInsuranceRequired =
     profile?.personal_info?.is_insurance_required === 1;
   const isInsuranceFilled = profile?.is_health_insurance_filled === 1;
 
-  const isOnline = loading ? false : !!profile?.is_online;
+
 
   const router = useRouter();
 
@@ -120,11 +130,13 @@ const Orders = () => {
 
       console.log("📍 Location sent");
     }
-  }, [currentLocation, isOnline]);
+ }, [currentLocation, isOnline, updateCurrentLocation]);
 
   const hasActiveOrders = activeOrders?.length > 0;
 
-  useDeliverySocket(profile?.id, isOnline, currentLocation);
+ const stableOnline = useMemo(() => isOnline, [isOnline]);
+
+useDeliverySocket(profile?.id, stableOnline, currentLocation);
 
   //sos request send thing///
   const handleSOS = async () => {
@@ -179,25 +191,19 @@ const Orders = () => {
     };
     check();
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
+      if (state === "active" && isOnline) {
         check();
       }
     });
-    return () => sub.remove();
+    return () => {
+  sub?.remove();
+};
   }, []);
 
-  // useEffect(() => {
-  //   if (!isOnline) return;
 
-  //   const init = async () => {
-  //     const ok = await initLocationTracking();
-  //     setHasLocationAccess(ok);
-  //   };
-
-  //   init();
-  // }, [isOnline]);
 
   useEffect(() => {
+     if (isOnline === null) return;
     let mounted = true;
 
     const handleTracking = async () => {
@@ -224,20 +230,7 @@ const Orders = () => {
     return <LocationBlocked />;
   }
 
-  {
-    loading && (
-      <View style={styles.loaderOverlay}>
-        <View style={styles.loaderBox}>
-          <LottieView
-            source={require("../../assets/lotti-files/delivery-bike.json")}
-            autoPlay
-            loop
-            style={{ width: 80, height: 80 }}
-          />
-        </View>
-      </View>
-    );
-  }
+
 
   const handlePressOut = (order) => {
     router.push({
@@ -248,6 +241,18 @@ const Orders = () => {
 
   return (
     <>
+    {loading && (
+  <View style={styles.loaderOverlay}>
+    <View style={styles.loaderBox}>
+      <LottieView
+        source={require("../../assets/lotti-files/delivery-bike.json")}
+        autoPlay
+        loop
+        style={{ width: 80, height: 80 }}
+      />
+    </View>
+  </View>
+)}
       <GradientScreen>
         <View style={styles.container}>
           {/* HEADER */}
@@ -283,17 +288,40 @@ const Orders = () => {
               </Text> */}
               <OnlineToggle
                 isOnline={isOnline}
-                onToggle={async () => {
-                  const next = !isOnline;
+  onToggle={async () => {
+  const next = !localOnline;
 
-                  await toggleOnlineStatus(next);
-                }}
+  if (next) {
+    const enabled = await ensureLocationEnabled();
+    const ok = await setTrackingState(true);
+
+    if (!enabled || ok === false) {
+      Alert.alert("Location Required", "Enable location to go online");
+      return;
+    }
+  }
+
+  setLocalOnline(next);
+
+  try {
+    await toggleOnlineStatus(next);
+  } catch (e) {
+    setLocalOnline(!next);
+  }
+}}
               />
             </View>
           </LinearGradient>
           {isInsuranceRequired && !isInsuranceFilled && showBanner && (
             <InsuranceBanner onClose={() => setShowBanner(false)} />
           )}
+          <View style={{ paddingHorizontal: 10, marginTop: 8 }}>
+<CashLimitBanner
+  current={wallet?.cash_order || 0}
+  max={wallet?.cash_limit || 2000}
+  onPress={() => router.push("/(profile)/my-wallet")}
+/>
+</View>
           {/* BODY */}
 
           <View
@@ -360,15 +388,6 @@ const Orders = () => {
               </View>
             </View>
 
-            {/* <TouchableOpacity onPress={startOrderAlert}>
-              <Text>Play Sound</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={stopOrderAlert}>
-              <Text>Stop Sound</Text>
-            </TouchableOpacity> */}
-
-            {/* ILLUSTRATION */}
             <View style={styles.illustrationBox}>
               {/* STATE HANDLING */}
               {!isOnline ? (
@@ -423,7 +442,7 @@ const Orders = () => {
                           </View>
 
                           <Text style={styles.customer}>
-                            {order.raw?.customer.name || "Customer"}
+                            {order.raw?.customer?.name || "Customer"}
                           </Text>
 
                           <View style={styles.addressRow}>
@@ -558,7 +577,8 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: 16,
+    paddingHorizontal: 16,
+    marginTop: 4,
   },
 
   disabled: {

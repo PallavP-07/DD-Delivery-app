@@ -11,13 +11,18 @@ import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useAgentStore } from "../../src/store/agentStore";
 
-/* ================= HELPER ================= */
-const showValue = (val) => {
-  if (val === null || val === undefined || val === "") return "NA";
-  return val;
-};
+/* ---------- HELPERS ---------- */
+const showValue = (val) =>
+  val === null || val === undefined || val === "" ? "NA" : val;
 
-/* ================= INFO ROW ================= */
+/* ---------- BADGE ---------- */
+const StatusBadge = ({ text, color }) => (
+  <View style={[styles.badge, { backgroundColor: color + "20" }]}>
+    <Text style={[styles.badgeText, { color }]}>{text}</Text>
+  </View>
+);
+
+/* ---------- INFO ROW ---------- */
 const InfoRow = ({ label, value }) => (
   <View style={styles.row}>
     <Text style={styles.label}>{label}</Text>
@@ -25,33 +30,30 @@ const InfoRow = ({ label, value }) => (
   </View>
 );
 
-/* ================= ACCORDION ================= */
-const Accordion = ({ title, children, isOpen, onPress, isVisible = true }) => {
-  if (!isVisible) return null;
-
-  return (
-    <View style={styles.accordionContainer}>
-      {/* HEADER */}
-      <TouchableOpacity style={styles.header} onPress={onPress}>
+/* ---------- SECTION CARD ---------- */
+const Section = ({ title, icon, children, isOpen, onPress }) => (
+  <View style={styles.card}>
+    <TouchableOpacity style={styles.header} onPress={onPress}>
+      <View style={styles.headerLeft}>
+        <Ionicons name={icon} size={18} color="#16A34A" />
         <Text style={styles.headerText}>{title}</Text>
+      </View>
 
-        <Ionicons
-          name={isOpen ? "chevron-up" : "chevron-down"}
-          size={20}
-          color="#4CAF50"
-        />
-      </TouchableOpacity>
+      <Ionicons
+        name={isOpen ? "chevron-up" : "chevron-down"}
+        size={20}
+        color="#16A34A"
+      />
+    </TouchableOpacity>
 
-      {/* BODY */}
-      {isOpen && <View style={styles.body}>{children}</View>}
-    </View>
-  );
-};
+    {isOpen && <View style={styles.body}>{children}</View>}
+  </View>
+);
 
-/* ================= MAIN SCREEN ================= */
+/* ---------- MAIN ---------- */
 const AgentDetailScreen = () => {
   const { getProfile, profile } = useAgentStore();
-  const [activeIndex, setActiveIndex] = useState(null);
+  const [active, setActive] = useState(null);
 
   useEffect(() => {
     getProfile();
@@ -63,99 +65,102 @@ const AgentDetailScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title={"Agent Details"} />
+      <CommonHeader title="Agent Profile" />
 
       <ScrollView contentContainerStyle={styles.container}>
-        {/* PERSONAL INFO */}
-        <Accordion
-          title="Personal Information"
-          isOpen={activeIndex === 0}
-          onPress={() => setActiveIndex(activeIndex === 0 ? null : 0)}
-          isVisible={!!personal_info}
+        {/* 🔥 TOP PROFILE CARD */}
+        <View style={styles.profileCard}>
+          <Ionicons name="person-circle" size={60} color="#16A34A" />
+          <View style={{ marginLeft: 10 }}>
+            <Text style={styles.name}>
+              {showValue(personal_info?.full_name)}
+            </Text>
+            <Text style={styles.sub}>
+              {showValue(personal_info?.mobile_no)}
+            </Text>
+          </View>
+        </View>
+
+        {/* PERSONAL */}
+        <Section
+          title="Personal Info"
+          icon="person-outline"
+          isOpen={active === 0}
+          onPress={() => setActive(active === 0 ? null : 0)}
         >
-          <InfoRow label="Name" value={showValue(personal_info?.full_name)} />
-          <InfoRow label="Mobile" value={showValue(personal_info?.mobile_no)} />
           <InfoRow label="Email" value={showValue(personal_info?.email)} />
           <InfoRow label="City" value={showValue(personal_info?.city)} />
           <InfoRow label="Gender" value={showValue(personal_info?.gender)} />
           <InfoRow label="Age" value={showValue(personal_info?.age)} />
-        </Accordion>
+        </Section>
 
         {/* ADDRESS */}
-        <Accordion
+        <Section
           title="Address"
-          isOpen={activeIndex === 1}
-          onPress={() => setActiveIndex(activeIndex === 1 ? null : 1)}
-          isVisible={!!address}
+          icon="location-outline"
+          isOpen={active === 1}
+          onPress={() => setActive(active === 1 ? null : 1)}
         >
-          <InfoRow
-            label="Building"
-            value={showValue(address?.building_complex_name)}
-          />
+          <InfoRow label="Building" value={showValue(address?.building_complex_name)} />
           <InfoRow label="Room" value={showValue(address?.room)} />
           <InfoRow label="Floor" value={showValue(address?.floor)} />
           <InfoRow label="Pincode" value={showValue(address?.pin_code)} />
           <InfoRow label="Landmark" value={showValue(address?.landmark)} />
-        </Accordion>
+        </Section>
 
         {/* DOCUMENTS */}
-        <Accordion
+        <Section
           title="Documents"
-          isOpen={activeIndex === 2}
-          onPress={() => setActiveIndex(activeIndex === 2 ? null : 2)}
-          isVisible={!!documents}
+          icon="document-text-outline"
+          isOpen={active === 2}
+          onPress={() => setActive(active === 2 ? null : 2)}
         >
-          <InfoRow
-            label="Aadhaar"
-            value={documents?.aadhaar_front ? "Uploaded ✅" : "NA"}
-          />
-          <InfoRow
-            label="PAN"
-            value={documents?.pan_card ? "Uploaded ✅" : "NA"}
-          />
-          <InfoRow
-            label="License"
-            value={documents?.driving_licence ? "Uploaded ✅" : "NA"}
-          />
-          <InfoRow
-            label="Verification"
-            value={documents?.docs_verified ? "Verified 🟢" : "Pending 🟡"}
-          />
-        </Accordion>
+          <InfoRow label="Aadhaar" value={documents?.aadhaar_front ? "Uploaded" : "NA"} />
+          <InfoRow label="PAN" value={documents?.pan_card ? "Uploaded" : "NA"} />
+          <InfoRow label="License" value={documents?.driving_licence ? "Uploaded" : "NA"} />
+
+          <View style={{ marginTop: 8 }}>
+            <StatusBadge
+              text={documents?.docs_verified ? "Verified" : "Pending"}
+              color={documents?.docs_verified ? "#16A34A" : "#F59E0B"}
+            />
+          </View>
+        </Section>
 
         {/* VEHICLE */}
-        <Accordion
-          title="Vehicle Details"
-          isOpen={activeIndex === 3}
-          onPress={() => setActiveIndex(activeIndex === 3 ? null : 3)}
-          isVisible={!!vehicle}
+        <Section
+          title="Vehicle"
+          icon="car-outline"
+          isOpen={active === 3}
+          onPress={() => setActive(active === 3 ? null : 3)}
         >
           <InfoRow label="Type" value={showValue(vehicle?.vehicle_type)} />
           <InfoRow label="Model" value={showValue(vehicle?.model)} />
           <InfoRow label="Color" value={showValue(vehicle?.color)} />
-          <InfoRow
-            label="Plate"
-            value={showValue(vehicle?.licence_plate_number)}
-          />
-        </Accordion>
+          <InfoRow label="Plate" value={showValue(vehicle?.licence_plate_number)} />
+        </Section>
 
-        {/* DELIVERY KIT */}
-        <Accordion
+        {/* KIT */}
+        <Section
           title="Delivery Kit"
-          isOpen={activeIndex === 4}
-          onPress={() => setActiveIndex(activeIndex === 4 ? null : 4)}
-          isVisible={kit?.length > 0}
+          icon="cube-outline"
+          isOpen={active === 4}
+          onPress={() => setActive(active === 4 ? null : 4)}
         >
           <View style={styles.chipContainer}>
-            {kit?.map((item, i) => (
-              <View key={i} style={styles.chip}>
-                <Text style={styles.chipText}>
-                  {item.type.toUpperCase()} {item.size || ""}
-                </Text>
-              </View>
-            ))}
+            {kit?.length > 0 ? (
+              kit.map((item, i) => (
+                <View key={i} style={styles.chip}>
+                  <Text style={styles.chipText}>
+                    {item.type.toUpperCase()} {item.size || ""}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <Text style={{ color: "#777" }}>No kit assigned</Text>
+            )}
           </View>
-        </Accordion>
+        </Section>
       </ScrollView>
     </GradientScreen>
   );
@@ -163,46 +168,64 @@ const AgentDetailScreen = () => {
 
 export default AgentDetailScreen;
 
-/* ================= STYLES ================= */
+/* ---------- STYLES ---------- */
+
 const styles = StyleSheet.create({
   container: {
     padding: 16,
     paddingBottom: 40,
   },
 
-  accordionContainer: {
-    marginBottom: 14,
+  profileCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
+    backgroundColor: "#fff",
+    padding: 14,
+    borderRadius: 16,
+    elevation: 2,
+  },
+
+  name: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+
+  sub: {
+    fontSize: 12,
+    color: "#6B7280",
+  },
+
+  card: {
+    marginBottom: 12,
   },
 
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: 16,
+    padding: 14,
     backgroundColor: "#fff",
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#E5E5E5",
-
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
     elevation: 2,
   },
 
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
   headerText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "600",
-    color: "#1B5E20",
   },
 
   body: {
-    backgroundColor: "#F1F8F4",
-    padding: 14,
-    borderRadius: 14,
+    backgroundColor: "#F9FAFB",
+    padding: 12,
+    borderRadius: 12,
     marginTop: 6,
-    borderWidth: 1,
-    borderColor: "#E0F2E9",
   },
 
   row: {
@@ -213,13 +236,24 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: 13,
-    color: "#666",
+    color: "#6B7280",
   },
 
   value: {
     fontSize: 14,
     fontWeight: "500",
-    color: "#000",
+  },
+
+  badge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    alignSelf: "flex-start",
+  },
+
+  badgeText: {
+    fontSize: 12,
+    fontWeight: "600",
   },
 
   chipContainer: {
@@ -229,7 +263,7 @@ const styles = StyleSheet.create({
   },
 
   chip: {
-    backgroundColor: "#4CAF50",
+    backgroundColor: "#16A34A",
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 20,

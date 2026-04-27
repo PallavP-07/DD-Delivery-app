@@ -12,7 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
-import { Colors, fontStyle } from "../../src/theme";
+import { Colors, fontStyle, Radius } from "../../src/theme";
 import { useGigsStore } from "../../src/store/gigsStore";
 
 /* ICONS */
@@ -63,6 +63,7 @@ const GigsScreen = () => {
     myBookings.some(
       (b) =>
         b.start_time === slot.start_time &&
+        b.status === "booked" &&
         b.end_time === slot.end_time &&
         b.date === slot.date,
     );
@@ -92,7 +93,6 @@ const GigsScreen = () => {
       const res = await bookSlot(selected);
       setSelected(null);
       console.log("Booking response:", res); // Debug log
-      Alert.alert("Success", "Slot booked successfully ✅");
       Toast.show({
         type: "success",
         text1: "Slot booked successfully ✅",
@@ -108,7 +108,10 @@ const GigsScreen = () => {
   const handleCancel = async (slot) => {
     try {
       await cancelSlot(slot.id);
-      Alert.alert("Cancelled", "Slot removed");
+      Toast.show({
+        type: "success",
+        text1: "Slot cancelled successfully ✅",
+      });
     } catch (error) {
       Toast.show({
         type: "error",
@@ -117,6 +120,31 @@ const GigsScreen = () => {
     }
   };
 
+  const getBookingState = (booking) => {
+    const now = new Date();
+
+    const bookingEnd = new Date(`${booking.date}T${booking.end_time}`);
+
+    if (booking.status === "cancelled") return "cancelled";
+
+    if (bookingEnd < now) return "completed";
+
+    return "active";
+  };
+
+  const hasBookingForDay = (date) => {
+    const now = new Date();
+
+    return myBookings.some((b) => {
+      const bookingEnd = new Date(`${b.date}T${b.end_time}`);
+
+      return (
+        b.status === "booked" && // only active
+        bookingEnd > now && // not expired
+        b.date === date // same day
+      );
+    });
+  };
   return (
     <GradientScreen>
       <CommonHeader title="Gigs" />
@@ -138,6 +166,7 @@ const GigsScreen = () => {
                     currentHour,
                     isBooked,
                     handleCancel,
+                    hasBookingForDay,
                   }}
                 />
               )}
@@ -149,22 +178,60 @@ const GigsScreen = () => {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>My Bookings</Text>
 
-              {myBookings.map((b) => (
-                <View key={b.id} style={styles.bookingCard}>
-                  <View>
-                    <Text style={styles.bookingTime}>
-                      {formatRange(b.start_time, b.end_time)}
-                    </Text>
-                    {/* <Text style={styles.bookingSub}>
-                      {b.booked_count}/{b.slot_limit} booked
-                    </Text> */}
-                  </View>
+              {myBookings.map((b) => {
+                const state = getBookingState(b);
 
-                  <TouchableOpacity onPress={() => handleCancel(b)}>
-                    <Ionicons name="trash" size={18} color="#DC2626" />
-                  </TouchableOpacity>
-                </View>
-              ))}
+                let statusText = "";
+                let statusColor = "#6B7280";
+
+                if (state === "completed") {
+                  statusText = "Completed";
+                  statusColor = "#16A34A";
+                } else if (state === "cancelled") {
+                  statusText = "Cancelled";
+                  statusColor = "#DC2626";
+                } else {
+                  statusText = "Active";
+                  statusColor = "#2563EB";
+                }
+
+                return (
+                  <View key={b.id} style={styles.bookingCard}>
+                    <View >
+                      <View style={{flexDirection: "row", alignItems: "center", gap: 12,marginBottom: 4}}>
+
+
+                      <Text style={styles.bookingSub}>{b.date}</Text>
+                          <Text
+                        style={{
+                          fontSize: 11,
+                          color: statusColor,
+                          marginTop: 4,
+                          backgroundColor: `${statusColor}33`, // 20% opacity
+                          padding: 4,
+                          borderRadius: 6,
+                          alignSelf: "flex-start",
+                        }}
+                      >
+                        {statusText}
+                      </Text>
+                      </View>
+                      <Text style={styles.bookingTime}>
+                        {formatRange(b.start_time, b.end_time)}
+                      </Text>
+
+                  
+                    </View>
+
+                    {/* ✅ ONLY show delete if active */}
+                    {state === "active" && (
+                      <TouchableOpacity style={{backgroundColor: "#ffdddd", padding: 8, borderRadius:Radius.round}} onPress={() => handleCancel(b)}>
+                        <Ionicons name="trash-outline" size={20} color="#ff0303" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                );
+              })}
             </View>
           )}
         </ScrollView>
@@ -195,13 +262,14 @@ const SlotGrid = ({
   currentHour,
   isBooked,
   handleCancel,
+  hasBookingForDay,
 }) => {
   return (
     <View style={styles.grid}>
       {slots.map((slot) => {
         const start = parseInt(slot.start_time);
         const end = parseInt(slot.end_time);
-
+        const hasDayBooking = hasBookingForDay(slot.date);
         const isPast = end <= currentHour;
         const isFull = slot.available === 0;
         const booked = isBooked(slot);
@@ -253,7 +321,7 @@ const SlotGrid = ({
             </View>
 
             {/* ACTION */}
-            {!booked && !isFull && !isPast && (
+            {!booked && !isFull && !isPast && !hasDayBooking && (
               <TouchableOpacity
                 style={styles.selectBtn}
                 onPress={() => setSelected(slot.id)}
@@ -262,6 +330,22 @@ const SlotGrid = ({
               </TouchableOpacity>
             )}
 
+            {!booked && hasDayBooking && (
+              <Text
+                style={{
+                  fontSize: 11,
+                  color: "#727272",
+                  marginTop: 8,
+                  backgroundColor: "#e8e8e8",
+                  padding: 4,
+                  borderRadius: 6,
+                  textAlign: "center",
+                  fontStyle: "italic",
+                }}
+              >
+               Booking Done for the Day!
+              </Text>
+            )}
             {/* {booked && (
               <TouchableOpacity
                 style={styles.cancelBtn}
@@ -380,6 +464,7 @@ const styles = StyleSheet.create({
   bookingCard: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
     marginTop: 10,
     backgroundColor: "#F9FAFB",
     padding: 10,
@@ -388,7 +473,7 @@ const styles = StyleSheet.create({
 
   bookingTime: { fontSize: 13, fontFamily: fontStyle.semiBold },
 
-  bookingSub: { fontSize: 11, color: "#6B7280" },
+  bookingSub: { fontSize: 11, color: "#000000",backgroundColor: "#e7e7e7", padding: 4, borderRadius: 6, marginTop: 4, alignSelf: "flex-start"  },
 
   emptyText: { fontSize: 12, color: "#9CA3AF" },
 
@@ -408,4 +493,11 @@ const styles = StyleSheet.create({
   },
 
   bookText: { color: "#fff" },
+  statusBadge: {
+    marginTop: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    alignSelf: "flex-start",
+  },
 });

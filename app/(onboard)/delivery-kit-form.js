@@ -17,44 +17,45 @@ import { Colors, fontStyle, Radius } from "../../src/theme";
 import { useOnboardingStore } from "../../src/store/onboardingStore";
 import Toast from "react-native-toast-message";
 import { useAuthStore } from "../../src/store/authStore";
+import { useTranslation } from "react-i18next";
 
 const sizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 
 const kitData = [
   {
     id: "tshirt",
-    name: "T-shirt",
+    name: "kit_tshirt",
     image: require("../../assets/png/t-shirt.png"),
     chest: [39, 41, 42.5, 44, 45.5, 48.5],
     length: [28.5, 29, 29.5, 29.75, 30, 31],
   },
   {
     id: "shirt",
-    name: "Full Shirt",
+    name: "kit_full_shirt",
     image: require("../../assets/png/full-sleeve.png"),
     chest: [39, 41, 42.5, 44, 45.5, 48.5],
     length: [28.5, 29, 29.5, 29.75, 30, 31],
   },
   {
     id: "jacket",
-    name: "Jacket",
+    name: "kit_jacket",
     image: require("../../assets/png/full-sleeve.png"),
     chest: [39, 41, 42.5, 44, 45.5, 48.5],
     length: [28.5, 29, 29.5, 29.75, 30, 31],
   },
   {
     id: "pants",
-    name: "Pants",
+    name: "kit_pants",
     image: require("../../assets/png/pant.png"),
   },
   {
     id: "raincoat",
-    name: "Raincoat",
+    name: "kit_raincoat",
     image: require("../../assets/png/rain-cote.png"),
   },
   {
     id: "bag",
-    name: "Bag",
+    name:"kit_bag",
     image: require("../../assets/png/bag.png"),
     isBoolean: true,
   },
@@ -62,7 +63,6 @@ const kitData = [
 
 const DeliveryKitForm = () => {
   const [selectedItem, setSelectedItem] = useState(null);
-
   const {
     submitDeliveryKit,
     loading,
@@ -73,6 +73,8 @@ const DeliveryKitForm = () => {
   } = useOnboardingStore();
   const { user } = useAuthStore();
   const { resetSelection } = useOnboardingStore.getState();
+
+  const {t}= useTranslation();
 
   /* ---------------- SELECT SIZE ---------------- */
 
@@ -129,7 +131,7 @@ const DeliveryKitForm = () => {
 
       Toast.show({
         type: "success",
-        text1: "Request submitted 🎉",
+        text1: `${t("request_submitted")}`,
       });
       resetSelection();
       setTimeout(() => {
@@ -139,7 +141,7 @@ const DeliveryKitForm = () => {
       console.log(error);
       Toast.show({
         type: "error",
-        text1: "Something went wrong",
+        text1: `${t("something_wrong")}`,
       });
     }
   };
@@ -152,7 +154,7 @@ const DeliveryKitForm = () => {
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
-      <BottomDrawer heightPercent={0.8} headerTitle="DearDabba Delivery KIT">
+      <BottomDrawer heightPercent={0.8} headerTitle={t("delivery_kit_title")}>
         <ScrollView showsVerticalScrollIndicator={false}>
           {/* -------- LIST -------- */}
           {!selectedItem &&
@@ -170,16 +172,16 @@ const DeliveryKitForm = () => {
                   <Image source={item.image} style={styles.icon} />
 
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.itemTitle}>{item.name}</Text>
+                    <Text style={styles.itemTitle}>{t(item.name)}</Text>
 
                     <Text style={styles.subText}>
                       {item.isBoolean
                         ? selection?.bag?.selected
-                          ? "Added ✔"
-                          : "Tap to add"
+                          ? `${t("kit_added")}`
+                          : `${t("kit_tap_to_add")}`
                         : selected?.size
-                          ? `Selected: ${selected.size} ✔`
-                          : "Choose your size"}
+                          ? `${t("kit_selected_size", { size: selected.size })}`
+                          : `${t("kit_choose_size")}`}
                     </Text>
                   </View>
 
@@ -199,7 +201,7 @@ const DeliveryKitForm = () => {
               {selectedItem.chest && (
                 <>
                   <View style={styles.tableRow}>
-                    <Text style={styles.tableLabel}>Size</Text>
+                    <Text style={styles.tableLabel}>{t("size")}</Text>
                     {sizes.map((s) => (
                       <Text key={s} style={styles.tableValue}>
                         {s}
@@ -208,7 +210,7 @@ const DeliveryKitForm = () => {
                   </View>
 
                   <View style={styles.tableRow}>
-                    <Text style={styles.tableLabel}>Chest</Text>
+                    <Text style={styles.tableLabel}>{t("chest")}</Text>
                     {selectedItem.chest.map((c, i) => (
                       <Text key={i} style={styles.tableValue}>
                         {c}
@@ -217,7 +219,7 @@ const DeliveryKitForm = () => {
                   </View>
 
                   <View style={styles.tableRow}>
-                    <Text style={styles.tableLabel}>Length</Text>
+                    <Text style={styles.tableLabel}>{t("length")}</Text>
                     {selectedItem.length.map((l, i) => (
                       <Text key={i} style={styles.tableValue}>
                         {l}
@@ -230,7 +232,7 @@ const DeliveryKitForm = () => {
               {/* SIZE SELECT */}
               {!selectedItem.isBoolean && (
                 <>
-                  <Text style={styles.sizeTitle}>Select Your Size</Text>
+                  <Text style={styles.sizeTitle}>{t("select_size")}</Text>
 
                   <View style={styles.sizeRow}>
                     {sizes.map((s) => (
@@ -261,7 +263,7 @@ const DeliveryKitForm = () => {
 
               {/* DONE BUTTON */}
               <TouchableOpacity style={styles.nextBtn} onPress={saveItem}>
-                <Text style={{ color: "#fff" }}>Done</Text>
+                <Text style={{ color: "#fff" }}>{t("done")}</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -271,7 +273,7 @@ const DeliveryKitForm = () => {
             onPress={() => router.push("/kit-delivery-address")}
           >
             <Text style={styles.addressText}>
-              {address ? `${address.city} ✔` : "Enter Delivery Address"}
+              {address ? `${address.city} ✔` : `${t("enter_delivery_address")}`}
             </Text>
           </TouchableOpacity>
           {/* -------- FINAL SUBMIT -------- */}
@@ -285,7 +287,7 @@ const DeliveryKitForm = () => {
               onPress={handleSubmit}
             >
               <Text style={{ color: "#fff" }}>
-                {loading ? "Submitting..." : "Submit"}
+                {loading ? `${t("submitting")}` : `${t("submit")}`}
               </Text>
             </TouchableOpacity>
           )}

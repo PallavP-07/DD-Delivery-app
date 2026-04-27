@@ -126,5 +126,90 @@
   "manage_catering_menu": "कैटरिंग मेनू प्रबंधित करें",
   "add_dish": "डिश जोड़ें",
   "availability": "उपलब्धता",
-  "manage_tiffin_menu": "टिफिन मेनू प्रबंधित करें"
+  "manage_tiffin_menu": "टिफिन मेनू प्रबंधित करें",
+    "tab_gigs": "गिग्स",
+  "tab_updates": "अपडेट्स",
+
+  "gigs": "गिग्स",
+  "slots_available_soon": "स्लॉट जल्द उपलब्ध होंगे",
+  "my_bookings": "मेरी बुकिंग्स",
+  "confirm_slot": "स्लॉट कन्फर्म करें",
+  "slot_booked_success": "स्लॉट सफलतापूर्वक बुक हो गया",
+  "booking_failed": "बुकिंग विफल",
+  "slot_cancelled": "स्लॉट हटा दिया गया",
+  "cancel_failed": "रद्द करना विफल",
+
+  "slot_available": "उपलब्ध",
+  "slot_booked": "बुक किया गया",
+  "slot_full": "पूरा",
+  "slot_closed": "बंद",
+  "slot_filling_fast": "जल्दी भर रहा है",
+
+  "book": "बुक करें",
+  "booked_count": "{{count}} / {{limit}} बुक किया गया",
+
+  "breakfast": "नाश्ता",
+  "lunch": "दोपहर का भोजन",
+  "snacks": "स्नैक्स",
+  "dinner": "रात का खाना",
+  "midnight": "मध्यरात्रि",
+
+  "not_found_title": "404 - पेज नहीं मिला",
+  "go_home": "होम पर जाएं",
+
+  "select_work_location": "अपनी कार्य स्थान चुनें",
+
+  "delivery_kit_title": "डिलीवरी किट",
+
+  "kit_added": "जोड़ दिया गया ✔",
+  "kit_tap_to_add": "जोड़ने के लिए टैप करें",
+  "kit_selected_size": "चयनित: {{size}} ✔",
+  "kit_choose_size": "अपना साइज चुनें",
+
+  "size": "साइज",
+  "chest": "छाती",
+  "length": "लंबाई",
+
+  "select_size": "अपना साइज चुनें",
+
+  "done": "हो गया",
+  "submit": "सबमिट करें",
+  "submitting": "सबमिट हो रहा है...",
+
+  "enter_delivery_address": "डिलीवरी पता दर्ज करें",
+
+  "request_submitted": "अनुरोध सफलतापूर्वक भेजा गया 🎉",
+  "something_wrong": "कुछ गलत हो गया",
+
+  "kit_tshirt": "टी-शर्ट",
+  "kit_full_shirt": "फुल शर्ट",
+  "kit_jacket": "जैकेट",
+  "kit_pants": "पैंट",
+  "kit_raincoat": "रेनकोट",
+  "kit_bag": "बैग",
+
+  "document_verification": "दस्तावेज़ सत्यापन",
+  "max_file_size": "अधिकतम फ़ाइल आकार: {{size}}MB",
+
+  "aadhar_front": "आधार कार्ड (सामने)",
+  "aadhar_back": "आधार कार्ड (पीछे)",
+  "pan_card": "पैन कार्ड",
+  "driving_license_optional": "ड्राइविंग लाइसेंस (वैकल्पिक)",
+  "selfie": "सेल्फी",
+
+  "upload_photo": "फोटो अपलोड करें",
+  "uploaded": "अपलोड हो गया",
+
+  "uploading": "अपलोड हो रहा है...",
+  "save_proceed": "सहेजें और आगे बढ़ें",
+
+  "documents_uploaded_success": "दस्तावेज़ सफलतापूर्वक अपलोड हुए",
+  "upload_failed": "अपलोड विफल",
+
+  "field_required": "{{field}} आवश्यक है",
+  "file_size_limit": "{{field}} {{size}}MB से कम होना चाहिए",
+
+  "emergency_contact": "आपातकालीन संपर्क",
+  "bank_&_payment_details": "बैंक और भुगतान विवरण",
+  "mute_notifications": "सूचनाएं म्यूट करें"
 }

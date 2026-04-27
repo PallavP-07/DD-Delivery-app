@@ -16,12 +16,12 @@ import { useHistoryStore } from "../../src/store/orderHistoryStore";
 const { width } = Dimensions.get("window");
 const isTablet = width >= 768;
 const formatAmount = (value) => {
-  if (!value) return "0";
-
+  if (value === null || value === undefined) return "0";
   return Number(value).toLocaleString("en-IN");
 };
 const WalletScreen = () => {
-  const { wallet, totalTips, fetchWallet } = useHistoryStore();
+  const { wallet, totalTips, fetchWallet,loading
+   } = useHistoryStore();
 
   useEffect(() => {
     fetchWallet();
@@ -31,6 +31,16 @@ const WalletScreen = () => {
     console.log(type);
   };
 
+  if (loading) {
+  return (
+    <GradientScreen>
+      <CommonHeader title="Wallet" />
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <Text>Loading wallet...</Text>
+      </View>
+    </GradientScreen>
+  );
+}
   return (
     <GradientScreen>
       <CommonHeader title={"Wallet"} />
