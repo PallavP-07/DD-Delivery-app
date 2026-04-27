@@ -60,11 +60,11 @@ const ProfileScreen = () => {
     //   onPress: () => router.push("/(profile)/notifications"),
     // },
     {
-      label: t("my_payment"),
+      label: t("Transactions"),
       icon: (
         <MaterialIcons name="account-balance-wallet" size={moderateScale(22)} />
       ),
-      onPress: () => router.push("/(profile)/payment-screen"),
+      onPress: () => router.push("/(profile)/transactions-screen"),
     },
     {
       label: t("Incentives"),

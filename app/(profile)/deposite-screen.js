@@ -11,11 +11,15 @@ import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, Typography, fontStyle } from "../../src/theme";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
+import { useLocalSearchParams } from "expo-router";
+import { useWalletStore } from "../../src/store/walletStore";
+import RazorpayCheckout from "react-native-razorpay";
+import LottieView from "lottie-react-native";
+import { useHistoryStore } from "../../src/store/orderHistoryStore";
 
 const MIN_AMOUNT = 100;
 
-const formatAmount = (v) =>
-  Number(v || 0).toLocaleString("en-IN");
+const formatAmount = (v) => Number(v || 0).toLocaleString("en-IN");
 
 const DEPOSIT_TYPES = [
   { key: "online", label: "Online", icon: "card-outline" },
@@ -23,12 +27,16 @@ const DEPOSIT_TYPES = [
 ];
 
 const DepositScreen = () => {
-  const pending = 1248; // 👉 replace with API later
-
+  const { createDepositOrder, verifyDeposit, loading } = useWalletStore();
+  const { fetchWallet } = useHistoryStore();
   const [amount, setAmount] = useState("");
   const [depositType, setDepositType] = useState("online");
   const [error, setError] = useState("");
+  const [showSuccess, setShowSuccess] = useState(false);
 
+  const { amount: pendingAmount } = useLocalSearchParams();
+
+  const pending = Number(pendingAmount || 0);
   const numericAmount = Number(amount || 0);
 
   /* ---------------- VALIDATION ---------------- */
@@ -42,8 +50,7 @@ const DepositScreen = () => {
 
   const helperText = useMemo(() => {
     if (!amount) return `Minimum ₹${MIN_AMOUNT}`;
-    if (numericAmount < MIN_AMOUNT)
-      return `Minimum amount is ₹${MIN_AMOUNT}`;
+    if (numericAmount < MIN_AMOUNT) return `Minimum amount is ₹${MIN_AMOUNT}`;
     if (numericAmount > pending)
       return `Cannot exceed ₹${formatAmount(pending)}`;
     return "";
@@ -62,16 +69,67 @@ const DepositScreen = () => {
     setError("");
   };
 
-  const handleDeposit = () => {
+  const handleDeposit = async () => {
     if (!isValid) {
       setError(helperText || "Enter valid amount");
       return;
     }
 
-    if (depositType === "online") {
-      console.log("👉 Razorpay flow:", numericAmount);
-    } else {
-      console.log("👉 Counter deposit marked:", numericAmount);
+    try {
+      const res = await createDepositOrder(numericAmount);
+      const order = res?.data;
+
+      if (!order?.razorpay_order_id) {
+        throw new Error("Order creation failed");
+      }
+
+      const options = {
+        description: "Wallet Deposit",
+        currency: order.currency,
+        key: order.key_id,
+        amount: order.amount,
+        order_id: order.razorpay_order_id,
+        name: "Dear Dabba",
+        theme: { color: "#16a34a" },
+      };
+
+      const payment = await RazorpayCheckout.open(options);
+
+      await verifyDeposit({
+        razorpay_order_id: payment.razorpay_order_id,
+        razorpay_payment_id: payment.razorpay_payment_id,
+        razorpay_signature: payment.razorpay_signature,
+      });
+
+      await fetchWallet();
+
+      // 🎉 show success popup
+      setShowSuccess(true);
+      setAmount("");
+      setError("");
+
+      setTimeout(() => {
+        setShowSuccess(false);
+      }, 2000);
+    } catch (err) {
+      console.log("Deposit Error:", err);
+
+      if (err?.code === 0) {
+        alert("⚠️ Payment cancelled");
+        return;
+      }
+
+      if (err?.description) {
+        alert(`❌ ${err.description}`);
+        return;
+      }
+
+      if (err?.response?.data?.message) {
+        alert(`❌ ${err.response.data.message}`);
+        return;
+      }
+
+      alert("❌ Something went wrong");
     }
   };
 
@@ -86,21 +144,12 @@ const DepositScreen = () => {
         <View style={styles.balanceCard}>
           <View style={styles.rowBetween}>
             <View>
-              <Text style={styles.balanceLabel}>
-                Pending Cash
-              </Text>
-              <Text style={styles.balanceAmount}>
-                ₹{formatAmount(pending)}
-              </Text>
+              <Text style={styles.balanceLabel}>Pending Cash</Text>
+              <Text style={styles.balanceAmount}>₹{formatAmount(pending)}</Text>
             </View>
 
-            <TouchableOpacity
-              style={styles.fullBtn}
-              onPress={handlePayFull}
-            >
-              <Text style={styles.fullBtnText}>
-                Pay Full
-              </Text>
+            <TouchableOpacity style={styles.fullBtn} onPress={handlePayFull}>
+              <Text style={styles.fullBtnText}>Pay Full</Text>
             </TouchableOpacity>
           </View>
 
@@ -113,6 +162,7 @@ const DepositScreen = () => {
         <View style={styles.typeContainer}>
           {DEPOSIT_TYPES.map((item) => {
             const active = depositType === item.key;
+            const isDisabled = item.key === "counter";
 
             return (
               <TouchableOpacity
@@ -120,20 +170,22 @@ const DepositScreen = () => {
                 style={[
                   styles.typeCard,
                   active && styles.typeCardActive,
+                  isDisabled && { opacity: 0.5 },
                 ]}
-                onPress={() => setDepositType(item.key)}
+                onPress={() => {
+                  if (isDisabled) {
+                    alert("🚧 Counter deposit not available yet. Coming soon!");
+                    return;
+                  }
+                  setDepositType(item.key);
+                }}
               >
                 <Ionicons
                   name={item.icon}
                   size={22}
                   color={active ? "#fff" : Colors.primary}
                 />
-                <Text
-                  style={[
-                    styles.typeText,
-                    active && { color: "#fff" },
-                  ]}
-                >
+                <Text style={[styles.typeText, active && { color: "#fff" }]}>
                   {item.label}
                 </Text>
               </TouchableOpacity>
@@ -158,12 +210,7 @@ const DepositScreen = () => {
           </View>
 
           {!!(error || helperText) && (
-            <Text
-              style={[
-                styles.helper,
-                error && { color: "#DC2626" },
-              ]}
-            >
+            <Text style={[styles.helper, error && { color: "#DC2626" }]}>
               {error || helperText}
             </Text>
           )}
@@ -171,15 +218,9 @@ const DepositScreen = () => {
 
         {/* 💡 INFO BOX */}
         <View style={styles.infoBox}>
-          <Ionicons
-            name="information-circle"
-            size={18}
-            color="#2563EB"
-          />
+          <Ionicons name="information-circle" size={18} color="#2563EB" />
           <Text style={styles.infoTextBox}>
-            {depositType === "online"
-              ? "Pay instantly via UPI/Card. Your balance updates immediately."
-              : "Deposit cash at office and mark here. Admin will verify before updating your balance."}
+            Pay instantly via UPI/Card. Your balance updates immediately.
           </Text>
         </View>
 
@@ -187,27 +228,39 @@ const DepositScreen = () => {
         <View style={{ marginTop: "auto" }}>
           <PrimaryButton
             title={
-              depositType === "online"
-                ? `Pay ₹${formatAmount(numericAmount)}`
-                : "Mark as Deposited"
+              loading ? "Processing..." : `Pay ₹${formatAmount(numericAmount)}`
             }
             fullWidth
-            disabled={!isValid}
+            disabled={!isValid || loading}
             onPress={handleDeposit}
           />
         </View>
       </View>
+
+      {/* 🎉 SUCCESS POPUP */}
+      {showSuccess && (
+        <View style={styles.successOverlay}>
+          <View style={styles.successBox}>
+            <LottieView
+              source={require("../../assets/lotti-files/Confetti.json")}
+              autoPlay
+              loop={false}
+              style={{ width: 300, height: 300 }}
+            />
+            <Text style={styles.successText}>Payment Successful 🎉</Text>
+          </View>
+        </View>
+      )}
     </GradientScreen>
   );
 };
 
 export default DepositScreen;
 
+/* ---------------- STYLES ---------------- */
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-  },
+  container: { flex: 1, padding: 20 },
 
   balanceCard: {
     backgroundColor: "#ECFDF5",
@@ -255,7 +308,6 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
   },
 
-  /* 🔁 TYPE */
   typeContainer: {
     flexDirection: "row",
     gap: 10,
@@ -283,10 +335,7 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
   },
 
-  /* INPUT */
-  inputBox: {
-    marginBottom: 20,
-  },
+  inputBox: { marginBottom: 20 },
 
   label: {
     fontSize: Typography.small,
@@ -304,10 +353,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
 
-  rupee: {
-    fontSize: 18,
-    marginRight: 4,
-  },
+  rupee: { fontSize: 18, marginRight: 4 },
 
   input: {
     flex: 1,
@@ -322,7 +368,6 @@ const styles = StyleSheet.create({
     color: Colors.gray600,
   },
 
-  /* INFO */
   infoBox: {
     flexDirection: "row",
     gap: 8,
@@ -336,5 +381,29 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     color: "#1D4ED8",
+  },
+
+  successOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(237, 255, 230, 0.28)",
+  },
+
+  successBox: {
+    alignItems: "center",
+    width: "90%",
+    justifyContent: "flex-end",
+  },
+
+  successText: {
+    marginTop: 10,
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.darkGreen,
   },
 });

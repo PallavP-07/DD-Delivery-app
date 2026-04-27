@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -11,21 +11,74 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
 } from "react-native";
-import { G } from "react-native-svg";
 import CommonHeader from "../../src/components/common/stackHeader";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { Colors, fontStyle, Radius, Typography } from "../../src/theme";
+import { useWalletStore } from "../../src/store/walletStore";
+import { useHistoryStore } from "../../src/store/orderHistoryStore";
+import Toast from "react-native-toast-message";
 
 const QUICK_AMOUNTS = [50, 100, 300, 500, 750, 1000];
+const MIN_AMOUNT = 50;
 
 export default function WithdrawMoney() {
-  const [amount, setAmount] = useState("1000");
+  const { withdraw, loading } = useWalletStore();
+  const { wallet, fetchWallet } = useHistoryStore();
+  const [amount, setAmount] = useState("");
+
+  /* ================= FETCH WALLET ================= */
+  useEffect(() => {
+    fetchWallet();
+  }, []);
+
+  const balance = Number(wallet?.balance || 0);
+  const numericAmount = Number(amount || 0);
+
+  /* ================= VALIDATION ================= */
+
+  const isValid = numericAmount >= MIN_AMOUNT && numericAmount <= balance;
+
+  const getError = () => {
+    if (!amount) return "Enter amount";
+    if (numericAmount < MIN_AMOUNT) return `Minimum ₹${MIN_AMOUNT}`;
+    if (numericAmount > balance) return "Insufficient balance";
+    return "";
+  };
+
+  /* ================= HANDLERS ================= */
 
   const handleQuickSelect = (value) => {
+    if (value > balance) return;
     setAmount(String(value));
   };
 
-  const isValid = Number(amount) > 0;
+  const handleWithdraw = async () => {
+    Keyboard.dismiss();
+
+    if (!isValid) return;
+
+    try {
+      await withdraw(numericAmount);
+
+      // refresh wallet
+      await fetchWallet();
+
+      Toast.show({
+        type: "success",
+        text1: "Withdraw request sent",
+      });
+      // reset
+      setAmount("");
+    } catch (err) {
+      console.log("Withdraw Error:", err);
+      Toast.show({
+        type: "error",
+        text1: err?.message || "Withdraw failed",
+      });
+    }
+  };
+
+  /* ================= UI ================= */
 
   return (
     <GradientScreen>
@@ -37,7 +90,12 @@ export default function WithdrawMoney() {
             style={{ flex: 1 }}
             behavior={Platform.OS === "ios" ? "padding" : "height"}
           >
-            {/* AMOUNT INPUT */}
+            {/* 💰 BALANCE */}
+            <Text style={styles.balanceText}>
+              Available Balance: ₹{balance}
+            </Text>
+
+            {/* 💸 INPUT */}
             <View style={styles.amountBox}>
               <TextInput
                 value={amount}
@@ -49,39 +107,50 @@ export default function WithdrawMoney() {
               />
             </View>
 
-            {/* QUICK BUTTONS */}
+            {/* ⚠️ ERROR */}
+            {!!getError() && <Text style={styles.errorText}>{getError()}</Text>}
+
+            {/* ⚡ QUICK BUTTONS */}
             <View style={styles.quickContainer}>
-              {QUICK_AMOUNTS.map((item) => (
-                <TouchableOpacity
-                  key={item}
-                  style={[
-                    styles.quickBtn,
-                    amount === String(item) && styles.activeQuick,
-                  ]}
-                  onPress={() => handleQuickSelect(item)}
-                >
-                  <Text
+              {QUICK_AMOUNTS.map((item) => {
+                const isDisabled = item > balance;
+
+                return (
+                  <TouchableOpacity
+                    key={item}
                     style={[
-                      styles.quickText,
-                      amount === String(item) && styles.activeQuickText,
+                      styles.quickBtn,
+                      amount === String(item) && styles.activeQuick,
+                      isDisabled && { opacity: 0.4 },
                     ]}
+                    onPress={() => handleQuickSelect(item)}
+                    disabled={isDisabled}
                   >
-                    Rs. {item}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <Text
+                      style={[
+                        styles.quickText,
+                        amount === String(item) && styles.activeQuickText,
+                      ]}
+                    >
+                      ₹{item}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
-            {/* CONTINUE BUTTON */}
+            {/* 🚀 BUTTON */}
             <TouchableOpacity
-              style={[styles.continueBtn, !isValid && { opacity: 0.5 }]}
-              disabled={!isValid}
-              onPress={() => {
-                Keyboard.dismiss();
-                console.log("Withdraw:", amount);
-              }}
+              style={[
+                styles.continueBtn,
+                (!isValid || loading) && { opacity: 0.5 },
+              ]}
+              disabled={!isValid || loading}
+              onPress={handleWithdraw}
             >
-              <Text style={styles.continueText}>Continue</Text>
+              <Text style={styles.continueText}>
+                {loading ? "Processing..." : "Continue"}
+              </Text>
             </TouchableOpacity>
           </KeyboardAvoidingView>
         </TouchableWithoutFeedback>
@@ -90,16 +159,26 @@ export default function WithdrawMoney() {
   );
 }
 
+/* ================= STYLES ================= */
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
 
+  balanceText: {
+    textAlign: "center",
+    marginTop: 10,
+    fontSize: Typography.body,
+    fontFamily: fontStyle.medium,
+    color: Colors.darkGreen,
+  },
+
   amountBox: {
-    margin: 16,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: "#eaeaea",
+    margin: 20,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: "#f6ffec",
   },
 
   input: {
@@ -109,17 +188,26 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
+  errorText: {
+    textAlign: "center",
+    color: "#DC2626",
+    fontSize: 12,
+    marginTop: -10,
+    marginBottom: 10,
+  },
+
   quickContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
     justifyContent: "center",
     marginHorizontal: 10,
+    marginTop: 10,
   },
 
   quickBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingVertical: 4,
+    paddingHorizontal: 14,
     borderRadius: Radius.round,
     borderWidth: 1.4,
     borderColor: Colors.primary,

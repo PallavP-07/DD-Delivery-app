@@ -1,4 +1,4 @@
-import React, { useEffect, useState,useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -40,6 +40,7 @@ import { startOrderAlert, stopOrderAlert } from "../../src/service/orderSound";
 import OnlineToggle from "../../src/components/common/CustomOnlineOfflineButton";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import AppLoader from "../../src/components/common/AppLoader";
+import { useHistoryStore } from "../../src/store/orderHistoryStore";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -50,27 +51,32 @@ const Orders = () => {
     useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [hasLocationAccess, setHasLocationAccess] = useState(true);
-
   const { currentLocation } = useLocationStore();
   const { fetchActiveOrders, activeOrders } = useDeliveryStore();
+  const { wallet, totalTips, fetchWallet, orderHistory, fetchOrderHistory } =
+    useHistoryStore();
   const [showBanner, setShowBanner] = useState(true);
   const [loading, setLoading] = useState(true);
   const [sendingSOS, setSendingSOS] = useState(false);
   const [permissionChecked, setPermissionChecked] = useState(false);
-  //insuranch realated thing//
 
   const isInsuranceRequired =
     profile?.personal_info?.is_insurance_required === 1;
   const isInsuranceFilled = profile?.is_health_insurance_filled === 1;
 
- const isOnline = loading ? false : !!profile?.is_online;
+  const isOnline = loading ? false : !!profile?.is_online;
 
   const router = useRouter();
 
   useEffect(() => {
     const init = async () => {
       try {
-        await Promise.all([getProfile(), fetchActiveOrders()]);
+        await Promise.all([
+          getProfile(),
+          fetchActiveOrders(),
+          fetchWallet(),
+          fetchOrderHistory({}),
+        ]);
       } catch (e) {
         console.log("Init error", e);
       } finally {
@@ -89,15 +95,11 @@ const Orders = () => {
 
   useEffect(() => {
     if (!isOnline || !currentLocation) return;
-
     const now = Date.now();
     const last = lastSentRef.current;
-
     const MIN_TIME = 10000; // 10 sec
     const MIN_DISTANCE = 0.0004; // ~20 meters
-
     const timePassed = now - last.time > MIN_TIME;
-
     const hasMoved =
       last.latitude && last.longitude
         ? Math.abs(currentLocation.latitude - last.latitude) > MIN_DISTANCE ||
@@ -121,75 +123,68 @@ const Orders = () => {
   }, [currentLocation, isOnline]);
 
   const hasActiveOrders = activeOrders?.length > 0;
- 
+
   useDeliverySocket(profile?.id, isOnline, currentLocation);
 
   //sos request send thing///
-const handleSOS = async () => {
-  if (sendingSOS) return;
+  const handleSOS = async () => {
+    if (sendingSOS) return;
 
-  try {
-    setSendingSOS(true);
+    try {
+      setSendingSOS(true);
 
-    // 1. Ask permission
-    const { status } = await Location.requestForegroundPermissionsAsync();
+      // 1. Ask permission
+      const { status } = await Location.requestForegroundPermissionsAsync();
 
-    if (status !== "granted") {
-      Alert.alert(
-        "Permission Required",
-        "Location access is needed to send SOS"
-      );
-      return;
+      if (status !== "granted") {
+        Alert.alert(
+          "Permission Required",
+          "Location access is needed to send SOS",
+        );
+        return;
+      }
+
+      // 2. Get location
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+        timeout: 10000,
+      });
+
+      const coords = location.coords;
+
+      // 3. Send to backend
+      // await sendSOS({
+      //   latitude: coords.latitude,
+      //   longitude: coords.longitude,
+      //   timestamp: new Date().toISOString(),
+      // });
+
+      console.log("🚨 SOS sent:", coords);
+
+      // 4. Success feedback
+      Alert.alert("SOS Sent", "Help request sent successfully");
+    } catch (e) {
+      console.log("SOS error:", e);
+
+      Alert.alert("Error", "Unable to send SOS. Please try again.");
+    } finally {
+      setSendingSOS(false);
     }
-
-    // 2. Get location
-    const location = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High,
-      timeout: 10000,
-    });
-
-    const coords = location.coords;
-
-    // 3. Send to backend
-    // await sendSOS({
-    //   latitude: coords.latitude,
-    //   longitude: coords.longitude,
-    //   timestamp: new Date().toISOString(),
-    // });
-
-    console.log("🚨 SOS sent:", coords);
-
-    // 4. Success feedback
-    Alert.alert("SOS Sent", "Help request sent successfully");
-  } catch (e) {
-    console.log("SOS error:", e);
-
-    Alert.alert(
-      "Error",
-      "Unable to send SOS. Please try again."
-    );
-  } finally {
-    setSendingSOS(false);
-  }
-};
-
-
-useEffect(() => {
-  const check = async () => {
-    const enabled = await ensureLocationEnabled();
-    setLocationEnabled(enabled);
   };
 
-  check();
-
-  const sub = AppState.addEventListener("change", (state) => {
-    if (state === "active") {
-      check();
-    }
-  });
-
-  return () => sub.remove();
-}, []);
+  useEffect(() => {
+    const check = async () => {
+      const enabled = await ensureLocationEnabled();
+      setLocationEnabled(enabled);
+    };
+    check();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        check();
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   // useEffect(() => {
   //   if (!isOnline) return;
@@ -202,36 +197,35 @@ useEffect(() => {
   //   init();
   // }, [isOnline]);
 
-useEffect(() => {
-  let mounted = true;
+  useEffect(() => {
+    let mounted = true;
 
-  const handleTracking = async () => {
-    const ok = await setTrackingState(isOnline);
+    const handleTracking = async () => {
+      const ok = await setTrackingState(isOnline);
 
-    if (mounted) {
-      setHasLocationAccess(ok !== false);
-      setPermissionChecked(true);
-    }
-  };
+      if (mounted) {
+        setHasLocationAccess(ok !== false);
+        setPermissionChecked(true);
+      }
+    };
 
-  handleTracking();
+    handleTracking();
 
-  return () => {
-    mounted = false;
-  };
-}, [isOnline]);
+    return () => {
+      mounted = false;
+    };
+  }, [isOnline]);
 
-if (!permissionChecked) {
-  return <AppLoader label="Checking permissions..." />;
-}
+  if (!permissionChecked) {
+    return <AppLoader label="Checking permissions..." />;
+  }
 
+  if (isOnline && (!hasLocationAccess || !locationEnabled)) {
+    return <LocationBlocked />;
+  }
 
-if (isOnline && (!hasLocationAccess || !locationEnabled)) {
-  return <LocationBlocked />;
-}
-
-  if (loading) {
-    return (
+  {
+    loading && (
       <View style={styles.loaderOverlay}>
         <View style={styles.loaderBox}>
           <LottieView
@@ -271,7 +265,9 @@ if (isOnline && (!hasLocationAccess || !locationEnabled)) {
                   <Text style={styles.name}>
                     {profile?.personal_info?.full_name || "User"}
                   </Text>
-                  <Text style={styles.sub}>0 orders delivered</Text>
+                  <Text style={styles.sub}>
+                    {orderHistory?.length || 0} orders delivered
+                  </Text>
                 </View>
               </View>
 
@@ -288,11 +284,10 @@ if (isOnline && (!hasLocationAccess || !locationEnabled)) {
               <OnlineToggle
                 isOnline={isOnline}
                 onToggle={async () => {
-  const next = !isOnline;
+                  const next = !isOnline;
 
-  await toggleOnlineStatus(next);
- 
-}}
+                  await toggleOnlineStatus(next);
+                }}
               />
             </View>
           </LinearGradient>
@@ -340,7 +335,7 @@ if (isOnline && (!hasLocationAccess || !locationEnabled)) {
                     />
                     <View>
                       <Text style={styles.cardLabel}>Total Tips</Text>
-                      <Text style={styles.value}>₹0</Text>
+                      <Text style={styles.value}>₹ {totalTips || "0.00"}</Text>
                     </View>
                   </View>
                 </LinearGradient>
@@ -356,7 +351,9 @@ if (isOnline && (!hasLocationAccess || !locationEnabled)) {
                     />
                     <View>
                       <Text style={styles.cardLabel}>Wallet</Text>
-                      <Text style={styles.value}>₹0</Text>
+                      <Text style={styles.value}>
+                        ₹ {wallet?.balance || "0.00"}
+                      </Text>
                     </View>
                   </View>
                 </LinearGradient>
@@ -420,7 +417,7 @@ if (isOnline && (!hasLocationAccess || !locationEnabled)) {
 
                             <View style={styles.earnBox}>
                               <Text style={styles.earnText}>
-                                ₹{order.summary.deliveryFee}
+                                ₹{order?.summary?.deliveryFee}
                               </Text>
                             </View>
                           </View>
@@ -436,7 +433,8 @@ if (isOnline && (!hasLocationAccess || !locationEnabled)) {
                               color={Colors.gray600}
                             />
                             <Text style={styles.address} numberOfLines={1}>
-                              {order?.customer.address}
+                              {order?.customer?.address ||
+                                "Address not available"}
                             </Text>
                           </View>
 
@@ -796,7 +794,7 @@ const styles = StyleSheet.create({
   },
   loaderOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(73, 204, 16, 0.46)", // 🌿 light green transparent
+    backgroundColor: "rgba(75, 144, 0, 0.12)", // 👈 ADD THIS (transparent dark overlay)
     justifyContent: "center",
     alignItems: "center",
     zIndex: 999,

@@ -1,63 +1,4 @@
-// import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-// import { FeedbackModal } from "../../src/components/Orders/DeliveryFeedback";
-// import { useState } from "react";
-
-// export default function Gigs() {
-//   const [showFeedback, setShowFeedback] = useState(false);
-
-//   return (
-//     <View style={styles.container}>
-//       <Text style={styles.title}>Gigs Screen</Text>
-
-//       {/* 🔥 Button */}
-//       <TouchableOpacity
-//         style={styles.button}
-//         onPress={() => setShowFeedback(true)}
-//       >
-//         <Text style={styles.buttonText}>Give Feedback</Text>
-//       </TouchableOpacity>
-
-//       {/* 🔥 Modal */}
-//       <FeedbackModal
-//         visible={showFeedback}
-//         onClose={() => setShowFeedback(false)}
-//         defaultContact="rider@example.com"
-//         onSubmit={(data) => {
-//           console.log("API payload:", data);
-//         }}
-//       />
-//     </View>
-//   );
-// }
-// const styles = StyleSheet.create({
-//   container: {
-//     flex: 1,
-//     justifyContent: "center",
-//     alignItems: "center",
-//   },
-
-//   title: {
-//     fontSize: 18,
-//     marginBottom: 20,
-//   },
-
-//   button: {
-//     backgroundColor: "#4CAF50",
-//     paddingVertical: 12,
-//     paddingHorizontal: 20,
-//     borderRadius: 10,
-//   },
-
-//   buttonText: {
-//     color: "#fff",
-//     fontSize: 16,
-//     fontWeight: "600",
-//   },
-// });
-
-
-
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -65,118 +6,175 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
+  Alert,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
-import { Colors, fontStyle, Typography } from "../../src/theme";
+import { Colors, fontStyle } from "../../src/theme";
+import { useGigsStore } from "../../src/store/gigsStore";
 
-/* 🔥 YOUR ICONS */
+/* ICONS */
 import BreakFastIcon from "../../assets/png/breakfast.png";
 import LunchIcon from "../../assets/png/lunch.png";
 import SnaksIcon from "../../assets/png/snaks.png";
 import DinnerIcon from "../../assets/png/dinner.png";
 import NightFoodIcon from "../../assets/png/night-food.png";
+import Toast from "react-native-toast-message";
 
 /* ---------- HELPERS ---------- */
 
-const formatTime = (hour) => {
-  const h = hour % 12 || 12;
-  const ampm = hour < 12 ? "AM" : "PM";
+const formatTime = (t) => {
+  let h = parseInt(t.split(":")[0]);
+  const ampm = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
   return `${h}${ampm}`;
 };
 
-const generateSlots = () => {
-  const slots = [];
-  let start = 6;
+const formatRange = (s, e) => `${formatTime(s)} - ${formatTime(e)}`;
 
-  for (let i = 0; i < 12; i++) {
-    const end = (start + 2) % 24;
-
-    const booked = Math.floor(Math.random() * 10);
-
-    slots.push({
-      id: i,
-      label: `${formatTime(start)} - ${formatTime(end)}`,
-      start,
-      total: 10,
-      booked,
-      earnings: 80 + Math.floor(Math.random() * 120),
-    });
-
-    start = end;
-  }
-
-  return slots;
+const getType = (h) => {
+  if (h >= 6 && h < 10) return "Breakfast";
+  if (h >= 10 && h < 14) return "Lunch";
+  if (h >= 14 && h < 18) return "Snacks";
+  if (h >= 18 && h < 22) return "Dinner";
+  return "Midnight";
 };
 
 /* ---------- MAIN ---------- */
 
 const GigsScreen = () => {
+  const { slots, myBookings, getSlots, getMyBookings, bookSlot, cancelSlot } =
+    useGigsStore();
+
   const [selected, setSelected] = useState(null);
-  const slots = useMemo(() => generateSlots(), []);
+
+  const today = new Date().toISOString().split("T")[0];
   const currentHour = new Date().getHours();
 
-  const bestSlot = slots.find((s) => s.booked < 5);
+  useEffect(() => {
+    getSlots(today);
+    getMyBookings();
+  }, []);
+
+  /* BOOKED CHECK (NEW STRUCTURE FIX) */
+  const isBooked = (slot) =>
+    myBookings.some(
+      (b) =>
+        b.start_time === slot.start_time &&
+        b.end_time === slot.end_time &&
+        b.date === slot.date,
+    );
+
+  /* GROUP */
+  const grouped = useMemo(() => {
+    const map = {
+      Breakfast: [],
+      Lunch: [],
+      Snacks: [],
+      Dinner: [],
+      Midnight: [],
+    };
+
+    slots.forEach((s) => {
+      const h = parseInt(s.start_time);
+      map[getType(h)].push(s);
+    });
+
+    return map;
+  }, [slots]);
+
+  /* ACTIONS */
+
+  const handleBook = async () => {
+    try {
+      const res = await bookSlot(selected);
+      setSelected(null);
+      console.log("Booking response:", res); // Debug log
+      Alert.alert("Success", "Slot booked successfully ✅");
+      Toast.show({
+        type: "success",
+        text1: "Slot booked successfully ✅",
+      });
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: `${error.message || "Booking failed ❌"}`,
+      });
+    }
+  };
+
+  const handleCancel = async (slot) => {
+    try {
+      await cancelSlot(slot.id);
+      Alert.alert("Cancelled", "Slot removed");
+    } catch (error) {
+      Toast.show({
+        type: "error",
+        text1: `${error.message || "Cancellation failed ❌"}`,
+      });
+    }
+  };
 
   return (
     <GradientScreen>
       <CommonHeader title="Gigs" />
 
       <View style={{ flex: 1 }}>
-        <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
-        >
-          {/* 🔥 HERO CARD */}
-          <View style={styles.hero}>
-            <View>
-              <Text style={styles.heroTitle}>Today’s Earnings</Text>
-              <Text style={styles.heroAmount}>₹320</Text>
-              <Text style={styles.heroSub}>
-                Keep going to unlock bonuses 🚀
-              </Text>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
+          {Object.entries(grouped).map(([title, list]) => (
+            <Section key={title} title={title} icon={getIcon(title)}>
+              {list.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  Slots will be available soon
+                </Text>
+              ) : (
+                <SlotGrid
+                  slots={list}
+                  {...{
+                    selected,
+                    setSelected,
+                    currentHour,
+                    isBooked,
+                    handleCancel,
+                  }}
+                />
+              )}
+            </Section>
+          ))}
+
+          {/* 🔻 MY BOOKINGS (UPDATED UI) */}
+          {myBookings.length > 0 && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>My Bookings</Text>
+
+              {myBookings.map((b) => (
+                <View key={b.id} style={styles.bookingCard}>
+                  <View>
+                    <Text style={styles.bookingTime}>
+                      {formatRange(b.start_time, b.end_time)}
+                    </Text>
+                    {/* <Text style={styles.bookingSub}>
+                      {b.booked_count}/{b.slot_limit} booked
+                    </Text> */}
+                  </View>
+
+                  <TouchableOpacity onPress={() => handleCancel(b)}>
+                    <Ionicons name="trash" size={18} color="#DC2626" />
+                  </TouchableOpacity>
+                </View>
+              ))}
             </View>
-
-            <View style={styles.heroBadge}>
-              <Text style={styles.heroBadgeText}>Active</Text>
-            </View>
-          </View>
-
-          {/* 🍳 SECTIONS */}
-          <Section title="Breakfast" icon={BreakFastIcon}>
-            <SlotGrid {...props(slots, 0, 3, selected, setSelected, currentHour, bestSlot)} />
-          </Section>
-
-          <Section title="Lunch" icon={LunchIcon}>
-            <SlotGrid {...props(slots, 3, 6, selected, setSelected, currentHour, bestSlot)} />
-          </Section>
-
-          <Section title="Snacks" icon={SnaksIcon}>
-            <SlotGrid {...props(slots, 6, 8, selected, setSelected, currentHour, bestSlot)} />
-          </Section>
-
-          <Section title="Dinner" icon={DinnerIcon}>
-            <SlotGrid {...props(slots, 8, 10, selected, setSelected, currentHour, bestSlot)} />
-          </Section>
-
-          <Section title="Midnight" icon={NightFoodIcon}>
-            <SlotGrid {...props(slots, 10, 12, selected, setSelected, currentHour, bestSlot)} />
-          </Section>
+          )}
         </ScrollView>
 
-        {/* 🔻 CTA */}
+        {/* CTA */}
         <View style={styles.bottomBar}>
-          <Text style={styles.selectedText}>
-            {selected !== null
-              ? "Slot selected. Ready to confirm."
-              : "Select a slot to continue"}
-          </Text>
-
           <TouchableOpacity
-            disabled={selected === null}
-            style={[
-              styles.bookBtn,
-              selected === null && { opacity: 0.5 },
-            ]}
+            disabled={!selected}
+            style={[styles.bookBtn, !selected && { opacity: 0.5 }]}
+            onPress={handleBook}
           >
             <Text style={styles.bookText}>Confirm Slot</Text>
           </TouchableOpacity>
@@ -195,79 +193,84 @@ const SlotGrid = ({
   selected,
   setSelected,
   currentHour,
-  bestSlot,
+  isBooked,
+  handleCancel,
 }) => {
   return (
     <View style={styles.grid}>
       {slots.map((slot) => {
-        const isPast = slot.start < currentHour;
-        const isFull = slot.booked >= slot.total;
-        const isSelected = selected === slot.id;
+        const start = parseInt(slot.start_time);
+        const end = parseInt(slot.end_time);
 
-        const available = slot.total - slot.booked;
-        const percent = slot.booked / slot.total;
-        const isBest = bestSlot?.id === slot.id;
+        const isPast = end <= currentHour;
+        const isFull = slot.available === 0;
+        const booked = isBooked(slot);
+        const percent = slot.booked_count / slot.slot_limit;
 
-        const status =
-          isFull
-            ? { label: "Full", color: "#DC2626" }
-            : isPast
-            ? { label: "Past", color: "#9CA3AF" }
-            : percent > 0.7
-            ? { label: "Filling Fast", color: "#F59E0B" }
-            : { label: "Available", color: "#22C55E" };
+        let tag = "Available";
+        let color = "#22C55E";
+
+        if (booked) {
+          tag = "Booked";
+          color = "#2563EB";
+        } else if (isFull) {
+          tag = "Full";
+          color = "#DC2626";
+        } else if (isPast) {
+          tag = "Closed";
+          color = "#9CA3AF";
+        } else if (percent > 0.7) {
+          tag = "Filling Fast";
+          color = "#F59E0B";
+        }
 
         return (
-          <TouchableOpacity
-            key={slot.id}
-            disabled={isPast || isFull}
-            onPress={() => setSelected(slot.id)}
-            style={[
-              styles.slotCard,
-              isSelected && styles.slotActive,
-            ]}
-          >
-            {isBest && (
-              <View style={styles.bestBadge}>
-                <Text style={styles.bestText}>Best</Text>
+          <View key={slot.id} style={styles.slotCard}>
+            {/* TOP */}
+            <View style={styles.rowBetween}>
+              <Text style={styles.slotTime}>
+                {formatRange(slot.start_time, slot.end_time)}
+              </Text>
+
+              <View style={[styles.tag, { backgroundColor: color }]}>
+                <Text style={styles.tagText}>{tag}</Text>
               </View>
-            )}
+            </View>
 
-            <Text style={styles.slotTime}>{slot.label}</Text>
-
-            <Text style={styles.earning}>
-              ₹{slot.earnings} approx
+            {/* COUNT */}
+            <Text style={styles.countText}>
+              {slot.booked_count} / {slot.slot_limit} booked
             </Text>
 
+            {/* PROGRESS */}
             <View style={styles.progressBg}>
               <View
                 style={[
                   styles.progressFill,
-                  {
-                    width: `${percent * 100}%`,
-                    backgroundColor: status.color,
-                  },
+                  { width: `${percent * 100}%`, backgroundColor: color },
                 ]}
               />
             </View>
 
-            <View style={styles.rowBetween}>
-              <Text style={styles.availableText}>
-                {available} left
-              </Text>
-
-              <View
-                style={[
-                  styles.statusBadge,
-                  { backgroundColor: status.color },
-                ]}
+            {/* ACTION */}
+            {!booked && !isFull && !isPast && (
+              <TouchableOpacity
+                style={styles.selectBtn}
+                onPress={() => setSelected(slot.id)}
               >
-                <Text style={styles.statusText}>
-                  {status.label}
-                </Text>
-              </View>
-            </View>
-          </TouchableOpacity>
+                <Text style={styles.selectText}>Book</Text>
+              </TouchableOpacity>
+            )}
+
+            {/* {booked && (
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => handleCancel(slot)}
+              >
+                <Ionicons name="close" size={14} color="#fff" />
+              </TouchableOpacity>
+            )} */}
+          </View>
         );
       })}
     </View>
@@ -276,138 +279,75 @@ const SlotGrid = ({
 
 /* ---------- SECTION ---------- */
 
-const Section = ({ title, icon, children }) => {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <View style={styles.iconWrapper}>
-          <Image source={icon} style={styles.sectionIcon} />
-        </View>
-        <Text style={styles.sectionTitle}>{title}</Text>
-      </View>
-      {children}
+const Section = ({ title, icon, children }) => (
+  <View style={styles.section}>
+    <View style={styles.sectionHeader}>
+      <Image source={icon} style={styles.icon} />
+      <Text style={styles.sectionTitle}>{title}</Text>
     </View>
-  );
+    {children}
+  </View>
+);
+
+const getIcon = (t) => {
+  if (t === "Breakfast") return BreakFastIcon;
+  if (t === "Lunch") return LunchIcon;
+  if (t === "Snacks") return SnaksIcon;
+  if (t === "Dinner") return DinnerIcon;
+  return NightFoodIcon;
 };
-
-/* ---------- HELPER ---------- */
-
-const props = (slots, start, end, selected, setSelected, currentHour, bestSlot) => ({
-  slots: slots.slice(start, end),
-  selected,
-  setSelected,
-  currentHour,
-  bestSlot,
-});
 
 /* ---------- STYLES ---------- */
 
 const styles = StyleSheet.create({
-  hero: {
-    backgroundColor: "#fff",
-    padding: 16,
-    borderRadius: 18,
-    marginBottom: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    elevation: 2,
-  },
-
-  heroTitle: {
-    fontSize: 14,
-    color: "#6B7280",
-  },
-
-  heroAmount: {
-    fontSize: 28,
-    fontFamily: fontStyle.bold,
-    color: Colors.primary,
-  },
-
-  heroSub: {
-    fontSize: 12,
-    color: "#6B7280",
-  },
-
-  heroBadge: {
-    backgroundColor: "#DCFCE7",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    alignSelf: "flex-start",
-  },
-
-  heroBadgeText: {
-    color: "#16A34A",
-    fontSize: 12,
-    fontFamily: fontStyle.semiBold,
-  },
-
   section: {
     backgroundColor: "#fff",
     padding: 14,
     borderRadius: 16,
     marginBottom: 16,
-    elevation: 1,
   },
 
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
     marginBottom: 10,
   },
 
-  iconWrapper: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: Colors.gray50,
-    alignItems: "center",
-    justifyContent: "center",
+  icon: {
+    width: 32,
+    height: 32,
+    marginRight: 8,
+    objectFit: "contain",
   },
 
-  sectionIcon: {
-    width: 28,
-    height: 28,
-    resizeMode: "contain",
-  },
+  sectionTitle: { fontSize: 15, fontFamily: fontStyle.semiBold },
 
-  sectionTitle: {
-    fontSize:Typography.body,
-    fontFamily: fontStyle.semiBold,
-  },
-
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-  },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 
   slotCard: {
     width: "48%",
-    backgroundColor: "#F9FAFB",
     padding: 12,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
+    backgroundColor: "#F9FAFB",
   },
 
-  slotActive: {
-    borderColor: Colors.primary,
-    backgroundColor: "#ECFDF5",
+  rowBetween: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
 
-  slotTime: {
-    fontSize: 13,
-    fontFamily: fontStyle.semiBold,
+  slotTime: { fontSize: 13, fontFamily: fontStyle.semiBold },
+
+  countText: { fontSize: 11, color: "#6B7280", marginTop: 4 },
+
+  tag: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
 
-  earning: {
-    fontSize: 11,
-    color: "#6B7280",
-    marginTop: 2,
-  },
+  tagText: { fontSize: 10, color: "#fff", fontWeight: "600" },
 
   progressBg: {
     height: 6,
@@ -416,62 +356,48 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  progressFill: {
-    height: "100%",
+  progressFill: { height: "100%", borderRadius: 6 },
+
+  selectBtn: {
+    marginTop: 8,
+    backgroundColor: Colors.primary,
+    padding: 6,
     borderRadius: 6,
+    alignItems: "center",
   },
 
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 6,
-  },
+  selectText: { fontSize: 11, color: "#fff", fontWeight: "600" },
 
-  availableText: {
-    fontSize: 11,
-    color: "#6B7280",
-  },
-
-  statusBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-
-  statusText: {
-    fontSize: 10,
-    color: "#fff",
-  },
-
-  bestBadge: {
+  cancelBtn: {
     position: "absolute",
     top: 6,
     right: 6,
-    backgroundColor: "#22C55E",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    backgroundColor: "#DC2626",
+    padding: 4,
+    borderRadius: 10,
   },
 
-  bestText: {
-    fontSize: 9,
-    color: "#fff",
+  bookingCard: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 10,
+    backgroundColor: "#F9FAFB",
+    padding: 10,
+    borderRadius: 10,
   },
+
+  bookingTime: { fontSize: 13, fontFamily: fontStyle.semiBold },
+
+  bookingSub: { fontSize: 11, color: "#6B7280" },
+
+  emptyText: { fontSize: 12, color: "#9CA3AF" },
 
   bottomBar: {
     position: "absolute",
     bottom: 0,
-    left: 0,
-    right: 0,
+    width: "100%",
+    paddingHorizontal: 16,
     backgroundColor: "#fff",
-    padding: 16,
-    borderTopWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-
-  selectedText: {
-    fontSize: 13,
-    color: "#6B7280",
   },
 
   bookBtn: {
@@ -479,11 +405,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 12,
     alignItems: "center",
-    marginTop: 8,
   },
 
-  bookText: {
-    color: "#fff",
-    fontFamily: fontStyle.semiBold,
-  },
+  bookText: { color: "#fff" },
 });

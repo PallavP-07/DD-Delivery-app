@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   iconBtn: {
     padding: 8,
     borderRadius: 8,
-    backgroundColor: "#f2f2f2",
+    backgroundColor: "#e3ffdc",
   },
 
   overlay: {

@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function GradientScreen({ children }) {
   return (
     <LinearGradient
-      colors={["#73d24a", "rgb(239, 255, 231)", "#FFFFFF"]}
+      colors={["#73d24a", "rgb(239, 255, 231)", "#ffffff"]}
       locations={[0, 0.6, 1]}
       start={{ x: 0.5, y: 0 }}
       end={{ x: 0.5, y: 1 }}
