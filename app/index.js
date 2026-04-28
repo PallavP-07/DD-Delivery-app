@@ -1,99 +1,114 @@
 import { Redirect } from "expo-router";
-import { useAuthStore } from "../src/store/authStore";
 import AppLoader from "../src/components/common/AppLoader";
-import { useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-// import FirebaseMessagingService from "../src/service/pushNotificationService";
+import FirebaseMessagingService from "../src/service/pushNotificationService";
 
-// import "../src/service/firebaseBackground";
+import "../src/service/firebaseBackground";
+import { useAuthStore } from "../src/store/authStore";
+import { useAgentStore } from "../src/store/agentStore";
 
 export default function Index() {
   const { token, fetchAppStatus, currentScreen, hydrated, profileFetched } =
     useAuthStore();
+  const { profile, getProfile } = useAgentStore();
 
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
-  const [fcmInitialized, setFcmInitialized] = useState(false);
-  console.log(token);
+
+  const isTiffinAgent = profile?.personal_info?.delivery_type === "tiffin";
+
+  const fcmInitializedRef = useRef(false);
+
   /* ---------------- LANGUAGE CHECK ---------------- */
   useEffect(() => {
+    let mounted = true;
+
     const checkLanguage = async () => {
-      const lang = await SecureStore.getItemAsync("LANGUAGE");
-      setHasLanguage(Boolean(lang));
-      setLanguageChecked(true);
+      try {
+        const lang = await SecureStore.getItemAsync("LANGUAGE");
+
+        if (mounted) {
+          setHasLanguage(Boolean(lang));
+          setLanguageChecked(true);
+        }
+      } catch (e) {
+        console.log("Language check error:", e);
+        setLanguageChecked(true);
+      }
     };
 
     checkLanguage();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   /* ---------------- FETCH APP STATUS ---------------- */
- useEffect(() => {
-  let mounted = true;
+  useEffect(() => {
+    if (!token) return;
 
-  const loadStatus = async () => {
-    try {
-      if (token && mounted) {
+    let mounted = true;
+
+    const loadStatus = async () => {
+      try {
         await fetchAppStatus();
+      } catch (e) {
+        console.log("App status error:", e);
       }
-    } catch (e) {
-      console.log("App status error:", e);
-    }
-  };
+    };
 
-  loadStatus();
+    if (mounted) loadStatus();
 
-  return () => {
-    mounted = false;
-  };
-}, [token]);
+    return () => {
+      mounted = false;
+    };
+  }, [token, fetchAppStatus]);
 
-  /* ---------------- FCM SETUP (AFTER LOGIN + READY) ---------------- */
-  // useEffect(() => {
-  //   FirebaseMessagingService.requestUserPermission();
-  // }, []);
+  /* ---------------- FCM INIT (ONLY AFTER LOGIN + PROFILE READY) ---------------- */
+  useEffect(() => {
+    if (!token || !profileFetched || fcmInitializedRef.current) return;
 
-  /*---------------- FCM SETUP (ONLY ONCE AFTER LOGIN) ---------------- */
-  // useEffect(() => {
-  //   if (!token || fcmInitialized) return;
+    const initFCM = async () => {
+      try {
+        console.log("🚀 Initializing FCM...");
 
-  //   const initFCM = async () => {
-  //     try {
-  //       console.log("🚀 Initializing FCM...");
-  //       await  FirebaseMessagingService.requestUserPermission();
-  //       await FirebaseMessagingService.init(); // ✅ ONLY THIS
-  //       console.log("✅ FCM Ready");
-  //       setFcmInitialized(true);
-  //     } catch (e) {
-  //       console.log("❌ FCM init failed:", e);
-  //     }
-  //   };
+        await FirebaseMessagingService.requestUserPermission();
+        await FirebaseMessagingService.init();
 
-  //   initFCM();
-  // }, [token, fcmInitialized]);
-  /* ---------------- LOADING STATES ---------------- */
+        console.log("✅ FCM Ready");
 
+        fcmInitializedRef.current = true;
+      } catch (e) {
+        console.log("❌ FCM init failed:", e);
+      }
+    };
+
+    initFCM();
+  }, [token, profileFetched]);
+
+  /* ---------------- RESET FCM ON LOGOUT ---------------- */
   useEffect(() => {
     if (!token) {
-      setFcmInitialized(false);
+      fcmInitializedRef.current = false;
     }
   }, [token]);
-  // App hydration
-  if (!hydrated) {
-    return <AppLoader label="Initializing..." />;
-  }
+  useEffect(() => {
+    if (token && !profile) {
+      getProfile();
+    }
+  }, [token, profile, getProfile]);
 
-  // Language check
-  if (!languageChecked) {
-    return <AppLoader label="Loading preferences..." />;
+  if (token && !profile) {
+    return <AppLoader label="Loading profile..." />;
   }
-
-  // Wait for backend app state
-  if (token && !profileFetched) {
-    return <AppLoader label="Syncing your account..." />;
+  /* ---------------- GLOBAL LOADING ---------------- */
+  if (!hydrated || !languageChecked || (token && !profileFetched)) {
+    return <AppLoader label="Loading..." />;
   }
 
   /* ---------------- LANGUAGE FLOW ---------------- */
-
   if (!hasLanguage) {
     return <Redirect href="/select-language-screen" />;
   }
@@ -104,24 +119,17 @@ export default function Index() {
   }
 
   /* ---------------- APP FLOW ---------------- */
+  const routes = {
+    TERMS: "/(common)/term-condition",
+    PREFERRED_LOCATION: "/(common)/location-picker",
+    ONBOARDING: "/(onboard)",
+    UNDER_REVIEW: "/(common)/verification-screen",
+    DASHBOARD: isTiffinAgent ? "/(tabs-tiffin)/orders" : "/(tabs)/orders",
+  };
 
-  switch (currentScreen) {
-    case "TERMS":
-      return <Redirect href="/(common)/term-condition" />;
-
-    case "PREFERRED_LOCATION":
-      return <Redirect href="/(common)/location-picker" />;
-
-    case "ONBOARDING":
-      return <Redirect href="/(onboard)" />;
-
-    case "UNDER_REVIEW":
-      return <Redirect href="/(common)/verification-screen" />;
-
-    case "DASHBOARD":
-      return <Redirect href="/(tabs)/orders" />;
-
-    default:
-      return <AppLoader label="Loading..." />;
+  if (routes[currentScreen]) {
+    return <Redirect href={routes[currentScreen]} />;
   }
+
+  return <AppLoader label="Preparing your app..." />;
 }
