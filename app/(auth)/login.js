@@ -96,7 +96,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       // 🔥 Step 1: Ask permission
       // const granted = await FirebaseMessagingService.requestUserPermission();
 
-      let fcmToken = "";
+      // let fcmToken = "";
 
       // // 🔥 Step 2: Get token if allowed
       // if (granted) {

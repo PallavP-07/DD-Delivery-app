@@ -16,7 +16,7 @@ const ConfirmModal = ({
   description,
   image,
   confirmText = "Yes",
-  cancelText = "No",
+  cancelText,
   confirmColor = Colors.primary,
   onConfirm,
   onCancel,
@@ -43,9 +43,11 @@ const ConfirmModal = ({
 
           {/* Buttons */}
           <View style={styles.buttonRow}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={onCancel}>
-              <Text style={styles.cancelText}>{cancelText}</Text>
-            </TouchableOpacity>
+         {cancelText && (
+  <TouchableOpacity style={styles.cancelBtn} onPress={onCancel}>
+    <Text style={styles.cancelText}>{cancelText}</Text>
+  </TouchableOpacity>
+)}
 
             <TouchableOpacity
               style={[styles.confirmBtn, { backgroundColor: confirmColor }]}

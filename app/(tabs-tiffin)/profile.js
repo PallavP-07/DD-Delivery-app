@@ -50,7 +50,7 @@ const ProfileScreen = () => {
   const fullAddress = address
     ? `${address?.room || ""}, ${address?.building_complex_name || ""}, ${address?.landmark || ""}, ${address?.pin_code || ""}`
     : null;
-  const NUM_COLUMNS = 4;
+  const NUM_COLUMNS = 3;
   const SPACING = scale(12);
   const PADDING = scale(16);
   const menuItems = [
@@ -59,13 +59,13 @@ const ProfileScreen = () => {
     //   icon: <Ionicons name="notifications-outline" size={moderateScale(22)} />,
     //   onPress: () => router.push("/(profile)/notifications"),
     // },
-    {
-      label: t("Transactions"),
-      icon: (
-        <MaterialIcons name="account-balance-wallet" size={moderateScale(22)} />
-      ),
-      onPress: () => router.push("/(profile)/transactions-screen"),
-    },
+    // {
+    //   label: t("Transactions"),
+    //   icon: (
+    //     <MaterialIcons name="account-balance-wallet" size={moderateScale(22)} />
+    //   ),
+    //   onPress: () => router.push("/(profile)/transactions-screen"),
+    // },
     {
       label: t("Incentives"),
       icon: <Ionicons name="gift-outline" size={moderateScale(22)} />,
@@ -81,11 +81,11 @@ const ProfileScreen = () => {
       icon: <Ionicons name="bicycle-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/past-deliverys"),
     },
-    {
-      label: t("Wallet"),
-      icon: <Ionicons name="wallet-outline" size={moderateScale(22)} />,
-      onPress: () => router.push("/(profile)/my-wallet"),
-    },
+    // {
+    //   label: t("Wallet"),
+    //   icon: <Ionicons name="wallet-outline" size={moderateScale(22)} />,
+    //   onPress: () => router.push("/(profile)/my-wallet"),
+    // },
     {
       label: t("terms"),
       icon: <Ionicons name="document-text-outline" size={moderateScale(22)} />,

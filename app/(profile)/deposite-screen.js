@@ -16,6 +16,7 @@ import { useWalletStore } from "../../src/store/walletStore";
 import RazorpayCheckout from "react-native-razorpay";
 import LottieView from "lottie-react-native";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
+import ConfirmModal from "../../src/components/ui/ConfirmModel";
 
 const MIN_AMOUNT = 100;
 
@@ -33,6 +34,7 @@ const DepositScreen = () => {
   const [depositType, setDepositType] = useState("online");
   const [error, setError] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showCounterModal, setShowCounterModal] = useState(false);
 
   const { amount: pendingAmount } = useLocalSearchParams();
 
@@ -173,10 +175,10 @@ const DepositScreen = () => {
                   isDisabled && { opacity: 0.5 },
                 ]}
                 onPress={() => {
-                  if (isDisabled) {
-                    alert("🚧 Counter deposit not available yet. Coming soon!");
-                    return;
-                  }
+               if (isDisabled) {
+  setShowCounterModal(true);
+  return;
+}
                   setDepositType(item.key);
                 }}
               >
@@ -251,6 +253,15 @@ const DepositScreen = () => {
           </View>
         </View>
       )}
+      <ConfirmModal
+  visible={showCounterModal}
+  title="Counter Deposit Coming Soon"
+  description="This feature will be available shortly. Please use online payment for now."
+  image={require("../../assets/png/coming-soon.png")} // change path
+  confirmText="Got it!"
+  onConfirm={() => setShowCounterModal(false)}
+  onCancel={() => setShowCounterModal(false)}
+/>
     </GradientScreen>
   );
 };
@@ -280,20 +291,22 @@ const styles = StyleSheet.create({
   balanceLabel: {
     fontSize: Typography.small,
     color: Colors.textDark,
+    fontFamily: fontStyle.semiBold,
   },
 
   balanceAmount: {
     fontSize: 28,
     fontFamily: fontStyle.bold,
     color: Colors.primary,
-    marginTop: 4,
   },
 
   fullBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     backgroundColor: "#DCFCE7",
-    borderRadius: 20,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#7fe8a4",
   },
 
   fullBtnText: {

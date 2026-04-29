@@ -1,30 +1,56 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 
-export function useSmartRefresh({ fetchFn }) {
+export function useScreenRefresh({ fetchFn, minDuration = 500 }) {
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
+
   const isFirst = useRef(true);
+  const isMounted = useRef(true);
+  const isFetching = useRef(false);
+  const lastFetchTime = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   const executeFetch = useCallback(async () => {
+    // 🚫 prevent multiple calls
+    if (isFetching.current) return;
+
+    // 🚫 prevent spam (1s cooldown)
+    if (Date.now() - lastFetchTime.current < 1000) return;
+
+    isFetching.current = true;
+    lastFetchTime.current = Date.now();
+
     try {
       if (isFirst.current) {
-        setLoading(true);
+        isMounted.current && setLoading(true);
       } else {
-        setRefreshing(true);
+        isMounted.current && setRefreshing(true);
       }
 
-      await fetchFn();
+      await Promise.all([
+        fetchFn(),
+        new Promise((res) => setTimeout(res, minDuration)),
+      ]);
     } catch (e) {
-      console.log("Fetch error", e);
+      console.log("Fetch error:", e);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
-      isFirst.current = false;
-    }
-  }, [fetchFn]);
+      if (isMounted.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
 
-  // ✅ auto fetch on focus
+      isFirst.current = false;
+      isFetching.current = false;
+    }
+  }, [fetchFn, minDuration]);
+
+  // ✅ auto fetch on screen focus
   useFocusEffect(
     useCallback(() => {
       executeFetch();

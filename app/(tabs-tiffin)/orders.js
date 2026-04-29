@@ -7,155 +7,149 @@ import {
 } from "react-native";
 import React, { useState, useMemo } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
+import { useRouter } from "expo-router";
 
 const COLORS = {
-  primary: "#2ecc71",
-  light: "#eafaf1",
-  text: "#2c3e50",
-  gray: "#7f8c8d",
+  primary: "#16A34A",
+  light: "#DCFCE7",
+  text: "#111827",
+  gray: "#6B7280",
 };
 
 const INITIAL_ORDERS = [
   {
-    id: 1,
-    name: "Rahul Sharma",
-    address: "Sector 62, Noida",
+    id: "ORD1234",
+    customerName: "Rahul Sharma",
     time: "12:30 PM",
+    meal: "Lunch",
+    totalDays: 30,
+    completedDays: 12,
     status: "pending",
   },
   {
-    id: 2,
-    name: "Anjali Verma",
-    address: "Karol Bagh, Delhi",
+    id: "ORD5678",
+    customerName: "Anjali Verma",
     time: "1:00 PM",
+    meal: "Lunch",
+    totalDays: 30,
+    completedDays: 18,
     status: "picked",
   },
   {
-    id: 3,
-    name: "Vikas Singh",
-    address: "Dwarka, Delhi",
+    id: "ORD9999",
+    customerName: "Vikas Singh",
     time: "12:45 PM",
+    meal: "Dinner",
+    totalDays: 7,
+    completedDays: 7,
     status: "delivered",
-  },
-  {
-    id: 4,
-    name: "Neha Gupta",
-    address: "Lajpat Nagar, Delhi",
-    time: "1:15 PM",
-    status: "pending",
-  },
-  {
-    id: 5,
-    name: "Amit Jain",
-    address: "Rohini, Delhi",
-    time: "12:15 PM",
-    status: "picked",
   },
 ];
 
 export default function Orders() {
   const router = useRouter();
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const [orders] = useState(INITIAL_ORDERS);
 
-  // 🔥 Remove delivered users
+  /* 🔥 remove delivered */
   const activeOrders = useMemo(() => {
     return orders.filter((o) => o.status !== "delivered");
   }, [orders]);
 
-  // 🔥 Sort (pending → picked)
+  /* 🔥 sort */
   const sortedOrders = useMemo(() => {
     const priority = { pending: 0, picked: 1 };
     return [...activeOrders].sort(
-      (a, b) => priority[a.status] - priority[b.status],
+      (a, b) => priority[a.status] - priority[b.status]
     );
   }, [activeOrders]);
 
-  // 🔥 Status update
-  const updateStatus = (id) => {
-    setOrders((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-
-        if (item.status === "pending") return { ...item, status: "picked" };
-        if (item.status === "picked") return { ...item, status: "delivered" };
-
-        return item;
-      }),
-    );
-  };
-
-  const getStatusStyle = (status) => {
+  const getStatusUI = (status) => {
     switch (status) {
       case "picked":
-        return { bg: "#fef5e7", color: "#f39c12", label: "Picked Up" };
+        return { label: "Picked", bg: "#FEF3C7", color: "#F59E0B" };
       default:
-        return { bg: "#fdecea", color: "#e74c3c", label: "Pending Pickup" };
+        return { label: "Pending", bg: "#FEE2E2", color: "#EF4444" };
     }
   };
 
   const renderItem = ({ item }) => {
-    const statusStyle = getStatusStyle(item.status);
+    const status = getStatusUI(item.status);
+    const progress = item.completedDays / item.totalDays;
 
     return (
-      <TouchableOpacity
-        onPress={() => router.push(`/(orders)/tiffin-orders-details`)}
-        style={styles.card}
-      >
-        {/* Top */}
+      <View style={styles.card}>
+        {/* TOP */}
         <View style={styles.rowBetween}>
-          <Text style={styles.name}>{item.name}</Text>
+          <Text style={styles.name}>{item.customerName}</Text>
+          <Text style={styles.orderId}>#{item.id}</Text>
+        </View>
 
-          <View style={[styles.badge, { backgroundColor: statusStyle.bg }]}>
-            <Text style={{ color: statusStyle.color, fontSize: 12 }}>
-              {statusStyle.label}
-            </Text>
+        {/* DELIVERY TIME */}
+        <View style={styles.row}>
+          <Ionicons name="time-outline" size={16} color={COLORS.gray} />
+          <Text style={styles.timeText}>
+            Deliver before {item.time}
+          </Text>
+
+          <View style={styles.mealBadge}>
+            <Text style={styles.mealText}>{item.meal}</Text>
           </View>
         </View>
 
-        {/* Address */}
-        <View style={styles.row}>
-          <Ionicons name="location-outline" size={16} color={COLORS.gray} />
-          <Text style={styles.subText}>{item.address}</Text>
-        </View>
-
-        {/* Time */}
-        <View style={styles.row}>
-          <Ionicons name="time-outline" size={16} color={COLORS.gray} />
-          <Text style={styles.subText}>{item.time}</Text>
-        </View>
-
-        {/* Actions */}
-        <View style={styles.rowBetween}>
-          <Text style={{ color: COLORS.primary, fontSize: 13 }}>
-            View Details
+        {/* PROGRESS */}
+        <View style={{ marginTop: 10 }}>
+          <Text style={styles.progressText}>
+            {item.completedDays}/{item.totalDays} days completed
           </Text>
 
-          <TouchableOpacity
-            onPress={() => updateStatus(item.id)}
-            style={styles.actionBtn}
-          >
-            <Text style={styles.actionText}>
-              {item.status === "pending" ? "Pickup" : "Deliver"}
+          <View style={styles.progressBar}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${progress * 100}%` },
+              ]}
+            />
+          </View>
+        </View>
+
+        {/* BOTTOM */}
+        <View style={styles.rowBetween}>
+          {/* STATUS */}
+          <View style={[styles.badge, { backgroundColor: status.bg }]}>
+            <Text style={{ color: status.color, fontSize: 12 }}>
+              {status.label}
             </Text>
+          </View>
+
+          {/* VIEW DETAILS BUTTON */}
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: "/(orders)/tiffin-orders-details",
+                params: { id: item.id },
+              })
+            }
+            style={styles.detailBtn}
+          >
+            <Text style={styles.detailText}>View Details</Text>
           </TouchableOpacity>
         </View>
-      </TouchableOpacity>
+      </View>
     );
   };
 
   return (
     <GradientScreen>
       <View style={{ padding: 16 }}>
-        <Text style={styles.heading}>Today's Deliveries</Text>
-
-        {/* 👥 Count */}
-        <Text style={styles.subHeading}>{activeOrders.length}/10 Assigned</Text>
+        <Text style={styles.heading}>Today’s Tasks</Text>
+        <Text style={styles.subHeading}>
+          {activeOrders.length} Active Deliveries
+        </Text>
 
         <FlatList
           data={sortedOrders}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item) => item.id}
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
         />
@@ -163,6 +157,8 @@ export default function Orders() {
     </GradientScreen>
   );
 }
+
+/* ---------------- STYLES ---------------- */
 
 const styles = StyleSheet.create({
   heading: {
@@ -179,35 +175,59 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: "#fff",
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 18,
+    padding: 16,
     marginBottom: 14,
-    elevation: 3,
+    elevation: 4,
   },
 
   name: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "600",
     color: COLORS.text,
   },
 
-  subText: {
-    marginLeft: 6,
+  orderId: {
+    fontSize: 12,
     color: COLORS.gray,
+  },
+
+  timeText: {
+    marginLeft: 6,
+    color: COLORS.text,
     fontSize: 13,
+    flex: 1,
   },
 
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 6,
+  mealBadge: {
+    backgroundColor: COLORS.light,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
   },
 
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 10,
+  mealText: {
+    color: COLORS.primary,
+    fontSize: 11,
+    fontWeight: "600",
+  },
+
+  progressText: {
+    fontSize: 12,
+    color: COLORS.gray,
+    marginBottom: 4,
+  },
+
+  progressBar: {
+    height: 6,
+    backgroundColor: "#E5E7EB",
+    borderRadius: 10,
+  },
+
+  progressFill: {
+    height: 6,
+    backgroundColor: COLORS.primary,
+    borderRadius: 10,
   },
 
   badge: {
@@ -216,16 +236,30 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
 
-  actionBtn: {
-    backgroundColor: COLORS.primary,
+  detailBtn: {
+    borderWidth: 1,
+    borderColor: COLORS.primary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
 
-  actionText: {
-    color: "#fff",
+  detailText: {
+    color: COLORS.primary,
     fontSize: 12,
     fontWeight: "600",
+  },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 8,
+  },
+
+  rowBetween: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
   },
 });

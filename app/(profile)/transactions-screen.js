@@ -12,12 +12,12 @@ import { Ionicons } from "@expo/vector-icons";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useWalletStore } from "../../src/store/walletStore";
+import { useScreenRefresh } from "../../src/hooks/useSmartRefresh";
 
 const TransactionsScreen = () => {
   const [activeTab, setActiveTab] = useState("withdraw");
-  const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-
+ 
   const onEndReachedCalledDuringMomentum = useRef(false);
 
   const {
@@ -33,11 +33,16 @@ const TransactionsScreen = () => {
 
   /* ---------------- INIT ---------------- */
 
-  useEffect(() => {
-    getWithdrawHistory(1);
-    getDepositHistory(1);
-  }, []);
+const fetchAll = useCallback(async () => {
+  await Promise.all([
+    getWithdrawHistory(1),
+    getDepositHistory(1),
+  ]);
+}, [getWithdrawHistory, getDepositHistory]);
 
+ const { refreshing, loading, onRefresh } = useScreenRefresh({
+  fetchFn: fetchAll,
+});
   /* ---------------- HELPERS ---------------- */
 
   const formatDate = (date) =>
@@ -55,13 +60,7 @@ const TransactionsScreen = () => {
     return `TXN-${item.id}`;
   };
 
-  /* ---------------- REFRESH ---------------- */
 
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await Promise.all([getWithdrawHistory(1), getDepositHistory(1)]);
-    setRefreshing(false);
-  }, []);
 
   /* ---------------- LOAD MORE ---------------- */
 
@@ -150,6 +149,16 @@ const TransactionsScreen = () => {
     );
   };
 
+  if (loading) {
+  return (
+    <GradientScreen>
+      <CommonHeader title="Transactions" />
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#16a34a" />
+      </View>
+    </GradientScreen>
+  );
+}
   /* ---------------- RENDER ---------------- */
 
   return (

@@ -25,14 +25,12 @@ export default function GradientSplashScreen({ onFinish }) {
 
   return (
     <LinearGradient
-      colors={[Colors.primary, Colors.lightBackground, Colors.background]}
+      colors={[Colors.primary, Colors.lightBackground, Colors.textLight]}
       locations={[0, 0.6, 1]}
-      start={{ x: 0.5, y: 0 }}
-      end={{ x: 0.5, y: 1 }}
       style={styles.container}
     >
       <Image
-        source={require("../../../assets/png/logo.webp")}
+        source={require("../../../assets/png/dd-logo-s.png")}
         style={{
           width: logoSize,
           height: logoSize,
