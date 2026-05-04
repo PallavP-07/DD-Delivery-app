@@ -2,7 +2,7 @@
   "expo": {
     "name": "Rider App",
     "slug": "rider-app",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/dark_orange_enhanced.png",
     "scheme": "riderapp",
@@ -43,7 +43,11 @@
         "ACCESS_BACKGROUND_LOCATION",
         "POST_NOTIFICATIONS",
         "FOREGROUND_SERVICE"
-      ]
+      ],
+       "blockedPermissions": [
+    "READ_MEDIA_IMAGES",
+    "READ_MEDIA_VIDEO"
+  ]
     },
     "web": {
       "output": "static",

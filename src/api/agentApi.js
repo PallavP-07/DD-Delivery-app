@@ -27,4 +27,5 @@ export const agentApi = {
     }),
 
   addOrderFeedback: (data) => api.post(ENDPOINTS.ORDERS.ORDER_FEEDBACK, data),
+  addSosRequest: (data) => api.post(ENDPOINTS.SOS.RAISE_REQUEST, data),
 };

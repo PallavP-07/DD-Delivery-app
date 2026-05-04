@@ -44,11 +44,13 @@ import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import AppLoader from "../../src/components/common/AppLoader";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
 import CashLimitBanner from "../../src/components/common/CashLimitBanner";
+import { agentApi } from "../../src/api/agentApi";
+import Toast from "react-native-toast-message";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
 const isTablet = width >= 768;
-
+let lastSOS = 0;
 const Orders = () => {
   const { getProfile, profile, toggleOnlineStatus } = useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
@@ -61,6 +63,10 @@ const Orders = () => {
   const [sendingSOS, setSendingSOS] = useState(false);
   const [permissionChecked, setPermissionChecked] = useState(false);
   const [localOnline, setLocalOnline] = useState(null);
+  const trackingStartedRef = useRef(false);
+
+
+  const lastCheckRef = useRef(0);
 
   useEffect(() => {
     if (profile?.is_online !== undefined) {
@@ -97,125 +103,197 @@ const Orders = () => {
 
   const hasActiveOrders = activeOrders?.length > 0;
 
-  const stableOnline = useMemo(() => isOnline, [isOnline]);
+const socketEnabled = isOnline && !!profile?.id;
+useDeliverySocket(profile?.id, socketEnabled);
 
-  useDeliverySocket(profile?.id, stableOnline);
+ 
 
-  //sos request send thing///
+const handleSOS = async () => {
+  const now = Date.now();
 
-  const handleSOS = async () => {
-    if (sendingSOS) return;
+  // ⛔ prevent spam (10s cooldown)
+  if (sendingSOS || now - lastSOS < 10000) {
+    return;
+  }
 
-    try {
-      setSendingSOS(true);
+  lastSOS = now;
+  setSendingSOS(true);
 
-      // ✅ Step 1: Permission check
-      const hasPermission = await checkAndRequestPermission();
-
-      if (!hasPermission) {
-        Alert.alert(
-          "Permission Required",
-          "Location access is needed to send SOS",
-          [
-            { text: "Cancel" },
-            {
-              text: "Open Settings",
-              onPress: () => Linking.openSettings(),
-            },
-          ],
-        );
-        return;
-      }
-
-      // ✅ Step 2: Check GPS enabled
-      const isEnabled = await ensureLocationEnabled();
-
-      if (!isEnabled) {
-        Alert.alert(
-          "Location Off",
-          "Please enable location services (GPS) to send SOS",
-          [
-            { text: "Cancel" },
-            {
-              text: "Open Settings",
-              onPress: () => Linking.openSettings(),
-            },
-          ],
-        );
-        return;
-      }
-
-      // ✅ Step 3: Get current location
-      const location = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
-        timeout: 10000,
-      });
-
-      const coords = location.coords;
-
-      // 🧪 TEMP (until API added)
-      console.log("🚨 SOS sent:", coords);
-
-      // ✅ Step 4: Success feedback
-      Alert.alert("SOS Sent", "Help request sent successfully");
-
-      // 🔥 FUTURE API PLACE
-      /*
-    await sendSOS({
-      latitude: coords.latitude,
-      longitude: coords.longitude,
-      timestamp: new Date().toISOString(),
+  try {
+    // ⚡ immediate feedback
+    Toast.show({
+      type: "info",
+      text1: "Sending SOS...",
     });
-    */
-    } catch (e) {
-      console.log("SOS error:", e);
 
-      // 🔍 Better error handling
-      if (e.message?.includes("timeout")) {
-        Alert.alert("Timeout", "Couldn't fetch location. Try again.");
-      } else {
-        Alert.alert("Error", "Unable to send SOS. Please try again.");
+    let coords = null;
+
+    // ✅ 1. Try cached location (FAST)
+    try {
+      const lastLocation = await Location.getLastKnownPositionAsync();
+      if (lastLocation?.coords) {
+        coords = lastLocation.coords;
       }
-    } finally {
-      setSendingSOS(false);
+    } catch (e) {
+      console.log("LastKnownLocation failed:", e);
+    }
+
+    // ✅ 2. Fallback to fresh GPS (if needed)
+    if (!coords) {
+      try {
+        const freshLocation = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          timeout: 7000,
+        });
+
+        coords = freshLocation.coords;
+      } catch (e) {
+        console.log("Fresh GPS failed:", e);
+      }
+    }
+
+    // ❌ if still no location → stop
+    if (!coords) {
+      throw new Error("Unable to fetch location");
+    }
+
+    const payload = {
+      current_lat: coords.latitude,
+      current_long: coords.longitude,
+      timestamp: new Date().toISOString(), // 🧠 useful for backend
+    };
+
+    // ✅ 3. API call with retry (important)
+    let response;
+    try {
+      response = await agentApi.addSosRequest(payload);
+    } catch (err) {
+      console.log("Retrying SOS...");
+
+      // 🔁 retry once
+      response = await agentApi.addSosRequest(payload);
+    }
+
+    console.log("SOS Response:", response);
+
+    Toast.show({
+      type: "success",
+      text1: "SOS Sent",
+      text2: response?.message || "Help request sent",
+    });
+
+  } catch (e) {
+    console.log("SOS ERROR:", e);
+
+    Toast.show({
+      type: "error",
+      text1: "SOS Failed",
+      text2: e.message || "Please try again",
+    });
+  } finally {
+    setSendingSOS(false);
+  }
+};
+
+  // useEffect(() => {
+  //   const check = async () => {
+  //     const enabled = await ensureLocationEnabled();
+  //     setLocationEnabled(enabled);
+  //   };
+  //   check();
+  //   const sub = AppState.addEventListener("change", (state) => {
+  //     if (state === "active" && isOnline) {
+  //       check();
+  //     }
+  //   });
+  //   return () => {
+  //     sub?.remove();
+  //   };
+  // }, []);
+
+
+useEffect(() => {
+  const handleResume = async () => {
+    console.log("🔄 App resumed → safe recheck");
+      const now = Date.now();
+  if (now - lastCheckRef.current < 1500) return;
+
+  lastCheckRef.current = now;
+
+    const enabled = await ensureLocationEnabled();
+
+    const { status } = await Location.getForegroundPermissionsAsync();
+    const permission = status === "granted";
+
+    setLocationEnabled(enabled);
+    setHasLocationAccess(permission);
+    setPermissionChecked(true);
+
+    // ✅ only start tracking if not already started
+    if (isOnline && permission && enabled && !trackingStartedRef.current) {
+      const ok = await setTrackingState(isOnline);
+      trackingStartedRef.current = ok !== false;
     }
   };
 
-  useEffect(() => {
-    const check = async () => {
-      const enabled = await ensureLocationEnabled();
-      setLocationEnabled(enabled);
-    };
-    check();
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active" && isOnline) {
-        check();
-      }
-    });
-    return () => {
-      sub?.remove();
-    };
-  }, []);
+  handleResume();
 
-  useEffect(() => {
-    if (isOnline === null) return;
-    let mounted = true;
+  const sub = AppState.addEventListener("change", (state) => {
+    if (state === "active") {
+      handleResume();
+    }
+  });
 
-    const handleTracking = async () => {
-      const ok = await setTrackingState(isOnline);
+  return () => sub.remove();
+}, [isOnline]);
 
-      if (mounted) {
-        setHasLocationAccess(ok !== false);
-        setPermissionChecked(true);
-      }
-    };
+useEffect(() => {
+  if (!isOnline) {
+    trackingStartedRef.current = false;
+  }
+}, [isOnline]);
 
-    handleTracking();
+  // useEffect(() => {
+  //   if (isOnline === null) return;
+  //   let mounted = true;
 
-    return () => {
-      mounted = false;
-    };
-  }, [isOnline]);
+  //   const handleTracking = async () => {
+  //     const ok = await setTrackingState(isOnline);
+
+  //     if (mounted) {
+  //       setHasLocationAccess(ok !== false);
+  //       setPermissionChecked(true);
+  //     }
+  //   };
+
+  //   handleTracking();
+
+  //   return () => {
+  //     mounted = false;
+  //   };
+  // }, [isOnline]);
+
+useEffect(() => {
+  if (isOnline === null) return;
+
+  const handleTracking = async () => {
+    if (!isOnline) {
+      trackingStartedRef.current = false;
+      return;
+    }
+
+    if (trackingStartedRef.current) return; // ⛔ prevent duplicate
+
+    const ok = await setTrackingState(isOnline);
+
+    trackingStartedRef.current = ok !== false;
+    setHasLocationAccess(ok !== false);
+    setPermissionChecked(true);
+  };
+
+  handleTracking();
+}, [isOnline]);
+
   if (loading || isOnline === null) {
     return <AppLoader label="Loading..." />;
   }
@@ -277,10 +355,6 @@ const Orders = () => {
             </View>
 
             <View style={styles.switchWrapper}>
-              {/* <Switch value={isOnline} onValueChange={toggleOnlineStatus} />
-              <Text style={styles.statusText}>
-                {isOnline ? "Online" : "Offline"}
-              </Text> */}
               <OnlineToggle
                 isOnline={isOnline}
                 onToggle={async () => {

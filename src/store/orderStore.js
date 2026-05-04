@@ -106,7 +106,6 @@ export const useDeliveryStore = create((set, get) => ({
 
   fetchActiveOrders: async () => {
     const res = await agentApi.getActiveOrders();
-    console.log(res.data, "new data without filter");
     const data = res?.data || [];
     const formatted = data.map(formatOrder);
     set({ activeOrders: formatted });

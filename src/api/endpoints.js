@@ -76,4 +76,8 @@ export const ENDPOINTS = {
 
     MY_BOOKINGS: `/api/gigs/my-bookings`,
   },
+
+  SOS:{
+    RAISE_REQUEST: `${BASE}/agent/sos`,
+  }
 };
