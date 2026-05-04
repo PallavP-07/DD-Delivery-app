@@ -187,7 +187,7 @@ const ProfileScreen = () => {
       </View>
       <ConfirmModal
         visible={showLogout}
-        image={require("../../assets/png/logout.png")}
+        image={require("../../assets/png/person.png")}
         title={t("confirm_logout")}
         confirmText={t("logout")}
         cancelText={t("cancel")}

@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
   },
 
   lottie: {
-    width: 200,
-    height: 200,
+    width: 140,
+    height: 140,
   },
 
   title: {

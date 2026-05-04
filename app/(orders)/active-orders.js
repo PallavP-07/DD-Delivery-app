@@ -17,7 +17,6 @@ import { useDeliveryStore } from "../../src/store/orderStore";
 const ActiveOrdersScreen = () => {
   const { orderId, fakeOrderId } = useLocalSearchParams();
   const activeOrders = useDeliveryStore((s) => s.activeOrders);
-
   const order = useMemo(() => {
     return activeOrders.find(
       (o) => String(o.fakeOrderId) === String(fakeOrderId),
@@ -25,6 +24,7 @@ const ActiveOrdersScreen = () => {
   }, [activeOrders, fakeOrderId]);
 
   const currentLocation = useLocationStore((s) => s.currentLocation);
+  console.log(currentLocation);
   const [sheetIndex, setSheetIndex] = useState(0);
   const bottomSheetRef = useRef(null);
   const snapPoints = useMemo(() => ["15%", "45%", "75%"], []);

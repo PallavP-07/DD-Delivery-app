@@ -133,23 +133,33 @@ export const useAuthStore = create((set, get) => ({
         sessionId: otpSessionId || "rider-app",
       });
 
+      // ⚠️ HANDLE CONFLICT FIRST
+      if (res?.conflict) {
+        set({ authLoading: false });
+        return res; // 👈 return early
+      }
+
+      // ❌ SAFETY CHECK
+      if (!res?.token) {
+        set({ authLoading: false });
+        return res;
+      }
+
+      // ✅ ONLY STORE TOKEN WHEN VALID
       await setToken(res.token);
 
       set({
         token: res.token,
-
         authLoading: false,
       });
 
-      // 🔥 Fetch full app state after login
+      // 🔥 Fetch app state
       await get().fetchAppStatus();
 
       return res;
     } catch (e) {
       console.log(e);
-
       set({ authLoading: false });
-
       throw e;
     }
   },

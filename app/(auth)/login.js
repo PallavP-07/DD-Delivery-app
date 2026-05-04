@@ -25,7 +25,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
-// import FirebaseMessagingService from "../../src/service/pushNotificationService";
+import FirebaseMessagingService from "../../src/service/pushNotificationService";
+import { getDeviceId } from "../../src/utils/deviceStorage.";
+import ConfirmModal from "../../src/components/ui/ConfirmModel";
 const OTP_TIMER = 60;
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
@@ -33,6 +35,8 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   const [otp, setOtp] = useState(Array(6).fill(""));
   const [timer, setTimer] = useState(OTP_TIMER);
   const [canResend, setCanResend] = useState(false);
+  const [showConflictModal, setShowConflictModal] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState(null);
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
 
   const isPhoneValid = phone.value.length === 10;
@@ -91,37 +95,80 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
   const handleVerifyOtp = async () => {
     if (!isOtpComplete) return;
-
+    const deviceId = await getDeviceId();
     try {
-      // 🔥 Step 1: Ask permission
-      // const granted = await FirebaseMessagingService.requestUserPermission();
+      const granted = await FirebaseMessagingService.requestUserPermission();
 
-      // let fcmToken = "";
+      let fcmToken = "";
+      if (granted) {
+        fcmToken = await FirebaseMessagingService.getFCMToken();
+      }
 
-      // // 🔥 Step 2: Get token if allowed
-      // if (granted) {
-      //   fcmToken = await FirebaseMessagingService.getFCMToken();
-      //   console.log("🔥 LOGIN FCM TOKEN:", fcmToken);
-      // }
-
-      // 🔥 Step 3: Send to backend
-      await verifyOtp({
+      const payload = {
         mobile_number: phone.value,
         otp: otp.join(""),
-        fcm_token: fcmToken || "fake-token-for-dev", 
+        fcm_token: fcmToken || "fake-token-for-dev",
         isRegistered: true,
-      });
+        device_id: deviceId,
+        force_login: false,
+      };
 
-      Toast.show({
-        type: "success",
-        text1: "Login Successful",
-      });
+      const res = await verifyOtp(payload);
 
-      router.push("/");
-    } catch (e) {
+      // ✅ SUCCESS
+      if (res?.success) {
+        Toast.show({
+          type: "success",
+          text1: "Login Successful",
+        });
+        router.push("/");
+        return;
+      }
+
+      if (res?.conflict) {
+        setPendingPayload(payload);
+        setShowConflictModal(true);
+        return;
+      }
+
+      // ❌ INVALID OTP
       Toast.show({
         type: "error",
         text1: "Invalid OTP",
+      });
+    } catch (e) {
+      console.log("VERIFY ERROR:", e);
+
+      Toast.show({
+        type: "error",
+        text1: "Something went wrong",
+      });
+    }
+  };
+
+  const handleForceLogin = async () => {
+    try {
+      if (!pendingPayload) return;
+
+      const res = await verifyOtp({
+        ...pendingPayload,
+        force_login: true,
+      });
+
+      if (res?.success) {
+        setShowConflictModal(false);
+
+        Toast.show({
+          type: "success",
+          text1: "Logged in on this device",
+        });
+
+        router.push("/");
+      }
+    } catch (e) {
+      Toast.show({
+        type: "error",
+        text1: "Force login failed",
       });
     }
   };
@@ -235,6 +282,17 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
           </View>
         </>
       )}
+
+      <ConfirmModal
+        visible={showConflictModal}
+        image={require("../../assets/png/login-alert.png")}
+        title="Already Logged In"
+        description="You are already logged in on another device. Do you want to continue here?"
+        confirmText="Yes, Sure"
+        cancelText="Cancel"
+        onConfirm={handleForceLogin}
+        onCancel={() => setShowConflictModal(false)}
+      />
     </View>
   );
 };

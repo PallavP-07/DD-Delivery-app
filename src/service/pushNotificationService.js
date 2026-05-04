@@ -2,6 +2,7 @@ import { Platform, PermissionsAndroid } from "react-native";
 import messaging from "@react-native-firebase/messaging";
 import Toast from "react-native-toast-message";
 import FCMTokenStorage from "../utils/fcmTokenStorage";
+import { router } from "expo-router";
 
 class FirebaseMessagingService {
   /* ================= PERMISSION ================= */
@@ -84,6 +85,25 @@ class FirebaseMessagingService {
     return messaging().onMessage(async (remoteMessage) => {
       console.log("📩 Foreground notification:", remoteMessage);
 
+      const type = remoteMessage?.data?.type;
+
+      // 🔥 HANDLE FORCE LOGOUT
+      if (type === "FORCE_LOGOUT") {
+        console.log("🚨 Force logout triggered via FCM");
+
+        const { logout } =
+          require("../store/authStore").useAuthStore.getState();
+
+        await logout();
+        router.replace("/(auth)/login");
+
+        Toast.show({
+          type: "error",
+          text1: remoteMessage?.notification?.title || "Notification",
+          text2: remoteMessage?.notification?.body || "",
+        });
+        return;
+      }
       Toast.show({
         type: "success",
         text1: remoteMessage?.notification?.title || "Notification",
@@ -93,22 +113,52 @@ class FirebaseMessagingService {
   }
 
   /* ================= BACKGROUND CLICK ================= */
-  subscribeNotificationClick() {
-    return messaging().onNotificationOpenedApp((remoteMessage) => {
-      console.log("📬 Opened from background:", remoteMessage);
+  // subscribeNotificationClick() {
+  //   return messaging().onNotificationOpenedApp((remoteMessage) => {
+  //     console.log("📬 Opened from background:", remoteMessage);
 
-      // 👉 Later: navigate based on data
+  //     // 👉 Later: navigate based on data
+  //   });
+  // }
+
+  subscribeNotificationClick() {
+    return messaging().onNotificationOpenedApp(async (remoteMessage) => {
+      const type = remoteMessage?.data?.type;
+
+      if (type === "FORCE_LOGOUT") {
+        const { logout } =
+          require("../store/authStore").useAuthStore.getState();
+
+        await logout();
+
+        const { router } = require("expo-router");
+
+        router.replace("/(auth)/login");
+      }
     });
   }
-
   /* ================= QUIT STATE ================= */
+  // async handleInitialNotification() {
+  //   const remoteMessage = await messaging().getInitialNotification();
+
+  //   if (remoteMessage) {
+  //     console.log("🚀 Opened from quit state:", remoteMessage);
+
+  //     // 👉 Later: deep link navigation
+  //   }
+  // }
+
   async handleInitialNotification() {
     const remoteMessage = await messaging().getInitialNotification();
 
-    if (remoteMessage) {
-      console.log("🚀 Opened from quit state:", remoteMessage);
+    if (remoteMessage?.data?.type === "FORCE_LOGOUT") {
+      const { logout } = require("../store/authStore").useAuthStore.getState();
 
-      // 👉 Later: deep link navigation
+      await logout();
+
+      const { router } = require("expo-router");
+
+      router.replace("/(auth)/login");
     }
   }
 

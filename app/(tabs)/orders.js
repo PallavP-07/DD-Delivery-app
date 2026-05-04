@@ -26,13 +26,15 @@ import { useAgentStore } from "../../src/store/agentStore";
 import OrdersBottomSheet from "../../src/components/common/OrdersBottomSheet";
 import { Animated } from "react-native";
 import { useRouter } from "expo-router";
+import * as Linking from "expo-linking";
+
 import {
   setTrackingState,
   ensureLocationEnabled,
+  checkAndRequestPermission,
 } from "../../src/service/locationService";
 import LocationBlocked from "../../src/components/common/LocationBlocker";
 import LottieView from "lottie-react-native";
-import { useLocationStore } from "../../src/store/locationStore";
 import InsuranceBanner from "../../src/components/ui/InsuranceBanner";
 import { useDeliveryStore } from "../../src/store/orderStore";
 import IncomingOrderModal from "../../src/components/Orders/IncomingOrderModal";
@@ -48,11 +50,9 @@ const isSmallDevice = width < 360;
 const isTablet = width >= 768;
 
 const Orders = () => {
-  const { getProfile, profile, toggleOnlineStatus, updateCurrentLocation } =
-    useAgentStore();
+  const { getProfile, profile, toggleOnlineStatus } = useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [hasLocationAccess, setHasLocationAccess] = useState(true);
-  const { currentLocation } = useLocationStore();
   const { fetchActiveOrders, activeOrders } = useDeliveryStore();
   const { wallet, totalTips, fetchWallet, orderHistory, fetchOrderHistory } =
     useHistoryStore();
@@ -62,19 +62,17 @@ const Orders = () => {
   const [permissionChecked, setPermissionChecked] = useState(false);
   const [localOnline, setLocalOnline] = useState(null);
 
-useEffect(() => {
-  if (profile?.is_online !== undefined) {
-    setLocalOnline(profile.is_online === 1);
-  }
-}, [profile]);
+  useEffect(() => {
+    if (profile?.is_online !== undefined) {
+      setLocalOnline(profile.is_online === 1);
+    }
+  }, [profile]);
 
-const isOnline = localOnline;
+  const isOnline = localOnline;
 
   const isInsuranceRequired =
     profile?.personal_info?.is_insurance_required === 1;
   const isInsuranceFilled = profile?.is_health_insurance_filled === 1;
-
-
 
   const router = useRouter();
 
@@ -97,66 +95,57 @@ const isOnline = localOnline;
     init();
   }, []);
 
-  const lastSentRef = useRef({
-    time: 0,
-    latitude: null,
-    longitude: null,
-  });
-
-  useEffect(() => {
-    if (!isOnline || !currentLocation) return;
-    const now = Date.now();
-    const last = lastSentRef.current;
-    const MIN_TIME = 10000; // 10 sec
-    const MIN_DISTANCE = 0.0004; // ~20 meters
-    const timePassed = now - last.time > MIN_TIME;
-    const hasMoved =
-      last.latitude && last.longitude
-        ? Math.abs(currentLocation.latitude - last.latitude) > MIN_DISTANCE ||
-          Math.abs(currentLocation.longitude - last.longitude) > MIN_DISTANCE
-        : true; // first time always send
-
-    if (timePassed && hasMoved) {
-      updateCurrentLocation({
-        latitude: currentLocation.latitude,
-        longitude: currentLocation.longitude,
-      });
-
-      lastSentRef.current = {
-        time: now,
-        latitude: currentLocation.latitude,
-        longitude: currentLocation.longitude,
-      };
-
-      console.log("📍 Location sent");
-    }
- }, [currentLocation, isOnline, updateCurrentLocation]);
-
   const hasActiveOrders = activeOrders?.length > 0;
 
- const stableOnline = useMemo(() => isOnline, [isOnline]);
+  const stableOnline = useMemo(() => isOnline, [isOnline]);
 
-useDeliverySocket(profile?.id, stableOnline, currentLocation);
+  useDeliverySocket(profile?.id, stableOnline);
 
   //sos request send thing///
+
   const handleSOS = async () => {
     if (sendingSOS) return;
 
     try {
       setSendingSOS(true);
 
-      // 1. Ask permission
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      // ✅ Step 1: Permission check
+      const hasPermission = await checkAndRequestPermission();
 
-      if (status !== "granted") {
+      if (!hasPermission) {
         Alert.alert(
           "Permission Required",
           "Location access is needed to send SOS",
+          [
+            { text: "Cancel" },
+            {
+              text: "Open Settings",
+              onPress: () => Linking.openSettings(),
+            },
+          ],
         );
         return;
       }
 
-      // 2. Get location
+      // ✅ Step 2: Check GPS enabled
+      const isEnabled = await ensureLocationEnabled();
+
+      if (!isEnabled) {
+        Alert.alert(
+          "Location Off",
+          "Please enable location services (GPS) to send SOS",
+          [
+            { text: "Cancel" },
+            {
+              text: "Open Settings",
+              onPress: () => Linking.openSettings(),
+            },
+          ],
+        );
+        return;
+      }
+
+      // ✅ Step 3: Get current location
       const location = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
         timeout: 10000,
@@ -164,21 +153,29 @@ useDeliverySocket(profile?.id, stableOnline, currentLocation);
 
       const coords = location.coords;
 
-      // 3. Send to backend
-      // await sendSOS({
-      //   latitude: coords.latitude,
-      //   longitude: coords.longitude,
-      //   timestamp: new Date().toISOString(),
-      // });
-
+      // 🧪 TEMP (until API added)
       console.log("🚨 SOS sent:", coords);
 
-      // 4. Success feedback
+      // ✅ Step 4: Success feedback
       Alert.alert("SOS Sent", "Help request sent successfully");
+
+      // 🔥 FUTURE API PLACE
+      /*
+    await sendSOS({
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      timestamp: new Date().toISOString(),
+    });
+    */
     } catch (e) {
       console.log("SOS error:", e);
 
-      Alert.alert("Error", "Unable to send SOS. Please try again.");
+      // 🔍 Better error handling
+      if (e.message?.includes("timeout")) {
+        Alert.alert("Timeout", "Couldn't fetch location. Try again.");
+      } else {
+        Alert.alert("Error", "Unable to send SOS. Please try again.");
+      }
     } finally {
       setSendingSOS(false);
     }
@@ -196,14 +193,12 @@ useDeliverySocket(profile?.id, stableOnline, currentLocation);
       }
     });
     return () => {
-  sub?.remove();
-};
+      sub?.remove();
+    };
   }, []);
 
-
-
   useEffect(() => {
-     if (isOnline === null) return;
+    if (isOnline === null) return;
     let mounted = true;
 
     const handleTracking = async () => {
@@ -221,16 +216,16 @@ useDeliverySocket(profile?.id, stableOnline, currentLocation);
       mounted = false;
     };
   }, [isOnline]);
-
+  if (loading || isOnline === null) {
+    return <AppLoader label="Loading..." />;
+  }
   if (!permissionChecked) {
-    return <AppLoader label="Checking permissions..." />;
+    return <AppLoader label="Checking Current Location..." />;
   }
 
   if (isOnline && (!hasLocationAccess || !locationEnabled)) {
     return <LocationBlocked />;
   }
-
-
 
   const handlePressOut = (order) => {
     router.push({
@@ -241,18 +236,18 @@ useDeliverySocket(profile?.id, stableOnline, currentLocation);
 
   return (
     <>
-    {loading && (
-  <View style={styles.loaderOverlay}>
-    <View style={styles.loaderBox}>
-      <LottieView
-        source={require("../../assets/lotti-files/delivery-bike.json")}
-        autoPlay
-        loop
-        style={{ width: 80, height: 80 }}
-      />
-    </View>
-  </View>
-)}
+      {loading && (
+        <View style={styles.loaderOverlay}>
+          <View style={styles.loaderBox}>
+            <LottieView
+              source={require("../../assets/lotti-files/delivery-bike.json")}
+              autoPlay
+              loop
+              style={{ width: 80, height: 80 }}
+            />
+          </View>
+        </View>
+      )}
       <GradientScreen>
         <View style={styles.container}>
           {/* HEADER */}
@@ -288,27 +283,41 @@ useDeliverySocket(profile?.id, stableOnline, currentLocation);
               </Text> */}
               <OnlineToggle
                 isOnline={isOnline}
-  onToggle={async () => {
-  const next = !localOnline;
+                onToggle={async () => {
+                  const next = !localOnline;
 
-  if (next) {
-    const enabled = await ensureLocationEnabled();
-    const ok = await setTrackingState(true);
+                  if (next) {
+                    // ✅ Step 1: permission
+                    const hasPermission = await checkAndRequestPermission();
 
-    if (!enabled || ok === false) {
-      Alert.alert("Location Required", "Enable location to go online");
-      return;
-    }
-  }
+                    if (!hasPermission) {
+                      Alert.alert(
+                        "Permission Required",
+                        "Enable location access",
+                      );
+                      return;
+                    }
 
-  setLocalOnline(next);
+                    // ✅ Step 2: GPS enabled
+                    const enabled = await ensureLocationEnabled();
 
-  try {
-    await toggleOnlineStatus(next);
-  } catch (e) {
-    setLocalOnline(!next);
-  }
-}}
+                    if (!enabled) {
+                      Alert.alert(
+                        "Turn on GPS",
+                        "Please enable location services",
+                      );
+                      return;
+                    }
+                  }
+
+                  setLocalOnline(next);
+
+                  try {
+                    await toggleOnlineStatus(next);
+                  } catch (e) {
+                    setLocalOnline(!next);
+                  }
+                }}
               />
             </View>
           </LinearGradient>
@@ -316,12 +325,12 @@ useDeliverySocket(profile?.id, stableOnline, currentLocation);
             <InsuranceBanner onClose={() => setShowBanner(false)} />
           )}
           <View style={{ paddingHorizontal: 10, marginTop: 8 }}>
-<CashLimitBanner
-  current={wallet?.cash_order || 0}
-  max={wallet?.cash_limit || 2000}
-  onPress={() => router.push("/(profile)/my-wallet")}
-/>
-</View>
+            <CashLimitBanner
+              current={wallet?.cash_order || 0}
+              max={wallet?.cash_limit || 2000}
+              onPress={() => router.push("/(profile)/my-wallet")}
+            />
+          </View>
           {/* BODY */}
 
           <View
