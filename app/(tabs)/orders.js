@@ -65,7 +65,6 @@ const Orders = () => {
   const [localOnline, setLocalOnline] = useState(null);
   const trackingStartedRef = useRef(false);
 
-
   const lastCheckRef = useRef(0);
 
   useEffect(() => {
@@ -103,97 +102,94 @@ const Orders = () => {
 
   const hasActiveOrders = activeOrders?.length > 0;
 
-const socketEnabled = isOnline && !!profile?.id;
-useDeliverySocket(profile?.id, socketEnabled);
+  const socketEnabled = isOnline && !!profile?.id;
+  useDeliverySocket(profile?.id, socketEnabled);
 
- 
+  const handleSOS = async () => {
+    const now = Date.now();
 
-const handleSOS = async () => {
-  const now = Date.now();
-
-  // ⛔ prevent spam (10s cooldown)
-  if (sendingSOS || now - lastSOS < 10000) {
-    return;
-  }
-
-  lastSOS = now;
-  setSendingSOS(true);
-
-  try {
-    // ⚡ immediate feedback
-    Toast.show({
-      type: "info",
-      text1: "Sending SOS...",
-    });
-
-    let coords = null;
-
-    // ✅ 1. Try cached location (FAST)
-    try {
-      const lastLocation = await Location.getLastKnownPositionAsync();
-      if (lastLocation?.coords) {
-        coords = lastLocation.coords;
-      }
-    } catch (e) {
-      console.log("LastKnownLocation failed:", e);
+    // ⛔ prevent spam (10s cooldown)
+    if (sendingSOS || now - lastSOS < 10000) {
+      return;
     }
 
-    // ✅ 2. Fallback to fresh GPS (if needed)
-    if (!coords) {
+    lastSOS = now;
+    setSendingSOS(true);
+
+    try {
+      // ⚡ immediate feedback
+      Toast.show({
+        type: "info",
+        text1: "Sending SOS...",
+      });
+
+      let coords = null;
+
+      // ✅ 1. Try cached location (FAST)
       try {
-        const freshLocation = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-          timeout: 7000,
-        });
-
-        coords = freshLocation.coords;
+        const lastLocation = await Location.getLastKnownPositionAsync();
+        if (lastLocation?.coords) {
+          coords = lastLocation.coords;
+        }
       } catch (e) {
-        console.log("Fresh GPS failed:", e);
+        console.log("LastKnownLocation failed:", e);
       }
+
+      // ✅ 2. Fallback to fresh GPS (if needed)
+      if (!coords) {
+        try {
+          const freshLocation = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+            timeout: 7000,
+          });
+
+          coords = freshLocation.coords;
+        } catch (e) {
+          console.log("Fresh GPS failed:", e);
+        }
+      }
+
+      // ❌ if still no location → stop
+      if (!coords) {
+        throw new Error("Unable to fetch location");
+      }
+
+      const payload = {
+        current_lat: coords.latitude,
+        current_long: coords.longitude,
+        timestamp: new Date().toISOString(), // 🧠 useful for backend
+      };
+
+      // ✅ 3. API call with retry (important)
+      let response;
+      try {
+        response = await agentApi.addSosRequest(payload);
+      } catch (err) {
+        console.log("Retrying SOS...");
+
+        // 🔁 retry once
+        response = await agentApi.addSosRequest(payload);
+      }
+
+      console.log("SOS Response:", response);
+
+      Toast.show({
+        type: "success",
+        text1: "SOS Sent",
+        text2: response?.message || "Help request sent",
+      });
+    } catch (e) {
+      console.log("SOS ERROR:", e);
+
+      Toast.show({
+        type: "error",
+        text1: "SOS Failed",
+        text2: e.message || "Please try again",
+      });
+    } finally {
+      setSendingSOS(false);
     }
-
-    // ❌ if still no location → stop
-    if (!coords) {
-      throw new Error("Unable to fetch location");
-    }
-
-    const payload = {
-      current_lat: coords.latitude,
-      current_long: coords.longitude,
-      timestamp: new Date().toISOString(), // 🧠 useful for backend
-    };
-
-    // ✅ 3. API call with retry (important)
-    let response;
-    try {
-      response = await agentApi.addSosRequest(payload);
-    } catch (err) {
-      console.log("Retrying SOS...");
-
-      // 🔁 retry once
-      response = await agentApi.addSosRequest(payload);
-    }
-
-    console.log("SOS Response:", response);
-
-    Toast.show({
-      type: "success",
-      text1: "SOS Sent",
-      text2: response?.message || "Help request sent",
-    });
-
-  } catch (e) {
-    console.log("SOS ERROR:", e);
-
-    Toast.show({
-      type: "error",
-      text1: "SOS Failed",
-      text2: e.message || "Please try again",
-    });
-  } finally {
-    setSendingSOS(false);
-  }
-};
+  };
 
   // useEffect(() => {
   //   const check = async () => {
@@ -211,47 +207,46 @@ const handleSOS = async () => {
   //   };
   // }, []);
 
-
-useEffect(() => {
-  const handleResume = async () => {
-    console.log("🔄 App resumed → safe recheck");
+  useEffect(() => {
+    const handleResume = async () => {
+      console.log("🔄 App resumed → safe recheck");
       const now = Date.now();
-  if (now - lastCheckRef.current < 1500) return;
+      if (now - lastCheckRef.current < 1500) return;
 
-  lastCheckRef.current = now;
+      lastCheckRef.current = now;
 
-    const enabled = await ensureLocationEnabled();
+      const enabled = await ensureLocationEnabled();
 
-    const { status } = await Location.getForegroundPermissionsAsync();
-    const permission = status === "granted";
+      const { status } = await Location.getForegroundPermissionsAsync();
+      const permission = status === "granted";
 
-    setLocationEnabled(enabled);
-    setHasLocationAccess(permission);
-    setPermissionChecked(true);
+      setLocationEnabled(enabled);
+      setHasLocationAccess(permission);
+      setPermissionChecked(true);
 
-    // ✅ only start tracking if not already started
-    if (isOnline && permission && enabled && !trackingStartedRef.current) {
-      const ok = await setTrackingState(isOnline);
-      trackingStartedRef.current = ok !== false;
+      // ✅ only start tracking if not already started
+      if (isOnline && permission && enabled && !trackingStartedRef.current) {
+        const ok = await setTrackingState(isOnline);
+        trackingStartedRef.current = ok !== false;
+      }
+    };
+
+    handleResume();
+
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        handleResume();
+      }
+    });
+
+    return () => sub.remove();
+  }, [isOnline]);
+
+  useEffect(() => {
+    if (!isOnline) {
+      trackingStartedRef.current = false;
     }
-  };
-
-  handleResume();
-
-  const sub = AppState.addEventListener("change", (state) => {
-    if (state === "active") {
-      handleResume();
-    }
-  });
-
-  return () => sub.remove();
-}, [isOnline]);
-
-useEffect(() => {
-  if (!isOnline) {
-    trackingStartedRef.current = false;
-  }
-}, [isOnline]);
+  }, [isOnline]);
 
   // useEffect(() => {
   //   if (isOnline === null) return;
@@ -273,26 +268,26 @@ useEffect(() => {
   //   };
   // }, [isOnline]);
 
-useEffect(() => {
-  if (isOnline === null) return;
+  useEffect(() => {
+    if (isOnline === null) return;
 
-  const handleTracking = async () => {
-    if (!isOnline) {
-      trackingStartedRef.current = false;
-      return;
-    }
+    const handleTracking = async () => {
+      if (!isOnline) {
+        trackingStartedRef.current = false;
+        return;
+      }
 
-    if (trackingStartedRef.current) return; // ⛔ prevent duplicate
+      if (trackingStartedRef.current) return; // ⛔ prevent duplicate
 
-    const ok = await setTrackingState(isOnline);
+      const ok = await setTrackingState(isOnline);
 
-    trackingStartedRef.current = ok !== false;
-    setHasLocationAccess(ok !== false);
-    setPermissionChecked(true);
-  };
+      trackingStartedRef.current = ok !== false;
+      setHasLocationAccess(ok !== false);
+      setPermissionChecked(true);
+    };
 
-  handleTracking();
-}, [isOnline]);
+    handleTracking();
+  }, [isOnline]);
 
   if (loading || isOnline === null) {
     return <AppLoader label="Loading..." />;
@@ -419,16 +414,22 @@ useEffect(() => {
                 style={styles.bigCard}
               >
                 <View style={styles.bigCardContent}>
-                  <View>
-                    <Text style={styles.cardLabelWhite}>Total Deliveries</Text>
+                  <Text style={styles.cardLabelWhite}>Total Deliveries</Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "flex-end",
+                      gap: 12,
+                    }}
+                  >
                     <Text style={styles.bigValueWhite}>0</Text>
-                  </View>
 
-                  <View style={styles.imageWrapper}>
-                    <Image
-                      source={require("../../assets/png/rider.png")}
-                      style={styles.bigImage}
-                    />
+                    <View style={styles.imageWrapper}>
+                      <Image
+                        source={require("../../assets/png/rider.png")}
+                        style={styles.bigImage}
+                      />
+                    </View>
                   </View>
                 </View>
               </LinearGradient>
@@ -495,7 +496,7 @@ useEffect(() => {
                       fontSize: Typography.body,
                       fontFamily: fontStyle.semiBold,
                       paddingHorizontal: Spacing.md,
-                      marginVertical: Spacing.md,
+                      marginBottom: 12,
                       color: Colors.darkGreen,
                     }}
                   >
@@ -682,22 +683,17 @@ const styles = StyleSheet.create({
     minHeight: 140,
   },
 
-  bigCardContent: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
+  bigCardContent: {},
   imageWrapper: {
-    flexShrink: 1, // 🔥 prevents overflow
-    alignItems: "flex-end",
+    width: 84, // 👈 fixed container size
+    height: 84,
+    alignItems: "center",
     justifyContent: "center",
   },
 
   bigImage: {
-    width: "100%", // 🔥 responsive instead of fixed
-    maxWidth: 80, // 🔥 limit size
-    height: undefined,
-    aspectRatio: 1, // 🔥 maintain ratio
+    width: "100%", // fills wrapper
+    height: "100%",
     resizeMode: "contain",
   },
 
@@ -725,7 +721,7 @@ const styles = StyleSheet.create({
   },
 
   cardLabelWhite: {
-    fontSize: Typography.small,
+    fontSize: Typography.body,
     fontFamily: fontStyle.medium,
     color: Colors.darkGreen,
   },

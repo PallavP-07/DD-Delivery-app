@@ -103,7 +103,7 @@ const DepositScreen = () => {
         razorpay_signature: payment.razorpay_signature,
       });
 
-      await fetchWallet();
+      await fetchWallet(true);
 
       // 🎉 show success popup
       setShowSuccess(true);
@@ -175,10 +175,10 @@ const DepositScreen = () => {
                   isDisabled && { opacity: 0.5 },
                 ]}
                 onPress={() => {
-               if (isDisabled) {
-  setShowCounterModal(true);
-  return;
-}
+                  if (isDisabled) {
+                    setShowCounterModal(true);
+                    return;
+                  }
                   setDepositType(item.key);
                 }}
               >
@@ -254,14 +254,14 @@ const DepositScreen = () => {
         </View>
       )}
       <ConfirmModal
-  visible={showCounterModal}
-  title="Counter Deposit Coming Soon"
-  description="This feature will be available shortly. Please use online payment for now."
-  image={require("../../assets/png/coming-soon.png")} // change path
-  confirmText="Got it!"
-  onConfirm={() => setShowCounterModal(false)}
-  onCancel={() => setShowCounterModal(false)}
-/>
+        visible={showCounterModal}
+        title="Counter Deposit Coming Soon"
+        description="This feature will be available shortly. Please use online payment for now."
+        image={require("../../assets/png/coming-soon.png")} // change path
+        confirmText="Got it!"
+        onConfirm={() => setShowCounterModal(false)}
+        onCancel={() => setShowCounterModal(false)}
+      />
     </GradientScreen>
   );
 };

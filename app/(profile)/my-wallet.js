@@ -20,11 +20,10 @@ const formatAmount = (value) => {
   return Number(value).toLocaleString("en-IN");
 };
 const WalletScreen = () => {
-  const { wallet, totalTips, fetchWallet,loading
-   } = useHistoryStore();
+  const { wallet, totalTips, fetchWallet, loading } = useHistoryStore();
 
   useEffect(() => {
-    fetchWallet();
+    fetchWallet(true);
   }, []);
 
   const handlePress = (type) => {
@@ -32,15 +31,17 @@ const WalletScreen = () => {
   };
 
   if (loading) {
-  return (
-    <GradientScreen>
-      <CommonHeader title="Wallet" />
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Text>Loading wallet...</Text>
-      </View>
-    </GradientScreen>
-  );
-}
+    return (
+      <GradientScreen>
+        <CommonHeader title="Wallet" />
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text>Loading wallet...</Text>
+        </View>
+      </GradientScreen>
+    );
+  }
   return (
     <GradientScreen>
       <CommonHeader title={"Wallet"} />
@@ -216,7 +217,6 @@ const styles = StyleSheet.create({
   /* ===== BODY ===== */
   body: {
     flex: 1,
-    padding: 16,
     marginTop: 50,
   },
 
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   },
   depositWrapper: {
     position: "absolute",
-    bottom: 20,
+    bottom: 40,
     left: 20,
     right: 20,
 

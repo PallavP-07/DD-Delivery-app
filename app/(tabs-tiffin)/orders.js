@@ -60,7 +60,7 @@ export default function Orders() {
   const sortedOrders = useMemo(() => {
     const priority = { pending: 0, picked: 1 };
     return [...activeOrders].sort(
-      (a, b) => priority[a.status] - priority[b.status]
+      (a, b) => priority[a.status] - priority[b.status],
     );
   }, [activeOrders]);
 
@@ -88,9 +88,7 @@ export default function Orders() {
         {/* DELIVERY TIME */}
         <View style={styles.row}>
           <Ionicons name="time-outline" size={16} color={COLORS.gray} />
-          <Text style={styles.timeText}>
-            Deliver before {item.time}
-          </Text>
+          <Text style={styles.timeText}>Deliver before {item.time}</Text>
 
           <View style={styles.mealBadge}>
             <Text style={styles.mealText}>{item.meal}</Text>
@@ -105,10 +103,7 @@ export default function Orders() {
 
           <View style={styles.progressBar}>
             <View
-              style={[
-                styles.progressFill,
-                { width: `${progress * 100}%` },
-              ]}
+              style={[styles.progressFill, { width: `${progress * 100}%` }]}
             />
           </View>
         </View>
