@@ -68,11 +68,14 @@ const Orders = () => {
 
   const lastCheckRef = useRef(0);
 
-  useEffect(() => {
-    if (profile?.is_online !== undefined) {
-      setLocalOnline(profile.is_online === 1);
-    }
-  }, [profile]);
+ useEffect(() => {
+  if (
+    profile?.is_online !== undefined &&
+    localOnline === null
+  ) {
+    setLocalOnline(profile.is_online === 1);
+  }
+}, [profile]);
 
   const isOnline = localOnline;
 
@@ -215,6 +218,8 @@ const handleSOS = async () => {
 useEffect(() => {
   const handleResume = async () => {
     console.log("🔄 App resumed → safe recheck");
+
+    
       const now = Date.now();
   if (now - lastCheckRef.current < 1500) return;
 
@@ -229,11 +234,25 @@ useEffect(() => {
     setHasLocationAccess(permission);
     setPermissionChecked(true);
 
-    // ✅ only start tracking if not already started
-    if (isOnline && permission && enabled && !trackingStartedRef.current) {
-      const ok = await setTrackingState(isOnline);
-      trackingStartedRef.current = ok !== false;
-    }
+  if (isOnline && permission && enabled && !trackingStartedRef.current) {
+  try {
+    // ✅ warm up GPS first
+    await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+    });
+
+    // small delay helps Android stabilize
+    await new Promise((resolve) => setTimeout(resolve, 800));
+
+    const ok = await setTrackingState(isOnline);
+
+    trackingStartedRef.current = ok !== false;
+  } catch (e) {
+    console.log("❌ GPS warmup failed:", e.message);
+
+    setHasLocationAccess(false);
+  }
+}
   };
 
   handleResume();
@@ -301,9 +320,13 @@ useEffect(() => {
     return <AppLoader label="Checking Current Location..." />;
   }
 
-  if (isOnline && (!hasLocationAccess || !locationEnabled)) {
-    return <LocationBlocked />;
-  }
+if (
+  permissionChecked &&
+  isOnline &&
+  (!hasLocationAccess || !locationEnabled)
+) {
+  return <LocationBlocked />;
+}
 
   const handlePressOut = (order) => {
     router.push({
@@ -360,29 +383,44 @@ useEffect(() => {
                 onToggle={async () => {
                   const next = !localOnline;
 
-                  if (next) {
-                    // ✅ Step 1: permission
-                    const hasPermission = await checkAndRequestPermission();
+                 if (next) {
+  const hasPermission = await checkAndRequestPermission();
 
-                    if (!hasPermission) {
-                      Alert.alert(
-                        "Permission Required",
-                        "Enable location access",
-                      );
-                      return;
-                    }
+if (hasPermission) {
+  try {
+    await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+    });
+  } catch (e) {
+    console.log("GPS warmup failed", e);
+  }
+}
 
-                    // ✅ Step 2: GPS enabled
-                    const enabled = await ensureLocationEnabled();
+  setHasLocationAccess(hasPermission);
 
-                    if (!enabled) {
-                      Alert.alert(
-                        "Turn on GPS",
-                        "Please enable location services",
-                      );
-                      return;
-                    }
-                  }
+  if (!hasPermission) {
+    Alert.alert(
+      "Permission Required",
+      "Enable location access",
+    );
+    return;
+  }
+
+  const enabled = await ensureLocationEnabled();
+
+  setLocationEnabled(enabled);
+
+  if (!enabled) {
+    Alert.alert(
+      "Turn on GPS",
+      "Please enable location services",
+    );
+    return;
+  }
+
+  // ✅ IMPORTANT
+  setPermissionChecked(true);
+}
 
                   setLocalOnline(next);
 
@@ -487,8 +525,9 @@ useEffect(() => {
               ) : hasActiveOrders ? (
                 // 🟢 ACTIVE ORDERS
                 <ScrollView
-                  style={{ width: "100%", marginTop: 20 }}
-                  showsVerticalScrollIndicator={false}
+                    style={{ flex: 1, width: "100%", marginTop: 20 }}
+  contentContainerStyle={{ paddingBottom: 120 }}
+  showsVerticalScrollIndicator={false}
                 >
                   <Text
                     style={{
@@ -749,7 +788,8 @@ const styles = StyleSheet.create({
   },
 
   illustrationBox: {
-    alignItems: "center",
+   alignItems:"center",
+    flex:1,
   },
   illustration: {
     width: "60%",

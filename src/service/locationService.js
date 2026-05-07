@@ -22,7 +22,7 @@ const shouldSendToServer = (coords) => {
   const timePassed = now - lastSent.time > MIN_TIME;
 
   const moved =
-    !lastSent.latitude ||
+    lastSent.latitude === null ||
     Math.abs(coords.latitude - lastSent.latitude) > MIN_DISTANCE ||
     Math.abs(coords.longitude - lastSent.longitude) > MIN_DISTANCE;
 
@@ -41,63 +41,126 @@ const getTrackingConfig = (isOnDelivery = false) => ({
 
 export const startTracking = async (isOnDelivery = false) => {
   try {
-    // 📍 Get initial location (VERY IMPORTANT)
-    const initial = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High,
-    });
-
-    useLocationStore.getState().setCurrentLocation(initial.coords);
-
-    // 🛑 Clear old subscription
+    // ✅ prevent duplicate tracking
     if (subscription) {
-      subscription.remove();
+      try {
+        subscription.remove();
+      } catch (e) {}
+
+      subscription = null;
+
+      // Android stabilization
+      await new Promise((resolve) => setTimeout(resolve, 300));
     }
+
+    // ✅ check/request permission
+    let permission =
+      await Location.getForegroundPermissionsAsync();
+
+    if (!permission.granted) {
+      permission =
+        await Location.requestForegroundPermissionsAsync();
+    }
+
+    if (!permission.granted) {
+      console.log("❌ Permission denied");
+      return false;
+    }
+
+    // ✅ GPS enabled check
+    const enabled =
+      await Location.hasServicesEnabledAsync();
+
+    if (!enabled) {
+      console.log("❌ GPS disabled");
+      return false;
+    }
+
+    // ✅ Android GPS warmup
+    await new Promise((resolve) => setTimeout(resolve, 700));
+
+    // ✅ try cached location first
+    let initial =
+      await Location.getLastKnownPositionAsync();
+
+    // fallback fresh GPS
+    if (!initial) {
+      initial =
+        await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+    }
+
+    if (!initial?.coords) {
+      throw new Error("Initial location unavailable");
+    }
+
+    useLocationStore
+      .getState()
+      .setCurrentLocation(initial.coords);
 
     const config = getTrackingConfig(isOnDelivery);
 
-    subscription = await Location.watchPositionAsync(
-      config,
-      async (location) => {
-        const coords = location.coords;
+    subscription =
+      await Location.watchPositionAsync(
+        config,
+        async (location) => {
+          const coords = location?.coords;
 
-        // 🧠 Always update UI store
-        useLocationStore.getState().setCurrentLocation(coords);
+          // ✅ invalid coords protection
+          if (
+            coords?.latitude == null ||
+            coords?.longitude == null
+          ) {
+            return;
+          }
 
-        const { is_online, updateCurrentLocation } = useAgentStore.getState();
+          // ✅ update UI store
+          useLocationStore
+            .getState()
+            .setCurrentLocation(coords);
 
-        // 🚫 Only send if online
-        if (!is_online) return;
+          const {
+            is_online,
+            updateCurrentLocation,
+          } = useAgentStore.getState();
 
-        // 🚀 Throttle logic
-        if (shouldSendToServer(coords)) {
-          lastSent = {
-            time: Date.now(),
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-          };
+          // ✅ only send if online
+          if (!is_online) return;
 
-          try {
-            await updateCurrentLocation({
+          // ✅ throttle updates
+          if (shouldSendToServer(coords)) {
+            lastSent = {
+              time: Date.now(),
               latitude: coords.latitude,
               longitude: coords.longitude,
-            });
+            };
 
-            console.log("📡 Location sent");
-          } catch (e) {
-            console.log("❌ Failed to send location");
+            try {
+              await updateCurrentLocation({
+                latitude: coords.latitude,
+                longitude: coords.longitude,
+              });
+
+              console.log("📡 Location sent");
+            } catch (e) {
+              console.log(
+                "❌ Failed to send location:",
+                e.message
+              );
+            }
           }
         }
-      },
-    );
+      );
 
     console.log("✅ Tracking started");
+
     return true;
   } catch (e) {
     console.log("❌ Tracking error:", e.message);
     return false;
   }
 };
-
 /* ================= STOP TRACKING ================= */
 
 export const stopTracking = () => {

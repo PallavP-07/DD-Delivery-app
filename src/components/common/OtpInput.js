@@ -23,25 +23,26 @@ export const OtpInput = ({
   autoFocus = false,
 }) => {
   const inputs = useRef([]);
-  const [focusedIndex, setFocusedIndex] = useState(null);
+  const [focusedIndex, setFocusedIndex] = useState(0);
 
   /* -------- Autofocus -------- */
   useEffect(() => {
     if (autoFocus) {
       InteractionManager.runAfterInteractions(() => {
-        if (inputs.current[0]) inputs.current[0].focus();
+        inputs.current[0]?.focus();
       });
     }
   }, [autoFocus]);
 
-  const HORIZONTAL_PADDING = 34;
-  const GAP = 8;
-  const availableWidth = width - HORIZONTAL_PADDING - GAP * (length - 1);
-  const boxSize = Math.min(54, availableWidth / length);
+  const GAP = 10;
+  const CONTAINER_PADDING = 32;
+
+  const availableWidth = width - CONTAINER_PADDING - GAP * (length - 1);
+  const boxSize = Math.min(56, availableWidth / length);
 
   const triggerComplete = (otpArray) => {
     if (otpArray.every((v) => v !== "")) {
-      if (onComplete) onComplete(otpArray.join(""));
+      onComplete?.(otpArray.join(""));
       Keyboard.dismiss();
     }
   };
@@ -52,16 +53,20 @@ export const OtpInput = ({
 
     let newValue = [...value];
 
-    // Full paste
+    // 🔥 Full paste (entire OTP)
     if (cleanText.length === length) {
-      newValue = cleanText.split("").slice(0, length);
+      newValue = cleanText.slice(0, length).split("");
       onChange(newValue);
-      inputs.current[length - 1]?.focus();
+
+      setTimeout(() => {
+        inputs.current[length - 1]?.focus();
+      }, 50);
+
       triggerComplete(newValue);
       return;
     }
 
-    // Partial paste
+    // 🔥 Partial paste
     if (cleanText.length > 1) {
       cleanText.split("").forEach((char, i) => {
         if (index + i < length) {
@@ -72,13 +77,16 @@ export const OtpInput = ({
       onChange(newValue);
 
       const nextIndex = Math.min(index + cleanText.length, length - 1);
-      inputs.current[nextIndex]?.focus();
+
+      setTimeout(() => {
+        inputs.current[nextIndex]?.focus();
+      }, 50);
 
       triggerComplete(newValue);
       return;
     }
 
-    // Single input
+    // 🔥 Single digit input
     newValue[index] = cleanText;
     onChange(newValue);
 
@@ -92,16 +100,14 @@ export const OtpInput = ({
   const handleBackspace = (index) => {
     const newValue = [...value];
 
+    // First backspace → clear only
     if (value[index]) {
       newValue[index] = "";
       onChange(newValue);
-
-      if (index > 0) {
-        inputs.current[index - 1]?.focus();
-      }
       return;
     }
 
+    // Second backspace → move back
     if (index > 0) {
       inputs.current[index - 1]?.focus();
     }
@@ -135,13 +141,19 @@ export const OtpInput = ({
               secureTextEntry={secure}
               returnKeyType="done"
               autoCorrect={false}
-              caretHidden={false}
-              selectionColor={Colors.primary}
+
+              /* 🔥 Better UX */
+              caretHidden={true}
+              selectionColor="transparent"
+
               textAlign="center"
               textAlignVertical="center"
+
               onFocus={() => setFocusedIndex(index)}
-              onBlur={() => setFocusedIndex(null)}
+              onBlur={() => {}}
+
               onChangeText={(text) => handleChange(text, index)}
+
               onKeyPress={({ nativeEvent }) => {
                 if (nativeEvent.key === "Backspace") {
                   handleBackspace(index);
@@ -161,6 +173,8 @@ const styles = StyleSheet.create({
   containerWrapper: {
     alignItems: "center",
     width: "100%",
+    paddingHorizontal: 16,
+    backgroundColor:"red"
   },
 
   otpLabel: {
@@ -184,11 +198,20 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
     borderWidth: 1.5,
     borderColor: Colors.gray300,
-    padding: 0,
+
+    /* 🔥 Fix Android vertical alignment issue */
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    includeFontPadding: false,
+
+    textAlign: "center",
+    textAlignVertical: "center",
   },
 
   activeInput: {
     borderColor: Colors.primary,
     color: Colors.primary,
+    backgroundColor: "#fff",
+    transform: [{ scale: 1.05 }],
   },
 });
