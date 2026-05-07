@@ -50,9 +50,7 @@ export const useDeliveryStore = create((set, get) => ({
 
   removePendingOrder: (orderId) =>
     set((state) => {
-      const updated = state.pendingOrders.filter(
-        (o) => String(o.orderId) !== String(orderId),
-      );
+      const updated = state.pendingOrders.filter((o) => o.orderId !== orderId);
 
       if (updated.length === 0) {
         stopOrderAlert(); // 🔥 only stop when empty

@@ -16,7 +16,7 @@ export default function Index() {
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
 
-  const isTiffinAgent = profile?.personal_info?.delivery_type === "tiffi";
+  const isTiffinAgent = profile?.personal_info?.delivery_type === "tiffin";
 
   const fcmInitializedRef = useRef(false);
 

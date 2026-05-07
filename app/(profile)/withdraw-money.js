@@ -61,7 +61,7 @@ export default function WithdrawMoney() {
       await withdraw(numericAmount);
 
       // refresh wallet
-      await fetchWallet();
+      await fetchWallet(true);
 
       Toast.show({
         type: "success",

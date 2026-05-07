@@ -16,9 +16,9 @@ export const useHistoryStore = create((set, get) => ({
   /* ---------------- ACTIONS ---------------- */
 
   // 🧾 Wallet
-  fetchWallet: async () => {
+  fetchWallet: async (force = false) => {
     // ✅ prevent refetch
-    if (get().wallet) return;
+    if (get().wallet && !force) return;
 
     try {
       set({ loading: true });
@@ -60,7 +60,7 @@ export const useHistoryStore = create((set, get) => ({
       const res = await historyApi.getCodOrderHistory(params);
 
       set({
-        codOrderHistory: res?.data|| [], // ✅ FIX
+        codOrderHistory: res?.data || [], // ✅ FIX
         loading: false,
       });
     } catch (err) {
