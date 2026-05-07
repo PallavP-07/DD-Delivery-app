@@ -210,18 +210,12 @@ const Orders = () => {
   //   };
   // }, []);
 
-<<<<<<< HEAD
 
 useEffect(() => {
   const handleResume = async () => {
     console.log("🔄 App resumed → safe recheck");
 
     
-=======
-  useEffect(() => {
-    const handleResume = async () => {
-      console.log("🔄 App resumed → safe recheck");
->>>>>>> bf4b9f51011209d53910f9200b9d4b3c3379fd1d
       const now = Date.now();
       if (now - lastCheckRef.current < 1500) return;
 
@@ -236,7 +230,6 @@ useEffect(() => {
       setHasLocationAccess(permission);
       setPermissionChecked(true);
 
-<<<<<<< HEAD
   if (isOnline && permission && enabled && !trackingStartedRef.current) {
   try {
     // ✅ warm up GPS first
@@ -274,31 +267,6 @@ useEffect(() => {
     trackingStartedRef.current = false;
   }
 }, [isOnline]);
-=======
-      // ✅ only start tracking if not already started
-      if (isOnline && permission && enabled && !trackingStartedRef.current) {
-        const ok = await setTrackingState(isOnline);
-        trackingStartedRef.current = ok !== false;
-      }
-    };
-
-    handleResume();
-
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
-        handleResume();
-      }
-    });
-
-    return () => sub.remove();
-  }, [isOnline]);
-
-  useEffect(() => {
-    if (!isOnline) {
-      trackingStartedRef.current = false;
-    }
-  }, [isOnline]);
->>>>>>> bf4b9f51011209d53910f9200b9d4b3c3379fd1d
 
   // useEffect(() => {
   //   if (isOnline === null) return;
