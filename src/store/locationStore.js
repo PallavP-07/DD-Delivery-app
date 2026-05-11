@@ -1,29 +1,32 @@
 import { create } from "zustand";
 
-export const useLocationStore = create((set, get) => ({
-  /* ---------------- STATE ---------------- */
+export const useLocationStore =
+  create((set) => ({
 
-  // 📍 Rider current live location
-  currentLocation: null,
+    /* ---------------- STATE ---------------- */
 
-  /* ---------------- ACTIONS ---------------- */
+    currentLocation: null,
 
-  // 🔥 Set current GPS location
-  setCurrentLocation: (coords) => {
-    set({
-      currentLocation: {
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-        accuracy: coords.accuracy,
-        heading: coords.heading,
-        speed: coords.speed,
-      },
-    });
-  },
+    /* ---------------- ACTIONS ---------------- */
 
-  resetLocation: () => {
-    set({
-      currentLocation: null,
-    });
-  },
-}));
+    setCurrentLocation: (coords) => {
+
+      set({
+        currentLocation: {
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: coords.accuracy,
+          heading: coords.heading,
+          speed: coords.speed,
+          timestamp: Date.now(),
+        },
+      });
+    },
+
+    resetLocation: () => {
+
+      set({
+        currentLocation: null,
+      });
+    },
+  }));

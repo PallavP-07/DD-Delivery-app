@@ -1,28 +1,66 @@
 import React from "react";
-import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+} from "react-native";
+
 import * as Linking from "expo-linking";
+
 import { Colors } from "../../theme";
 
-export default function LocationBlocked() {
+export default function LocationBlocked({
+  permissionBlocked = false,
+  gpsDisabled = false,
+}) {
   const openSettings = () => {
     Linking.openSettings();
   };
 
+  const title = permissionBlocked
+    ? "Location Permission Required"
+    : gpsDisabled
+    ? "Location Services Disabled"
+    : "Location Access Required";
+
+  const description = permissionBlocked
+    ? `Dear Delivery collects location data for:
+• live rider tracking
+• nearby order assignment
+• delivery navigation
+• order status updates
+
+Please allow location permission from settings to continue deliveries.`
+    : gpsDisabled
+    ? `Please turn on GPS/location services to continue receiving delivery orders and live tracking updates.`
+    : `Location access is required for rider tracking and nearby delivery assignment.`;
+
   return (
     <View style={styles.container}>
       <Image
-        source={require("../../../assets/png/lost-location.png")} // 👈 your image
+        source={require("../../../assets/png/lost-location.png")}
         style={styles.image}
       />
 
-      <Text style={styles.title}>Location is turned off</Text>
-
-      <Text style={styles.sub}>
-        Please enable location to continue using the app
+      <Text style={styles.title}>
+        {title}
       </Text>
 
-      <TouchableOpacity style={styles.button} onPress={openSettings}>
-        <Text style={styles.buttonText}>Turn On Location</Text>
+      <Text style={styles.sub}>
+        {description}
+      </Text>
+
+      <TouchableOpacity
+        style={styles.button}
+        onPress={openSettings}
+      >
+        <Text style={styles.buttonText}>
+          {permissionBlocked
+            ? "Open Settings"
+            : "Enable Location"}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -33,38 +71,45 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    paddingHorizontal: 24,
     backgroundColor: Colors.lightBackground,
   },
 
   image: {
-    width: 180,
-    height: 180,
+    width: 200,
+    height: 200,
     resizeMode: "contain",
-    marginBottom: 20,
+    marginBottom: 24,
   },
 
   title: {
-    fontSize: 18,
-    fontWeight: "bold",
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#111",
+    marginBottom: 14,
+    textAlign: "center",
   },
 
   sub: {
-    marginTop: 8,
+    fontSize: 15,
+    lineHeight: 24,
     textAlign: "center",
     color: Colors.darkGreen,
   },
 
   button: {
-    marginTop: 20,
-    backgroundColor: "#4caf50",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    marginTop: 28,
+    backgroundColor: "#4CAF50",
+    paddingVertical: 14,
+    paddingHorizontal: 26,
+    borderRadius: 14,
+    minWidth: 180,
+    alignItems: "center",
   },
 
   buttonText: {
     color: "#fff",
-    fontWeight: "600",
+    fontWeight: "700",
+    fontSize: 15,
   },
 });

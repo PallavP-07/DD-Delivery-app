@@ -29,8 +29,8 @@ const ActiveOrdersScreen = () => {
   const bottomSheetRef = useRef(null);
   const snapPoints = useMemo(() => ["15%", "45%", "75%"], []);
   const driverLocation = {
-    latitude: Number(currentLocation.latitude),
-    longitude: Number(currentLocation.longitude),
+    latitude: Number(currentLocation?.latitude),
+    longitude: Number(currentLocation?.longitude),
   };
 
   const vendorLocation = {

@@ -10,6 +10,7 @@ import {
   Alert,
   Dimensions,
   AppState,
+  FlatList,
 } from "react-native";
 import * as Location from "expo-location";
 import { LinearGradient } from "expo-linear-gradient";
@@ -46,6 +47,8 @@ import { useHistoryStore } from "../../src/store/orderHistoryStore";
 import CashLimitBanner from "../../src/components/common/CashLimitBanner";
 import { agentApi } from "../../src/api/agentApi";
 import Toast from "react-native-toast-message";
+import LocationDisclosureModal from "../../src/components/location/LocationDisclosureModal";
+import ActiveOrderCard from "../../src/components/Orders/ActiveOrderCard";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -63,18 +66,16 @@ const Orders = () => {
   const [sendingSOS, setSendingSOS] = useState(false);
   const [permissionChecked, setPermissionChecked] = useState(false);
   const [localOnline, setLocalOnline] = useState(null);
+  const [showDisclosure, setShowDisclosure] = useState(false);
   const trackingStartedRef = useRef(false);
 
   const lastCheckRef = useRef(0);
 
- useEffect(() => {
-  if (
-    profile?.is_online !== undefined &&
-    localOnline === null
-  ) {
-    setLocalOnline(profile.is_online === 1);
-  }
-}, [profile]);
+  useEffect(() => {
+    if (profile?.is_online !== undefined && localOnline === null) {
+      setLocalOnline(profile.is_online === 1);
+    }
+  }, [profile]);
 
   const isOnline = localOnline;
 
@@ -210,126 +211,162 @@ const Orders = () => {
   //   };
   // }, []);
 
+  useEffect(() => {
+    const handleResume = async () => {
+      try {
+        const now = Date.now();
 
-useEffect(() => {
-  const handleResume = async () => {
-    console.log("🔄 App resumed → safe recheck");
+        if (now - lastCheckRef.current < 3000) {
+          return;
+        }
 
-    
-      const now = Date.now();
-      if (now - lastCheckRef.current < 1500) return;
+        lastCheckRef.current = now;
 
-      lastCheckRef.current = now;
+        // GPS enabled
+        const enabled = await ensureLocationEnabled();
 
-      const enabled = await ensureLocationEnabled();
+        // permission
+        const { status } = await Location.getForegroundPermissionsAsync();
 
-      const { status } = await Location.getForegroundPermissionsAsync();
-      const permission = status === "granted";
+        const granted = status === "granted";
 
-      setLocationEnabled(enabled);
-      setHasLocationAccess(permission);
-      setPermissionChecked(true);
+        setLocationEnabled(enabled);
+        setHasLocationAccess(granted);
+        setPermissionChecked(true);
 
-  if (isOnline && permission && enabled && !trackingStartedRef.current) {
-  try {
-    // ✅ warm up GPS first
-    await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
+        // restart tracking if online
+        if (isOnline && granted && enabled && !trackingStartedRef.current) {
+          const ok = await setTrackingState(true);
+
+          trackingStartedRef.current = ok === true;
+        }
+      } catch (e) {
+        console.log("Resume check error:", e);
+      }
+    };
+
+    handleResume();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        handleResume();
+      }
     });
 
-    // small delay helps Android stabilize
-    await new Promise((resolve) => setTimeout(resolve, 800));
-
-    const ok = await setTrackingState(isOnline);
-
-    trackingStartedRef.current = ok !== false;
-  } catch (e) {
-    console.log("❌ GPS warmup failed:", e.message);
-
-    setHasLocationAccess(false);
-  }
-}
-  };
-
-  handleResume();
-
-  const sub = AppState.addEventListener("change", (state) => {
-    if (state === "active") {
-      handleResume();
-    }
-  });
-
-  return () => sub.remove();
-}, [isOnline]);
-
-useEffect(() => {
-  if (!isOnline) {
-    trackingStartedRef.current = false;
-  }
-}, [isOnline]);
-
-  // useEffect(() => {
-  //   if (isOnline === null) return;
-  //   let mounted = true;
-
-  //   const handleTracking = async () => {
-  //     const ok = await setTrackingState(isOnline);
-
-  //     if (mounted) {
-  //       setHasLocationAccess(ok !== false);
-  //       setPermissionChecked(true);
-  //     }
-  //   };
-
-  //   handleTracking();
-
-  //   return () => {
-  //     mounted = false;
-  //   };
-  // }, [isOnline]);
+    return () => sub.remove();
+  }, [isOnline]);
 
   useEffect(() => {
-    if (isOnline === null) return;
+    // wait until checks completed
+    if (!permissionChecked) return;
 
-    const handleTracking = async () => {
-      if (!isOnline) {
-        trackingStartedRef.current = false;
+    // only auto offline AFTER fully online
+    if (
+      isOnline === true &&
+      (hasLocationAccess === false || locationEnabled === false)
+    ) {
+      console.log("⚠️ Auto offline due to location issue");
+
+      trackingStartedRef.current = false;
+
+      setLocalOnline(false);
+
+      toggleOnlineStatus(false);
+    }
+  }, [permissionChecked, isOnline, hasLocationAccess, locationEnabled]);
+
+  // if (
+  //   isOnline &&
+  //   (!hasLocationAccess || !locationEnabled)
+  // ) {
+  //   setLocalOnline(false);
+
+  //   return (
+  //     <LocationBlocked
+  //       permissionBlocked={!hasLocationAccess}
+  //       gpsDisabled={!locationEnabled}
+  //     />
+  //   );
+  // }
+
+
+
+  const continueLocationFlow = async () => {
+    try {
+      setShowDisclosure(false);
+      setLoading(true);
+
+      const permission = await checkAndRequestPermission();
+      console.log("PERMISSION RESULT:", JSON.stringify(permission, null, 2));
+
+      setHasLocationAccess(permission.granted);
+
+      // denied
+      if (!permission.granted) {
+        if (permission.blocked) {
+          Alert.alert(
+            "Permission Required",
+            "Please enable location permission from settings.",
+            [
+              {
+                text: "Cancel",
+                style: "cancel",
+              },
+              {
+                text: "Open Settings",
+                onPress: () => Linking.openSettings(),
+              },
+            ],
+          );
+        } else {
+          Alert.alert(
+            "Location Required",
+            "Location permission is required to receive delivery orders.",
+          );
+        }
+
         return;
       }
 
-      if (trackingStartedRef.current) return; // ⛔ prevent duplicate
+      const enabled = await ensureLocationEnabled();
 
-      const ok = await setTrackingState(isOnline);
+      setLocationEnabled(enabled);
 
-      trackingStartedRef.current = ok !== false;
-      setHasLocationAccess(ok !== false);
+      if (!enabled) {
+        Alert.alert("Turn On Location", "Please enable GPS services.");
+
+        return;
+      }
+
+      // ONLINE
+      setLocalOnline(true);
+
+      trackingStartedRef.current = await setTrackingState(true);
+
+      await toggleOnlineStatus(true);
+
+      console.log("✅ Rider online");
+    } catch (e) {
+      console.log("ONLINE FLOW ERROR:", e);
+
+      setLocalOnline(false);
+
+      Alert.alert("Something went wrong", "Unable to go online.");
+    } finally {
+      setLoading(false);
       setPermissionChecked(true);
-    };
+    }
+  };
 
-    handleTracking();
-  }, [isOnline]);
-
-  if (loading || isOnline === null) {
+  if (loading) {
     return <AppLoader label="Loading..." />;
   }
-  if (!permissionChecked) {
+
+  if (isOnline === null) {
+    return <AppLoader label="Preparing..." />;
+  }
+  if (!permissionChecked && isOnline) {
     return <AppLoader label="Checking Current Location..." />;
   }
-
-if (
-  permissionChecked &&
-  isOnline &&
-  (!hasLocationAccess || !locationEnabled)
-) {
-  return <LocationBlocked />;
-}
-
-  const handlePressOut = (order) => {
-    router.push({
-      pathname: "/(orders)/active-orders",
-      params: { orderId: order.orderId, fakeOrderId: order.fakeOrderId },
-    });
-  };
 
   return (
     <>
@@ -349,7 +386,7 @@ if (
         <View style={styles.container}>
           {/* HEADER */}
           <LinearGradient
-            colors={isOnline ? ["#69c243", "#56b72c"] : ["#9E9E9E", "#BDBDBD"]}
+            colors={isOnline ? ["#73d24a", "#3d9f13"] : ["#9E9E9E", "#BDBDBD"]}
             style={styles.header}
           >
             <View style={styles.userRow}>
@@ -363,7 +400,7 @@ if (
                     {profile?.personal_info?.full_name || "User"}
                   </Text>
                   <Text style={styles.sub}>
-                    {orderHistory?.length || 0} orders delivered
+                    {orderHistory?.length || 0} Total Delivered
                   </Text>
                 </View>
               </View>
@@ -379,51 +416,23 @@ if (
                 onToggle={async () => {
                   const next = !localOnline;
 
-                 if (next) {
-  const hasPermission = await checkAndRequestPermission();
+                  // ONLINE
+                  if (next) {
+                    setShowDisclosure(true);
+                    return;
+                  }
 
-if (hasPermission) {
-  try {
-    await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
-  } catch (e) {
-    console.log("GPS warmup failed", e);
-  }
-}
-
-  setHasLocationAccess(hasPermission);
-
-  if (!hasPermission) {
-    Alert.alert(
-      "Permission Required",
-      "Enable location access",
-    );
-    return;
-  }
-
-  const enabled = await ensureLocationEnabled();
-
-  setLocationEnabled(enabled);
-
-  if (!enabled) {
-    Alert.alert(
-      "Turn on GPS",
-      "Please enable location services",
-    );
-    return;
-  }
-
-  // ✅ IMPORTANT
-  setPermissionChecked(true);
-}
-
-                  setLocalOnline(next);
-
+                  // OFFLINE
                   try {
-                    await toggleOnlineStatus(next);
+                    await setTrackingState(false);
+
+                    trackingStartedRef.current = false;
+
+                    setLocalOnline(false);
+
+                    await toggleOnlineStatus(false);
                   } catch (e) {
-                    setLocalOnline(!next);
+                    console.log("OFFLINE ERROR:", e);
                   }
                 }}
               />
@@ -453,7 +462,7 @@ if (hasPermission) {
                 style={styles.bigCard}
               >
                 <View style={styles.bigCardContent}>
-                  <Text style={styles.cardLabelWhite}>Total Deliveries</Text>
+                  <Text style={styles.cardLabelWhite}>Today Deliveries</Text>
                   <View
                     style={{
                       flexDirection: "row",
@@ -511,88 +520,46 @@ if (hasPermission) {
               </View>
             </View>
 
-            <View style={styles.illustrationBox}>
+            <View style={styles.ordersContainer}>
               {/* STATE HANDLING */}
               {!isOnline ? (
                 // 🔴 OFFLINE STATE
-                <>
+                <View style={styles.illustrationBox}>
                   <Image
                     source={require("../../assets/png/offline.png")}
                     style={styles.illustration}
                   />
-                  <Text style={styles.bottomText}>
-                    You are offline. Go online to start receiving orders.
+
+                  <Text style={styles.emptyTitle}>Waiting for Orders</Text>
+
+                  <Text style={styles.emptySubtitle}>
+                    Stay online. Nearby delivery requests will appear here
+                    automatically.
                   </Text>
-                </>
+                </View>
               ) : hasActiveOrders ? (
                 // 🟢 ACTIVE ORDERS
-                <ScrollView
-                    style={{ flex: 1, width: "100%", marginTop: 20 }}
-  contentContainerStyle={{ paddingBottom: 120 }}
-  showsVerticalScrollIndicator={false}
-                >
-                  <Text
-                    style={{
-                      fontSize: Typography.body,
-                      fontFamily: fontStyle.semiBold,
-                      paddingHorizontal: Spacing.md,
-                      marginBottom: 12,
-                      color: Colors.darkGreen,
-                    }}
-                  >
-                    Active Orders
-                  </Text>
-                  {activeOrders.map((order, index) => (
-                    <View key={`${order.orderId}-${index}`}>
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => handlePressOut(order)}
-                        style={{ marginBottom: 14 }}
-                      >
-                        <LinearGradient
-                          colors={["#ffffff", "#e8f8ec"]}
-                          style={styles.newCard}
-                        >
-                          <View style={styles.topRow}>
-                            <Text style={styles.orderId}>
-                              Order ID #{order.fakeOrderId}
-                            </Text>
-
-                            <View style={styles.earnBox}>
-                              <Text style={styles.earnText}>
-                                ₹{order?.summary?.deliveryFee}
-                              </Text>
-                            </View>
-                          </View>
-
-                          <Text style={styles.customer}>
-                            {order.raw?.customer?.name || "Customer"}
-                          </Text>
-
-                          <View style={styles.addressRow}>
-                            <Ionicons
-                              name="location-outline"
-                              size={16}
-                              color={Colors.gray600}
-                            />
-                            <Text style={styles.address} numberOfLines={1}>
-                              {order?.customer?.address ||
-                                "Address not available"}
-                            </Text>
-                          </View>
-
-                          <View style={styles.footer}>
-                            <Ionicons
-                              name="arrow-forward-circle"
-                              size={35}
-                              color={Colors.primary}
-                            />
-                          </View>
-                        </LinearGradient>
-                      </TouchableOpacity>
+                <FlatList
+                  style={{ flex: 1 }}
+                  data={activeOrders}
+                  keyExtractor={(item, index) => `${item.orderId}-${index}`}
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{
+                    paddingBottom: 140,
+                  }}
+                  initialNumToRender={5}
+                  maxToRenderPerBatch={5}
+                  windowSize={5}
+                  removeClippedSubviews
+                  renderItem={({ item }) => (
+                    <ActiveOrderCard order={item}  />
+                  )}
+                  ListHeaderComponent={
+                    <View style={styles.listHeader}>
+                      <Text style={styles.activeTitle}>Active Orders</Text>
                     </View>
-                  ))}
-                </ScrollView>
+                  }
+                />
               ) : (
                 // 🟡 ONLINE BUT NO ORDERS
                 <>
@@ -615,6 +582,11 @@ if (hasPermission) {
           </View>
         </View>
       </GradientScreen>
+      <LocationDisclosureModal
+        visible={showDisclosure}
+        onContinue={continueLocationFlow}
+        onClose={() => setShowDisclosure(false)}
+      />
       <IncomingOrderModal />
       {isOnline && <OrdersBottomSheet />}
     </>
@@ -657,14 +629,15 @@ const styles = StyleSheet.create({
   },
 
   name: {
-    fontSize: isTablet ? 20 : 16,
+    fontSize: isTablet ? 20 : Typography.body,
     color: "#fff",
     fontFamily: fontStyle.semiBold,
   },
 
   sub: {
-    fontSize: 12,
+    fontSize:Typography.small,
     color: "#eee",
+    fontFamily:fontStyle.regular
   },
 
   sos: {
@@ -701,6 +674,7 @@ const styles = StyleSheet.create({
   },
 
   content: {
+    flex: 1,
     paddingHorizontal: 16,
     marginTop: 4,
   },
@@ -783,10 +757,34 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "bold",
   },
-
+  ordersContainer: {
+    flex: 1,
+    marginTop: 14,
+  },
   illustrationBox: {
-   alignItems:"center",
-    flex:1,
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingBottom: 80,
+  },
+
+  emptyTitle: {
+    marginTop: -10,
+    fontSize: 22,
+    color: Colors.textDark,
+    fontFamily: fontStyle.bold,
+    textAlign: "center",
+  },
+
+  emptySubtitle: {
+    marginTop: 10,
+    fontSize: 14,
+    lineHeight: 24,
+    color: Colors.gray600,
+    textAlign: "center",
+    paddingHorizontal: 20,
+    fontFamily: fontStyle.medium,
   },
   illustration: {
     width: "60%",
@@ -806,45 +804,12 @@ const styles = StyleSheet.create({
     fontFamily: fontStyle.semiBold,
     textAlign: "center",
   },
+  listHeader: {},
 
-  activeOrderBox: {
-    backgroundColor: "#fff",
-    padding: 16,
-    borderRadius: 16,
-    width: "100%",
-    marginTop: 20,
-  },
-
-  activeText: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: Colors.primary,
-  },
-
-  subText: {
-    marginTop: 6,
-    color: "#666",
-  },
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  blinkDot: {
-    width: 20,
-    height: 20,
-    borderRadius: Radius.round,
-    backgroundColor: Colors.primary,
-  },
-  orderCard: {
-    backgroundColor: "#fff",
-    padding: 14,
-    borderRadius: 16,
-    marginBottom: 12,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+  activeTitle: {
+    fontSize: Typography.body,
+    fontFamily: fontStyle.bold,
+    color: Colors.textDark,
   },
 
   status: {
@@ -852,86 +817,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  restaurant: {
-    marginTop: 6,
-    fontSize: 14,
-    fontWeight: "500",
-  },
-
-  price: {
-    marginTop: 8,
-    fontWeight: "bold",
-    fontSize: 16,
-  },
-
-  time: {
-    marginTop: 8,
-    fontSize: 12,
-    color: "#666",
-  },
-  newCard: {
-    padding: 16,
-    borderRadius: 20,
-
-    marginHorizontal: 6,
-
-    borderWidth: 1,
-    borderColor: Colors.gray200,
-  },
-
-  topRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  orderId: {
-    fontSize: Typography.small,
-    color: Colors.textDark,
-    fontFamily: fontStyle.semiBold,
-  },
-
-  customer: {
-    fontSize: Typography.small,
-    fontFamily: fontStyle.semiBold,
-    color: "#111",
-  },
-
-  addressRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-
-  address: {
-    fontSize: Typography.small,
-    color: Colors.gray600,
-    flex: 1,
-    textTransform: "capitalize",
-  },
-
-  earnBox: {
-    backgroundColor: "#f1fff7",
-    paddingHorizontal: 18,
-    paddingVertical: 4,
-    borderRadius: Radius.round,
-    borderWidth: 1,
-    borderColor: "#bbf7d0",
-    flexDirection: "row",
-    gap: 4,
-  },
-
-  earnText: {
-    color: Colors.darkGreen,
-    fontWeight: "700",
-    fontSize: 13,
-  },
-
-  footer: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-  },
   loaderOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(75, 144, 0, 0.12)", // 👈 ADD THIS (transparent dark overlay)
@@ -945,5 +830,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
+  },
+  activeTitle: {
+    fontSize: Typography.body,
+    fontFamily: fontStyle.semiBold,
+    marginBottom: 16,
+    color: Colors.darkGreen,
   },
 });

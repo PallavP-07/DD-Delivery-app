@@ -20,6 +20,7 @@ import { usePendingOrderSound } from "../src/hooks/usePendingOrderSound";
 import { useAuthStore } from "../src/store/authStore";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
+import "../src/utils/locationTask";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 

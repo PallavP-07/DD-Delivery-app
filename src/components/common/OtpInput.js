@@ -174,7 +174,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     width: "100%",
     paddingHorizontal: 16,
-    backgroundColor:"red"
   },
 
   otpLabel: {
