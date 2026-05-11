@@ -5,6 +5,7 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  ScrollView,
 } from "react-native";
 
 export default function LocationDisclosureModal({
@@ -13,48 +14,67 @@ export default function LocationDisclosureModal({
   onClose,
 }) {
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+    >
       <View style={styles.overlay}>
-        <View style={styles.box}>
-          <Text style={styles.title}>
-            Allow Location Access
-          </Text>
+        <View style={styles.container}>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {/* TITLE */}
+            <Text style={styles.title}>Allow Location Access</Text>
 
-          <Text style={styles.text}>
-            Dear Delivery collects location data to:
-          </Text>
+            {/* SUBTITLE */}
+            <Text style={styles.description}>
+              Dear Delivery collects and uses your precise location data to:
+            </Text>
 
-          <Text style={styles.bullet}>
-            • Track rider location in real time
-          </Text>
+            {/* BULLETS */}
+            <View style={styles.bulletContainer}>
+              <Text style={styles.bullet}>
+                • Track your live delivery location
+              </Text>
 
-          <Text style={styles.bullet}>
-            • Assign nearby delivery orders
-          </Text>
+              <Text style={styles.bullet}>• Assign nearby delivery orders</Text>
 
-          <Text style={styles.bullet}>
-            • Provide delivery navigation
-          </Text>
+              <Text style={styles.bullet}>
+                • Provide navigation during deliveries
+              </Text>
 
-          <Text style={styles.bullet}>
-            • Update delivery status
-          </Text>
+              <Text style={styles.bullet}>
+                • Update delivery and rider status in real time
+              </Text>
+            </View>
 
-          <Text style={styles.footer}>
-            Location may be collected even when the app
-            is minimized while you are online for delivery.
-          </Text>
+            {/* IMPORTANT NOTE */}
+            <View style={styles.noteBox}>
+              <Text style={styles.noteText}>
+                Location data may be collected while you are online for
+                delivery, including when the app is minimized or running in the
+                background.
+              </Text>
 
-          <TouchableOpacity
-            style={styles.btn}
-            onPress={onContinue}
-          >
-            <Text style={styles.btnText}>Continue</Text>
-          </TouchableOpacity>
+              <Text style={styles.noteText2}>
+                If location permission is denied, you will not be able to go
+                online or receive delivery orders.
+              </Text>
+            </View>
 
-          <TouchableOpacity onPress={onClose}>
-            <Text style={styles.cancel}>Not Now</Text>
-          </TouchableOpacity>
+            {/* BUTTONS */}
+            <TouchableOpacity
+              style={styles.allowBtn}
+              activeOpacity={0.85}
+              onPress={onContinue}
+            >
+              <Text style={styles.allowText}>Allow Location Access</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={onClose} style={styles.cancelBtn}>
+              <Text style={styles.cancelText}>Not Now</Text>
+            </TouchableOpacity>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -64,47 +84,101 @@ export default function LocationDisclosureModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0,0,0,0.55)",
     justifyContent: "center",
-    padding: 20,
+    alignItems: "center",
+    paddingHorizontal: 20,
   },
-  box: {
+
+  container: {
+    width: "100%",
     backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 22,
+    borderRadius: 24,
+    padding: 24,
+
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 18,
+    shadowOffset: {
+      width: 0,
+      height: 8,
+    },
+
+    elevation: 10,
   },
+
   title: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "700",
+    color: "#111827",
     marginBottom: 16,
+    textAlign: "center",
   },
-  text: {
+
+  description: {
     fontSize: 15,
-    marginBottom: 12,
+    color: "#374151",
+    lineHeight: 24,
+    marginBottom: 18,
+    textAlign: "center",
   },
+
+  bulletContainer: {
+    marginBottom: 18,
+  },
+
   bullet: {
-    fontSize: 14,
-    marginBottom: 8,
+    fontSize: 15,
+    color: "#111827",
+    lineHeight: 24,
+    marginBottom: 10,
   },
-  footer: {
-    marginTop: 16,
+
+  noteBox: {
+    backgroundColor: "#F9FAFB",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+
+  noteText: {
     fontSize: 13,
-    color: "#666",
+    color: "#4B5563",
+    lineHeight: 22,
   },
-  btn: {
-    marginTop: 20,
-    backgroundColor: "#4CAF50",
-    padding: 14,
-    borderRadius: 12,
+
+  noteText2: {
+    fontSize: 13,
+    color: "#DC2626",
+    lineHeight: 22,
+    marginTop: 10,
+    fontWeight: "600",
+  },
+
+  allowBtn: {
+    marginTop: 24,
+    backgroundColor: "#16A34A",
+    paddingVertical: 15,
+    borderRadius: 16,
     alignItems: "center",
   },
-  btnText: {
+
+  allowText: {
     color: "#fff",
+    fontSize: 16,
     fontWeight: "700",
   },
-  cancel: {
-    textAlign: "center",
-    marginTop: 12,
-    color: "#777",
+
+  cancelBtn: {
+    marginTop: 14,
+    alignItems: "center",
+    paddingVertical: 8,
+  },
+
+  cancelText: {
+    color: "#6B7280",
+    fontSize: 14,
+    fontWeight: "500",
   },
 });

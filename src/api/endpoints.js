@@ -77,7 +77,14 @@ export const ENDPOINTS = {
     MY_BOOKINGS: `/api/gigs/my-bookings`,
   },
 
-  SOS:{
+  SOS: {
     RAISE_REQUEST: `${BASE}/agent/sos`,
-  }
+  },
+  TIFFIN_ORDERS: {
+    TIFFIN_ASSIGNED: `${BASE}/tiffin-assigned-orders`,
+
+    TIFFIN_PICKUP: `${BASE}/tiffin-order-pickup`,
+
+    TIFFIN_DELIVERED: `${BASE}/tiffin-order-delivered`,
+  },
 };

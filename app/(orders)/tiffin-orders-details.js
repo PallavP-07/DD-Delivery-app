@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   View,
   Text,
@@ -8,14 +8,21 @@ import {
   Linking,
   ScrollView,
   Pressable,
-  StatusBar,
+  Alert,
 } from "react-native";
+
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
+
+import { useTiffinStore } from "../../src/store/tiffinStore";
 
 const COLORS = {
   bg: "#F8FAFC",
@@ -37,28 +44,24 @@ const COLORS = {
   shadow: "#0F172A",
 };
 
-const USER = {
-  name: "Rahul Sharma",
-  phone: "9999999999",
-  vendorPhone: "8888888888",
-  userAddress: "Sector 62, Noida",
-  vendorAddress: "Tiffin Center, Sector 50",
-  distance: "3.2 km",
-  eta: "12 mins",
-  time: "12:30 PM",
-};
-
-const getWeekData = () =>
-  Array.from({ length: 7 }, (_, i) => ({
-    day: i + 1,
-    date: `Apr ${20 + i}`,
-    status: i === 0 ? "pending" : "delivered",
-  }));
-
 const STATUS = {
-  pending: { label: "Pending", color: COLORS.danger, bg: "#FEF2F2" },
-  picked: { label: "Picked", color: COLORS.warning, bg: "#FFFBEB" },
-  delivered: { label: "Delivered", color: COLORS.primaryDark, bg: "#F0FDF4" },
+  pending: {
+    label: "Pending",
+    color: COLORS.danger,
+    bg: "#FEF2F2",
+  },
+
+  picked_up: {
+    label: "Picked Up",
+    color: COLORS.warning,
+    bg: "#FFFBEB",
+  },
+
+  delivered: {
+    label: "Delivered",
+    color: COLORS.primaryDark,
+    bg: "#F0FDF4",
+  },
 };
 
 function StatChip({ icon, label }) {
@@ -67,49 +70,8 @@ function StatChip({ icon, label }) {
       <View style={styles.statIconWrap}>
         <Ionicons name={icon} size={15} color={COLORS.primaryDark} />
       </View>
+
       <Text style={styles.statText}>{label}</Text>
-    </View>
-  );
-}
-
-function Stepper({ status }) {
-  const steps = ["Picked", "On Route", "Delivered"];
-  const current = status === "pending" ? 0 : status === "picked" ? 1 : 2;
-
-  return (
-    <View style={styles.stepperRow}>
-      {steps.map((step, index) => {
-        const done = index <= current;
-        const last = index === steps.length - 1;
-
-        return (
-          <View key={step} style={styles.stepBlock}>
-            <View
-              style={[
-                styles.stepCircle,
-                done ? styles.stepCircleDone : styles.stepCircleIdle,
-              ]}
-            >
-              {done ? (
-                <Ionicons name="checkmark" size={12} color="#fff" />
-              ) : null}
-            </View>
-
-            <Text style={[styles.stepLabel, done && styles.stepLabelDone]}>
-              {step}
-            </Text>
-
-            {!last && (
-              <View
-                style={[
-                  styles.stepLine,
-                  { backgroundColor: index < current ? COLORS.primary : COLORS.border },
-                ]}
-              />
-            )}
-          </View>
-        );
-      })}
     </View>
   );
 }
@@ -127,156 +89,389 @@ function ActionButton({ icon, label, color, onPress }) {
         },
       ]}
     >
-      <View style={[styles.actionBadge, { backgroundColor: color }]}>
+      <View
+        style={[
+          styles.actionBadge,
+          {
+            backgroundColor: color,
+          },
+        ]}
+      >
         <Ionicons name={icon} size={16} color="#fff" />
       </View>
+
       <Text style={styles.actionLabel}>{label}</Text>
     </Pressable>
   );
 }
 
+function Stepper({ status }) {
+  const steps = ["Pending", "Picked", "Delivered"];
+
+  const current = status === "pending" ? 0 : status === "picked_up" ? 1 : 2;
+
+  return (
+    <View style={styles.stepperRow}>
+      {steps.map((step, index) => {
+        const done = index <= current;
+
+        const last = index === steps.length - 1;
+
+        return (
+          <View key={step} style={styles.stepBlock}>
+            <View
+              style={[
+                styles.stepCircle,
+                done ? styles.stepCircleDone : styles.stepCircleIdle,
+              ]}
+            >
+              {done && <Ionicons name="checkmark" size={12} color="#fff" />}
+            </View>
+
+            <Text style={[styles.stepLabel, done && styles.stepLabelDone]}>
+              {step}
+            </Text>
+
+            {!last && (
+              <View
+                style={[
+                  styles.stepLine,
+                  {
+                    backgroundColor:
+                      index < current ? COLORS.primary : COLORS.border,
+                  },
+                ]}
+              />
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function TiffinOrderScreen() {
-  const { id } = useLocalSearchParams();
+  const { id, data } = useLocalSearchParams();
+
   const insets = useSafeAreaInsets();
-  const [days, setDays] = useState(getWeekData());
 
-  const todayIndex = 0;
-  const today = days[todayIndex];
-  const currentStatus = STATUS[today.status];
+  const { pickupOrder, deliverOrder } = useTiffinStore();
 
-  const updateStatus = () => {
-    setDays((prev) =>
-      prev.map((item, i) => {
-        if (i !== todayIndex) return item;
-        if (item.status === "pending") return { ...item, status: "picked" };
-        if (item.status === "picked") return { ...item, status: "delivered" };
-        return item;
-      })
-    );
-  };
+  const order = useMemo(() => {
+    try {
+      return JSON.parse(data);
+    } catch (e) {
+      return null;
+    }
+  }, [data]);
+
+  const deliveries = order?.deliveries || [];
+
+  const todayDate = new Date().toISOString().split("T")[0];
+
+  const today =
+    deliveries.find((d) => d.delivery_date === todayDate) || deliveries[0];
+
+  const currentStatus = STATUS[today?.status] || STATUS.pending;
+
+  const historyData = deliveries.map((item, index) => ({
+    day: index + 1,
+    date: item.delivery_date,
+    status: item.status,
+  }));
+
+  if (!order) {
+    return null;
+  }
+
+  const customerName = order?.user?.name || "Customer";
+
+  const customerPhone = order?.user?.phone || "";
+
+  const vendorPhone = order?.vendor_phone || "";
+
+  const customerAddress =
+    order?.user?.address?.formatted_address || "Address unavailable";
+
+  const vendorAddress =
+    order?.branch_address ||
+    order?.vendor_address ||
+    "Vendor address unavailable";
+
+  const deliveryTime = order?.tiffin?.time_slot_start || "--";
+
+  const meal = order?.tiffin?.selected_food || "Meal";
+
+  const deliveredCount = deliveries.filter(
+    (d) => d.status === "delivered",
+  ).length;
+
+  const progress =
+    deliveries.length > 0 ? deliveredCount / deliveries.length : 0;
 
   const call = async (phone) => {
+    if (!phone) {
+      Alert.alert("Phone unavailable");
+
+      return;
+    }
+
     const url = `tel:${phone}`;
+
     const supported = await Linking.canOpenURL(url);
-    if (supported) Linking.openURL(url);
+
+    if (supported) {
+      Linking.openURL(url);
+    }
   };
 
   const openMap = async () => {
-    const destination = encodeURIComponent(USER.userAddress);
+    const destination = encodeURIComponent(customerAddress);
+
     const url = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+
     const supported = await Linking.canOpenURL(url);
-    if (supported) Linking.openURL(url);
+
+    if (supported) {
+      Linking.openURL(url);
+    }
+  };
+
+  const handleMainAction = async () => {
+    try {
+      if (today?.status === "pending") {
+        await pickupOrder(order.order_id);
+      } else if (today?.status === "picked_up") {
+        await deliverOrder(order.order_id);
+      }
+    } catch (e) {
+      console.log("ACTION ERROR:", e);
+    }
   };
 
   return (
     <GradientScreen>
-      <CommonHeader title="Order details" />
-      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <CommonHeader title="Order Details" />
 
+      <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
         <View style={styles.container}>
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={[
-              styles.scrollContent,
-              { paddingBottom: insets.bottom + 96 },
-            ]}
+            contentContainerStyle={{
+              paddingBottom: insets.bottom + 120,
+            }}
           >
-            <View style={styles.headerCard}>
+            {/* HERO CARD */}
+
+            <View style={styles.heroCard}>
               <LinearGradient
                 colors={["#FFFFFF", "#F8FAFC"]}
-                style={styles.headerGradient}
+                style={styles.heroGradient}
               >
+                {/* TOP */}
+
                 <View style={styles.topRow}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.name}>{USER.name}</Text>
+                    <Text style={styles.customerName}>{customerName}</Text>
+
                     <Text style={styles.orderId}>Order #{id}</Text>
                   </View>
 
-                  <View style={[styles.statusChip, { backgroundColor: currentStatus.bg }]}>
-                    <Text style={[styles.statusText, { color: currentStatus.color }]}>
+                  <View
+                    style={[
+                      styles.statusChip,
+                      {
+                        backgroundColor: currentStatus.bg,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        {
+                          color: currentStatus.color,
+                        },
+                      ]}
+                    >
                       {currentStatus.label}
                     </Text>
                   </View>
                 </View>
 
-                <View style={styles.heroPill}>
-                  <Ionicons name="alarm-outline" size={17} color={COLORS.primaryDark} />
-                  <Text style={styles.heroPillText}>Deliver before {USER.time}</Text>
+                {/* MEAL */}
+
+                <View style={styles.mealBadge}>
+                  <Ionicons
+                    name="restaurant-outline"
+                    size={16}
+                    color={COLORS.primaryDark}
+                  />
+
+                  <Text style={styles.mealText}>{meal}</Text>
                 </View>
 
-                <View style={styles.metricsRow}>
-                  <StatChip icon="bicycle-outline" label={USER.distance} />
-                  <StatChip icon="time-outline" label={USER.eta} />
-                  <StatChip icon="navigate-outline" label="Live tracking" />
+                {/* TIME */}
+
+                <View style={styles.heroPill}>
+                  <Ionicons
+                    name="alarm-outline"
+                    size={17}
+                    color={COLORS.primaryDark}
+                  />
+
+                  <Text style={styles.heroPillText}>
+                    Deliver before {deliveryTime}
+                  </Text>
                 </View>
+
+                {/* STATS */}
+
+                <View style={styles.metricsRow}>
+                  <StatChip
+                    icon="calendar-outline"
+                    label={`${deliveries.length} Days`}
+                  />
+
+                  <StatChip
+                    icon="checkmark-circle-outline"
+                    label={`${deliveredCount} Delivered`}
+                  />
+
+                  <StatChip icon="navigate-outline" label="Live Tracking" />
+                </View>
+
+                {/* PROGRESS */}
+
+                <View style={styles.progressWrap}>
+                  <View style={styles.progressHeader}>
+                    <Text style={styles.progressLabel}>Delivery Progress</Text>
+
+                    <Text style={styles.progressCount}>
+                      {deliveredCount}/{deliveries.length}
+                    </Text>
+                  </View>
+
+                  <View style={styles.progressBar}>
+                    <View
+                      style={[
+                        styles.progressFill,
+                        {
+                          width: `${progress * 100}%`,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+
+                {/* ADDRESSES */}
 
                 <View style={styles.addressCard}>
                   <View style={styles.addressRow}>
-                    <View style={[styles.addressDot, { backgroundColor: COLORS.primary }]} />
-                    <View style={{ flex: 1 }}>
+                    <View
+                      style={[
+                        styles.addressDot,
+                        {
+                          backgroundColor: COLORS.primary,
+                        },
+                      ]}
+                    />
+
+                    <View
+                      style={{
+                        flex: 1,
+                      }}
+                    >
                       <Text style={styles.addressLabel}>Pickup</Text>
-                      <Text style={styles.addressText}>{USER.vendorAddress}</Text>
+
+                      <Text style={styles.addressText}>{vendorAddress}</Text>
                     </View>
                   </View>
 
                   <View style={styles.addressDivider} />
 
                   <View style={styles.addressRow}>
-                    <View style={[styles.addressDot, { backgroundColor: COLORS.info }]} />
-                    <View style={{ flex: 1 }}>
+                    <View
+                      style={[
+                        styles.addressDot,
+                        {
+                          backgroundColor: COLORS.info,
+                        },
+                      ]}
+                    />
+
+                    <View
+                      style={{
+                        flex: 1,
+                      }}
+                    >
                       <Text style={styles.addressLabel}>Drop</Text>
-                      <Text style={styles.addressText}>{USER.userAddress}</Text>
+
+                      <Text style={styles.addressText}>{customerAddress}</Text>
                     </View>
                   </View>
                 </View>
 
+                {/* STEPPER */}
+
                 <View style={styles.sectionBlock}>
                   <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>Delivery flow</Text>
+                    <Text style={styles.sectionTitle}>Delivery Flow</Text>
+
                     <Text style={styles.sectionSub}>
-                      {today.status === "pending"
+                      {today?.status === "pending"
                         ? "Waiting for pickup"
-                        : today.status === "picked"
-                        ? "Heading to customer"
-                        : "Completed"}
+                        : today?.status === "picked_up"
+                          ? "Heading to customer"
+                          : "Completed"}
                     </Text>
                   </View>
 
-                  <Stepper status={today.status} />
+                  <Stepper status={today?.status} />
                 </View>
 
-                {today.status !== "delivered" && (
-                  <Pressable
-                    onPress={updateStatus}
-                    style={({ pressed }) => [
-                      styles.primaryButton,
-                      pressed && { transform: [{ scale: 0.99 }], opacity: 0.95 },
-                    ]}
+                {/* ACTION */}
+
+                {today?.status !== "delivered" && (
+                  <TouchableOpacity
+                    activeOpacity={0.9}
+                    style={styles.primaryButton}
+                    onPress={handleMainAction}
                   >
                     <Ionicons
-                      name={today.status === "pending" ? "bag-check-outline" : "checkmark-circle-outline"}
+                      name={
+                        today?.status === "pending"
+                          ? "bag-check-outline"
+                          : "checkmark-circle-outline"
+                      }
                       size={18}
                       color="#fff"
                     />
+
                     <Text style={styles.primaryButtonText}>
-                      {today.status === "pending" ? "Start Pickup" : "Mark Delivered"}
+                      {today?.status === "pending"
+                        ? "Start Pickup"
+                        : "Mark Delivered"}
                     </Text>
-                  </Pressable>
+                  </TouchableOpacity>
                 )}
+
+                {/* QUICK ACTIONS */}
 
                 <View style={styles.actionsRow}>
                   <ActionButton
                     icon="call-outline"
                     label="Customer"
                     color={COLORS.info}
-                    onPress={() => call(USER.phone)}
+                    onPress={() => call(customerPhone)}
                   />
+
                   <ActionButton
                     icon="restaurant-outline"
                     label="Vendor"
                     color={COLORS.primaryDark}
-                    onPress={() => call(USER.vendorPhone)}
+                    onPress={() => call(vendorPhone)}
                   />
+
                   <ActionButton
                     icon="navigate-outline"
                     label="Map"
@@ -287,38 +482,75 @@ export default function TiffinOrderScreen() {
               </LinearGradient>
             </View>
 
+            {/* HISTORY */}
+
             <View style={styles.historyHeader}>
-              <Text style={styles.historyTitle}>Recent days</Text>
-              <Text style={styles.historySub}>Last 7 delivery records</Text>
+              <Text style={styles.historyTitle}>Delivery History</Text>
+
+              <Text style={styles.historySub}>Previous delivery days</Text>
             </View>
 
             <FlatList
               scrollEnabled={false}
-              data={days}
-              keyExtractor={(item) => item.day.toString()}
-              ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+              data={historyData}
+              keyExtractor={(item, index) => `${item.day}-${index}`}
+              ItemSeparatorComponent={() => (
+                <View
+                  style={{
+                    height: 10,
+                  }}
+                />
+              )}
               renderItem={({ item }) => {
-                const s = STATUS[item.status];
+                const s = STATUS[item.status] || STATUS.pending;
+
                 return (
                   <View style={styles.historyCard}>
-                    <View style={{ flex: 1 }}>
-                      <View style={[styles.historyBadge, { backgroundColor: s.bg }]}>
-                        <Text style={[styles.historyBadgeText, { color: s.color }]}>
+                    <View
+                      style={{
+                        flex: 1,
+                      }}
+                    >
+                      <View
+                        style={[
+                          styles.historyBadge,
+                          {
+                            backgroundColor: s.bg,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.historyBadgeText,
+                            {
+                              color: s.color,
+                            },
+                          ]}
+                        >
                           {s.label}
                         </Text>
                       </View>
+
                       <Text style={styles.historyDay}>Day {item.day}</Text>
+
                       <Text style={styles.historyDate}>{item.date}</Text>
                     </View>
 
-                    <View style={[styles.historyIconWrap, { backgroundColor: `${s.color}12` }]}>
+                    <View
+                      style={[
+                        styles.historyIconWrap,
+                        {
+                          backgroundColor: `${s.color}15`,
+                        },
+                      ]}
+                    >
                       <Ionicons
                         name={
                           item.status === "delivered"
                             ? "checkmark-circle"
-                            : item.status === "picked"
-                            ? "bicycle"
-                            : "time"
+                            : item.status === "picked_up"
+                              ? "bicycle"
+                              : "time"
                         }
                         size={18}
                         color={s.color}
@@ -339,307 +571,381 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
+
   container: {
     flex: 1,
-  },
-  scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 10,
   },
-  headerCard: {
+
+  heroCard: {
     borderRadius: 28,
     overflow: "hidden",
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
-    backgroundColor: COLORS.surface,
-    shadowColor: COLORS.shadow,
+    backgroundColor: "#fff",
+
+    shadowColor: "#000",
     shadowOpacity: 0.06,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 14,
+    shadowOffset: {
+      width: 0,
+      height: 5,
+    },
+
     elevation: 4,
   },
-  headerGradient: {
+
+  heroGradient: {
     padding: 18,
   },
+
   topRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    justifyContent: "space-between",
   },
-  name: {
+
+  customerName: {
     fontSize: 22,
     fontWeight: "800",
     color: COLORS.text,
   },
+
   orderId: {
     marginTop: 4,
-    fontSize: 13,
     color: COLORS.subText,
-    fontWeight: "500",
+    fontSize: 13,
   },
+
   statusChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 100,
   },
+
   statusText: {
+    fontWeight: "700",
     fontSize: 12,
-    fontWeight: "800",
   },
-  heroPill: {
+
+  mealBadge: {
     marginTop: 14,
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 16,
-    backgroundColor: COLORS.surfaceTint,
-    borderWidth: 1,
-    borderColor: "#D1FAE5",
+    paddingVertical: 10,
+    borderRadius: 14,
+    backgroundColor: COLORS.primarySoft,
   },
-  heroPillText: {
-    fontSize: 13,
-    fontWeight: "700",
+
+  mealText: {
     color: COLORS.primaryDark,
+    fontWeight: "700",
+    textTransform: "capitalize",
   },
+
+  heroPill: {
+    marginTop: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: COLORS.surfaceTint,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+  },
+
+  heroPillText: {
+    color: COLORS.primaryDark,
+    fontWeight: "700",
+  },
+
   metricsRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
-    marginTop: 14,
+    marginTop: 16,
   },
+
   statChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    backgroundColor: COLORS.surfaceSoft,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
-    backgroundColor: COLORS.surfaceSoft,
   },
+
   statIconWrap: {
     width: 26,
     height: 26,
-    borderRadius: 9,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: COLORS.primarySoft,
   },
+
   statText: {
+    fontWeight: "700",
+    color: COLORS.text,
     fontSize: 12,
+  },
+
+  progressWrap: {
+    marginTop: 18,
+  },
+
+  progressHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+
+  progressLabel: {
+    color: COLORS.subText,
+    fontWeight: "600",
+  },
+
+  progressCount: {
     fontWeight: "700",
     color: COLORS.text,
   },
+
+  progressBar: {
+    height: 8,
+    backgroundColor: "#E5E7EB",
+    borderRadius: 100,
+    overflow: "hidden",
+  },
+
+  progressFill: {
+    height: 8,
+    backgroundColor: COLORS.primaryDark,
+  },
+
   addressCard: {
-    marginTop: 14,
+    marginTop: 18,
     backgroundColor: "#FCFCFD",
     borderRadius: 20,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
+    padding: 16,
   },
+
   addressRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
     gap: 10,
   },
+
   addressDot: {
     width: 10,
     height: 10,
-    borderRadius: 99,
+    borderRadius: 100,
     marginTop: 5,
   },
+
   addressLabel: {
     fontSize: 11,
     fontWeight: "800",
     color: COLORS.subText,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
     marginBottom: 4,
   },
+
   addressText: {
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 20,
     color: COLORS.text,
     fontWeight: "600",
   },
+
   addressDivider: {
     height: 1,
     backgroundColor: COLORS.borderSoft,
-    marginVertical: 12,
-    marginLeft: 4,
+    marginVertical: 14,
   },
+
   sectionBlock: {
-    marginTop: 16,
+    marginTop: 20,
   },
+
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 12,
-    gap: 10,
   },
+
   sectionTitle: {
     fontSize: 15,
     fontWeight: "800",
     color: COLORS.text,
   },
+
   sectionSub: {
-    fontSize: 12,
     color: COLORS.subText,
     fontWeight: "600",
+    fontSize: 12,
   },
+
   stepperRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
   },
+
   stepBlock: {
     flex: 1,
     alignItems: "center",
     position: "relative",
   },
+
   stepCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 999,
-    alignItems: "center",
+    width: 30,
+    height: 30,
+    borderRadius: 100,
     justifyContent: "center",
+    alignItems: "center",
     zIndex: 2,
   },
+
   stepCircleDone: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.primaryDark,
   },
+
   stepCircleIdle: {
     backgroundColor: "#E2E8F0",
   },
+
   stepLine: {
     position: "absolute",
-    top: 13,
+    top: 14,
     left: "50%",
     right: "-50%",
     height: 2,
-    zIndex: 1,
   },
+
   stepLabel: {
     marginTop: 8,
     fontSize: 11,
     color: COLORS.muted,
     fontWeight: "600",
-    textAlign: "center",
   },
+
   stepLabelDone: {
     color: COLORS.primaryDark,
     fontWeight: "700",
   },
+
   primaryButton: {
-    marginTop: 18,
+    marginTop: 22,
     backgroundColor: COLORS.primaryDark,
     borderRadius: 18,
-    paddingVertical: 15,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
+    paddingVertical: 16,
     justifyContent: "center",
+    alignItems: "center",
+    flexDirection: "row",
     gap: 8,
-    shadowColor: COLORS.primaryDark,
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
   },
+
   primaryButtonText: {
     color: "#fff",
-    fontSize: 15,
     fontWeight: "800",
+    fontSize: 15,
   },
+
   actionsRow: {
     flexDirection: "row",
     gap: 10,
-    marginTop: 14,
+    marginTop: 16,
   },
+
   actionButton: {
     flex: 1,
-    borderWidth: 1,
     borderRadius: 18,
     paddingVertical: 12,
-    paddingHorizontal: 10,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
   },
+
   actionBadge: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
     borderRadius: 10,
-    alignItems: "center",
     justifyContent: "center",
+    alignItems: "center",
     marginBottom: 8,
   },
+
   actionLabel: {
     fontSize: 12,
     fontWeight: "700",
     color: COLORS.text,
   },
+
   historyHeader: {
-    marginBottom: 10,
+    marginTop: 22,
+    marginBottom: 12,
   },
+
   historyTitle: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "800",
     color: COLORS.text,
   },
+
   historySub: {
     marginTop: 3,
-    fontSize: 12,
     color: COLORS.subText,
-    fontWeight: "500",
+    fontSize: 12,
   },
+
   historyCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: "#fff",
     borderRadius: 18,
     padding: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    shadowColor: COLORS.shadow,
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    alignItems: "center",
+
+    shadowColor: "#000",
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+
     elevation: 2,
   },
+
   historyBadge: {
     alignSelf: "flex-start",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: 100,
     marginBottom: 8,
   },
+
   historyBadgeText: {
+    fontWeight: "700",
     fontSize: 11,
-    fontWeight: "800",
   },
+
   historyDay: {
-    fontSize: 14,
     fontWeight: "800",
+    fontSize: 14,
     color: COLORS.text,
   },
+
   historyDate: {
     marginTop: 3,
-    fontSize: 12,
     color: COLORS.subText,
-    fontWeight: "500",
+    fontSize: 12,
   },
+
   historyIconWrap: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: 14,
-    alignItems: "center",
     justifyContent: "center",
+    alignItems: "center",
   },
 });

@@ -49,6 +49,7 @@ import { agentApi } from "../../src/api/agentApi";
 import Toast from "react-native-toast-message";
 import LocationDisclosureModal from "../../src/components/location/LocationDisclosureModal";
 import ActiveOrderCard from "../../src/components/Orders/ActiveOrderCard";
+import ConfirmModal from "../../src/components/ui/ConfirmModel";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -67,6 +68,7 @@ const Orders = () => {
   const [permissionChecked, setPermissionChecked] = useState(false);
   const [localOnline, setLocalOnline] = useState(null);
   const [showDisclosure, setShowDisclosure] = useState(false);
+  const [locationModal, setLocationModal] = useState(false);
   const trackingStartedRef = useRef(false);
 
   const lastCheckRef = useRef(0);
@@ -265,7 +267,7 @@ const Orders = () => {
       (hasLocationAccess === false || locationEnabled === false)
     ) {
       console.log("⚠️ Auto offline due to location issue");
-
+      setLocationModal(true);
       trackingStartedRef.current = false;
 
       setLocalOnline(false);
@@ -287,8 +289,6 @@ const Orders = () => {
   //     />
   //   );
   // }
-
-
 
   const continueLocationFlow = async () => {
     try {
@@ -551,9 +551,7 @@ const Orders = () => {
                   maxToRenderPerBatch={5}
                   windowSize={5}
                   removeClippedSubviews
-                  renderItem={({ item }) => (
-                    <ActiveOrderCard order={item}  />
-                  )}
+                  renderItem={({ item }) => <ActiveOrderCard order={item} />}
                   ListHeaderComponent={
                     <View style={styles.listHeader}>
                       <Text style={styles.activeTitle}>Active Orders</Text>
@@ -586,6 +584,27 @@ const Orders = () => {
         visible={showDisclosure}
         onContinue={continueLocationFlow}
         onClose={() => setShowDisclosure(false)}
+      />
+      <ConfirmModal
+        visible={locationModal}
+        title="Location Access Required"
+        description={
+          hasLocationAccess === false
+            ? "Location permission was removed. Please enable it from settings to continue receiving delivery orders."
+            : "Location services are turned off. Please enable GPS to continue deliveries."
+        }
+        image={require("../../assets/png/lost-location.png")}
+        confirmText="Open Settings"
+        cancelText="Stay Offline"
+        confirmColor="#4CAF50"
+        onConfirm={() => {
+          setLocationModal(false);
+
+          Linking.openSettings();
+        }}
+        onCancel={() => {
+          setLocationModal(false);
+        }}
       />
       <IncomingOrderModal />
       {isOnline && <OrdersBottomSheet />}
@@ -635,9 +654,9 @@ const styles = StyleSheet.create({
   },
 
   sub: {
-    fontSize:Typography.small,
+    fontSize: Typography.small,
     color: "#eee",
-    fontFamily:fontStyle.regular
+    fontFamily: fontStyle.regular,
   },
 
   sos: {

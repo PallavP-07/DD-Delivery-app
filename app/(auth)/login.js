@@ -25,7 +25,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
-// import FirebaseMessagingService from "../../src/service/pushNotificationService";
+import FirebaseMessagingService from "../../src/service/pushNotificationService";
 import { getDeviceId } from "../../src/utils/deviceStorage.";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 const OTP_TIMER = 60;
@@ -68,41 +68,17 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   };
 
   /* ---------------- VERIFY OTP ---------------- */
-  // const handleVerifyOtp = async () => {
-  //   if (!isOtpComplete) return;
-
-  //   try {
-  //     await verifyOtp({
-  //       mobile_number: phone.value,
-  //       otp: otp.join(""),
-  //       fcm_token: token || "",
-  //       isRegistered: true,
-  //     });
-
-  //     Toast.show({
-  //       type: "success",
-  //       text1: "Login Successful",
-  //     });
-
-  //     router.push("/");
-  //   } catch (e) {
-  //     Toast.show({
-  //       type: "error",
-  //       text1: "Invalid OTP",
-  //     });
-  //   }
-  // };
 
   const handleVerifyOtp = async () => {
     if (!isOtpComplete) return;
     const deviceId = await getDeviceId();
     try {
-      // const granted = await FirebaseMessagingService.requestUserPermission();
+      const granted = await FirebaseMessagingService.requestUserPermission();
 
       let fcmToken = "";
-      // if (granted) {
-      //   fcmToken = await FirebaseMessagingService.getFCMToken();
-      // }
+      if (granted) {
+        fcmToken = await FirebaseMessagingService.getFCMToken();
+      }
 
       const payload = {
         mobile_number: phone.value,
@@ -253,8 +229,8 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
             {t("enter_otp_sent", { phone: maskPhone(phone.value) })}
           </Text>
 
-          <View style={{width:"100%"}}>
-           <OtpInput length={6} value={otp} onChange={setOtp} />
+          <View style={{ width: "100%" }}>
+            <OtpInput length={6} value={otp} onChange={setOtp} />
           </View>
 
           <Text style={styles.resendText}>
