@@ -253,7 +253,9 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
             {t("enter_otp_sent", { phone: maskPhone(phone.value) })}
           </Text>
 
-          <OtpInput length={6} value={otp} onChange={setOtp} />
+          <View style={{width:"100%"}}>
+           <OtpInput length={6} value={otp} onChange={setOtp} />
+          </View>
 
           <Text style={styles.resendText}>
             {canResend ? (

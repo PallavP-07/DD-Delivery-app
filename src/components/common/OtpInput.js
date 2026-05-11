@@ -34,11 +34,10 @@ export const OtpInput = ({
     }
   }, [autoFocus]);
 
-  const GAP = 10;
-  const CONTAINER_PADDING = 32;
+const GAP = 10;
 
-  const availableWidth = width - CONTAINER_PADDING - GAP * (length - 1);
-  const boxSize = Math.min(56, availableWidth / length);
+const availableWidth = width - 32 - GAP * (length - 1);
+const boxSize = Math.min(56, availableWidth / length);
 
   const triggerComplete = (otpArray) => {
     if (otpArray.every((v) => v !== "")) {
@@ -128,10 +127,6 @@ export const OtpInput = ({
               value={value[index] || ""}
               style={[
                 styles.input,
-                {
-                  width: boxSize,
-                  height: boxSize,
-                },
                 isFocused && styles.activeInput,
               ]}
               keyboardType={Platform.OS === "ios" ? "number-pad" : "numeric"}
@@ -173,7 +168,6 @@ const styles = StyleSheet.create({
   containerWrapper: {
     alignItems: "center",
     width: "100%",
-    paddingHorizontal: 16,
   },
 
   otpLabel: {
@@ -183,29 +177,35 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
 
-  container: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginVertical: Spacing.md,
-  },
+container: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  width: "100%",
+  marginVertical: Spacing.md,
+},
 
-  input: {
-    borderRadius: Radius.md,
-    backgroundColor: Colors.gray100,
-    fontSize: Typography.h1,
-    fontFamily: fontStyle.semiBold,
-    color: Colors.textDark,
-    borderWidth: 1.5,
-    borderColor: Colors.gray300,
+input: {
+  flex: 1,
+  maxWidth: 56,
+  aspectRatio: 1,
 
-    /* 🔥 Fix Android vertical alignment issue */
-    paddingVertical: 0,
-    paddingHorizontal: 0,
-    includeFontPadding: false,
+  borderRadius: Radius.md,
+  backgroundColor: Colors.gray100,
+  fontSize: Typography.h1,
+  fontFamily: fontStyle.semiBold,
+  color: Colors.textDark,
+  borderWidth: 1.5,
+  borderColor: Colors.gray300,
 
-    textAlign: "center",
-    textAlignVertical: "center",
-  },
+  marginHorizontal: 4,
+
+  paddingVertical: 0,
+  paddingHorizontal: 0,
+  includeFontPadding: false,
+
+  textAlign: "center",
+  textAlignVertical: "center",
+},
 
   activeInput: {
     borderColor: Colors.primary,
