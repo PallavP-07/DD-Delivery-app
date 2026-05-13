@@ -11,6 +11,7 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, fontStyle, Typography } from "../../src/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
+import { router } from "expo-router";
 
 /* ---------- HELPERS ---------- */
 
@@ -117,7 +118,10 @@ const CashCollectedScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title={"Customer Tips"} />
+      <CommonHeader
+        title={"Customer Tips"}
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
 
       {loading ? (
         <SkeletonList />

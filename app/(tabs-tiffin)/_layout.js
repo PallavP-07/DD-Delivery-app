@@ -9,10 +9,10 @@ export default function TiffinTabLayout() {
   const { t } = useTranslation();
 
   const TAB_CONFIG = {
-    orders: { icon: "fast-food-outline", label: t("tab_orders") },
+    orders: { icon: "receipt-outline", label: t("tab_orders") },
     earning: { icon: "wallet-outline", label: t("tab_earnings") },
     updates: { icon: "notifications-outline", label: t("tab_updates") },
-    profile: { icon: "person-circle-outline", label: t("tab_profile") },
+    profile: { icon: "person-outline", label: t("tab_profile") },
   };
 
   return (

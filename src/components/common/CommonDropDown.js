@@ -21,6 +21,7 @@ export default function CommonDropdown({
   options = [],
   onSelect,
   error, // ✅ NEW
+  disabled = false,
 }) {
   const buttonRef = useRef(null);
   const [visible, setVisible] = useState(false);
@@ -130,18 +131,19 @@ export default function CommonDropdown({
     styles.button,
     visible && styles.buttonActive,
     error && styles.buttonError,
-    shakeTransform, // Apply shake only when error
+    disabled && styles.buttonDisabled,
+    shakeTransform,
   ];
 
-  const chevronColor = error ? Colors.danger : "#606060"; // Red chevron on error
-
+  const chevronColor = disabled ? "#9CA3AF" : error ? Colors.danger : "#606060";
   return (
     <>
       {/* Dropdown Button */}
       <View ref={buttonRef}>
         <TouchableOpacity
           style={buttonStyle}
-          onPress={openDropdown}
+          onPress={!disabled ? openDropdown : undefined}
+          disabled={disabled}
           activeOpacity={0.8}
           accessibilityRole="combobox"
           accessibilityState={{ invalid: !!error }}
@@ -150,7 +152,11 @@ export default function CommonDropdown({
           }
         >
           <Text
-            style={[styles.buttonText, error && styles.buttonTextError]}
+            style={[
+              styles.buttonText,
+              error && styles.buttonTextError,
+              disabled && styles.buttonTextDisabled,
+            ]}
             numberOfLines={1}
           >
             {value?.label || label}
@@ -207,7 +213,7 @@ export default function CommonDropdown({
 // ===============================
 const styles = StyleSheet.create({
   button: {
-     height: 56,
+    height: 56,
     paddingHorizontal: 16,
     borderRadius: 12,
     backgroundColor: "#fff",
@@ -215,9 +221,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.gray300,
     flexDirection: "row",
     alignItems: "center",
-     marginVertical: 12,
+    marginVertical: 12,
     justifyContent: "space-between",
-   
   },
   buttonActive: {
     borderColor: Colors.darkGreen,
@@ -237,7 +242,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 8,
-    
   },
   buttonText: {
     fontSize: Typography.body,
@@ -291,5 +295,15 @@ const styles = StyleSheet.create({
     fontSize: Typography.body,
     color: Colors.textDark,
     fontFamily: fontStyle.regular,
+  },
+
+  buttonDisabled: {
+    backgroundColor: "#F3F4F6",
+    borderColor: "#E5E7EB",
+    opacity: 0.7,
+  },
+
+  buttonTextDisabled: {
+    color: "#9CA3AF",
   },
 });

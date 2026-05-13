@@ -11,7 +11,7 @@ import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, Typography, fontStyle } from "../../src/theme";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useWalletStore } from "../../src/store/walletStore";
 import RazorpayCheckout from "react-native-razorpay";
 import LottieView from "lottie-react-native";
@@ -139,7 +139,10 @@ const DepositScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title={"Deposit Money"} />
+      <CommonHeader
+        title={"Deposit Money"}
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
 
       <View style={styles.container}>
         {/* 💰 SUMMARY */}

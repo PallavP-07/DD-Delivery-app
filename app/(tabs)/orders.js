@@ -386,7 +386,7 @@ const Orders = () => {
         <View style={styles.container}>
           {/* HEADER */}
           <LinearGradient
-            colors={isOnline ? ["#73d24a", "#3d9f13"] : ["#9E9E9E", "#BDBDBD"]}
+            colors={isOnline ? ["#73d24a", "#4aa722"] : ["#9E9E9E", "#BDBDBD"]}
             style={styles.header}
           >
             <View style={styles.userRow}>
@@ -560,21 +560,27 @@ const Orders = () => {
                 />
               ) : (
                 // 🟡 ONLINE BUT NO ORDERS
-                <>
-                  <LottieView
-                    source={require("../../assets/lotti-files/online-boy.json")}
-                    autoPlay
-                    loop
-                    style={styles.illustrationLotti}
-                  />
-                  {/* <Image
-                    source={require("../../assets/png/online.png")}
-                    style={styles.illustration}
-                  /> */}
-                  <Text style={styles.bottomText}>
-                    No orders yet. Stay online, orders will appear here.
-                  </Text>
-                </>
+                <View style={styles.illustrationBox}>
+                  {showBanner || !isInsuranceFilled ? (
+                    <>
+                      <Text style={styles.bottomText}>
+                        No orders yet. Stay online, orders will appear here.
+                      </Text>
+                    </>
+                  ) : (
+                    <>
+                      <LottieView
+                        source={require("../../assets/lotti-files/online-boy.json")}
+                        autoPlay
+                        loop
+                        style={styles.illustrationLotti}
+                      />
+                      <Text style={styles.bottomText}>
+                        No orders yet. Stay online, orders will appear here.
+                      </Text>
+                    </>
+                  )}
+                </View>
               )}
             </View>
           </View>
@@ -813,7 +819,7 @@ const styles = StyleSheet.create({
   },
   illustrationLotti: {
     width: 300,
-    resizeMode: "cover",
+    resizeMode: "contain",
     aspectRatio: 1,
   },
 

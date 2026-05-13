@@ -1,17 +1,13 @@
 import React, { useRef, useEffect } from "react";
-import {
-  Pressable,
-  View,
-  Text,
-  StyleSheet,
-  Animated,
-} from "react-native";
+import { Pressable, View, Text, StyleSheet, Animated } from "react-native";
 import * as Haptics from "expo-haptics";
-import { fontStyle, Typography } from "../../theme";
+import { Ionicons } from "@expo/vector-icons";
+import { Colors, fontStyle, Typography } from "../../theme";
 
-const TRACK_WIDTH = 64;
-const TRACK_HEIGHT = 32;
+const TRACK_WIDTH = 60;
+const TRACK_HEIGHT = 28;
 const PADDING = 3;
+
 const KNOB_SIZE = TRACK_HEIGHT - PADDING * 2;
 const MAX_TRANSLATE = TRACK_WIDTH - KNOB_SIZE - PADDING * 2;
 
@@ -25,7 +21,7 @@ const OnlineToggle = ({ isOnline, onToggle }) => {
       tension: 90,
       useNativeDriver: false,
     }).start();
-  }, [isOnline, anim]);
+  }, [isOnline]);
 
   const handlePress = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -39,7 +35,7 @@ const OnlineToggle = ({ isOnline, onToggle }) => {
 
   const trackColor = anim.interpolate({
     inputRange: [0, 1],
-    outputRange: ["#fe342d", "#55ff00"],
+    outputRange: ["#ff4d4d", "#32d74b"],
   });
 
   return (
@@ -50,11 +46,29 @@ const OnlineToggle = ({ isOnline, onToggle }) => {
       accessibilityState={{ checked: isOnline }}
       accessibilityLabel={isOnline ? "Online" : "Offline"}
     >
-      <Text style={[styles.statusText, { color: isOnline ? "#ffffff" : "#000000" }]}>
+      {/* Outside Status Text */}
+      <Text style={[styles.statusText, { color: Colors.textLight }]}>
         {isOnline ? "Online" : "Offline"}
       </Text>
 
+      {/* Toggle Track */}
       <Animated.View style={[styles.track, { backgroundColor: trackColor }]}>
+        {/* Dynamic Label in Empty Space */}
+        {/* <View
+          style={[
+            styles.labelContainer,
+            {
+              alignItems: isOnline ? "flex-start" : "flex-end",
+              paddingHorizontal: isOnline ? 12 : 4,
+            },
+          ]}
+        >
+          <Text style={styles.trackLabel}>
+            {isOnline ? "Online" : "Offline"}
+          </Text>
+        </View> */}
+
+        {/* Knob */}
         <Animated.View
           style={[
             styles.knob,
@@ -62,7 +76,13 @@ const OnlineToggle = ({ isOnline, onToggle }) => {
               transform: [{ translateX }],
             },
           ]}
-        />
+        >
+          <Ionicons
+            name={isOnline ? "checkmark" : "close"}
+            size={14}
+            color={isOnline ? "#32d74b" : "#ff4d4d"}
+          />
+        </Animated.View>
       </Animated.View>
     </Pressable>
   );
@@ -79,9 +99,9 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize:Typography.small,
-    fontFamily:fontStyle.semiBold,
-    minWidth: 52,
+    fontSize: Typography.body,
+    fontFamily: fontStyle.regular,
+    minWidth: 60,
   },
 
   track: {
@@ -90,6 +110,19 @@ const styles = StyleSheet.create({
     borderRadius: TRACK_HEIGHT / 2,
     padding: PADDING,
     justifyContent: "center",
+    overflow: "hidden",
+  },
+
+  labelContainer: {
+    position: "absolute",
+    width: "100%",
+    justifyContent: "center",
+  },
+
+  trackLabel: {
+    color: Colors.textLight,
+    fontSize: Typography.tiny,
+    fontFamily: fontStyle.semiBold,
   },
 
   knob: {
@@ -97,10 +130,17 @@ const styles = StyleSheet.create({
     height: KNOB_SIZE,
     borderRadius: KNOB_SIZE / 2,
     backgroundColor: "#fff",
+    justifyContent: "center",
+    alignItems: "center",
+
     shadowColor: "#000",
     shadowOpacity: 0.15,
     shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+
     elevation: 3,
   },
 });

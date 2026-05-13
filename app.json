@@ -9,7 +9,7 @@
     "splash": {
       "image": "./assets/images/dark_orange_enhanced.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#73d24a"
     },
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,

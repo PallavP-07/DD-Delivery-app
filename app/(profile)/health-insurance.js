@@ -21,6 +21,7 @@ import CustomCalendar from "../../src/components/common/CustomCalendar";
 import dayjs from "dayjs";
 import { FontAwesome5, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import InsuranceSummary from "../../src/components/common/InsuranceSummery";
+import { router } from "expo-router";
 const genderOptions = [
   { label: "Male", value: "male" },
   { label: "Female", value: "female" },
@@ -225,7 +226,10 @@ export default function HealthInsuranceForm() {
 
   return (
     <GradientScreen>
-      <CommonHeader title="Health Insurance" />
+      <CommonHeader
+        title="Health Insurance"
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
       {isFilled && insurance ? (
         <InsuranceSummary data={insurance} />
       ) : (
@@ -335,14 +339,17 @@ export default function HealthInsuranceForm() {
             {/* 👨‍👩‍👧 NOMINEES */}
             <View style={styles.sectionCard}>
               <Text style={styles.sectionTitle}>
-                <Ionicons name="people" size={18} color="#2E7D32" /> Nominees
+                <Ionicons name="people" size={18} color="#2E7D32" />{" "}
+                Beneficiaries
               </Text>
 
               {nominees.map((nominee, index) => (
                 <View key={index} style={styles.nomineeCard}>
                   {/* HEADER */}
                   <View style={styles.nomineeHeader}>
-                    <Text style={styles.nomineeTitle}>Nominee {index + 1}</Text>
+                    <Text style={styles.nomineeTitle}>
+                      Beneficiary {index + 1}
+                    </Text>
 
                     {nominee.is_primary && (
                       <Text style={styles.primaryBadge}>Primary</Text>
@@ -405,7 +412,7 @@ export default function HealthInsuranceForm() {
                   />
 
                   <SelectionItem
-                    label="Primary Nominee"
+                    label="Primary Beneficiary"
                     type="checkbox"
                     selected={nominee.is_primary}
                     onPress={() => {
@@ -428,7 +435,7 @@ export default function HealthInsuranceForm() {
                 onPress={addNominee}
                 disabled={nominees.length >= 2}
               >
-                <Text style={styles.addBtnText}>+ Add Nominee</Text>
+                <Text style={styles.addBtnText}>+ Add Beneficiary</Text>
               </TouchableOpacity>
             </View>
 

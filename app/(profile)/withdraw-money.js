@@ -17,6 +17,7 @@ import { Colors, fontStyle, Radius, Typography } from "../../src/theme";
 import { useWalletStore } from "../../src/store/walletStore";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
 import Toast from "react-native-toast-message";
+import { router } from "expo-router";
 
 const QUICK_AMOUNTS = [50, 100, 300, 500, 750, 1000];
 const MIN_AMOUNT = 50;
@@ -82,7 +83,10 @@ export default function WithdrawMoney() {
 
   return (
     <GradientScreen>
-      <CommonHeader title={"Withdraw Money"} />
+      <CommonHeader
+        title={"Withdraw Money"}
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
 
       <SafeAreaView style={styles.container}>
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>

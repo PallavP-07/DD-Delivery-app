@@ -1,9 +1,10 @@
 import { Slot } from "expo-router";
 import { View } from "react-native";
-import { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback } from "react";
+
 import NetInfo from "@react-native-community/netinfo";
 import Toast from "react-native-toast-message";
-import { initI18n } from "../src/i18n";
+
 import {
   useFonts,
   Poppins_400Regular,
@@ -11,87 +12,126 @@ import {
   Poppins_600SemiBold,
   Poppins_700Bold,
 } from "@expo-google-fonts/poppins";
+
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import GradientSplashScreen from "../src/components/layout/gradientSplashScreen";
-import OfflineScreen from "../src/components/layout/OfflineScreen";
-import { toastConfig } from "../src/components/toast/toastConfig";
-import { Colors } from "../src/theme";
-import { usePendingOrderSound } from "../src/hooks/usePendingOrderSound";
-import { useAuthStore } from "../src/store/authStore";
-import * as SecureStore from "expo-secure-store";
+
 import * as SplashScreen from "expo-splash-screen";
+import * as SecureStore from "expo-secure-store";
+
+import { enableFreeze, enableScreens } from "react-native-screens";
+
+import { initI18n } from "../src/i18n";
+
+import GradientSplashScreen from "../src/components/layout/gradientSplashScreen";
+
+import OfflineScreen from "../src/components/layout/OfflineScreen";
+
+import { toastConfig } from "../src/components/toast/toastConfig";
+
+import { Colors } from "../src/theme";
+
+import { usePendingOrderSound } from "../src/hooks/usePendingOrderSound";
+
+import { useAuthStore } from "../src/store/authStore";
+
 import "../src/utils/locationTask";
 
-SplashScreen.preventAutoHideAsync().catch(() => {});
+/* ---------- PERFORMANCE ---------- */
+
+enableScreens(true);
+enableFreeze(true);
+
+/* ---------- KEEP NATIVE SPLASH ---------- */
+
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const hydrateAuth = useAuthStore((s) => s.hydrate);
+
+  const [isConnected, setIsConnected] = useState(true);
+
+  const [appReady, setAppReady] = useState(false);
+
+  const [showCustomSplash, setShowCustomSplash] = useState(true);
+
+  /* ---------- FONTS ---------- */
+
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
     Poppins_500Medium,
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
-  const [isConnected, setIsConnected] = useState(true);
-  const [ready, setReady] = useState(false);
-  const [phase, setPhase] = useState("boot");
-  const hydrateAuth = useAuthStore((s) => s.hydrate);
+
+  /* ---------- SOUND ---------- */
 
   usePendingOrderSound();
 
+  /* ---------- NETWORK ---------- */
+
   useEffect(() => {
-    hydrateAuth?.();
-  }, []);
-  /* ---------------- NETWORK ---------------- */
-useEffect(() => {
-  const unsub = NetInfo.addEventListener((state) => {
-    setIsConnected((prev) => {
-      const next = Boolean(state.isConnected);
-      return prev !== next ? next : prev;
+    const unsub = NetInfo.addEventListener((state) => {
+      setIsConnected(Boolean(state.isConnected));
     });
-  });
-  return unsub;
-}, []);
 
-  /* ---------------- BOOTSTRAP ---------------- */
+    return unsub;
+  }, []);
+
+  /* ---------- APP BOOT ---------- */
+
   useEffect(() => {
-    if (!fontsLoaded) return;
+    const prepare = async () => {
+      try {
+        if (!fontsLoaded) return;
 
-    (async () => {
-      const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
-      if (!firstLaunch) {
-        await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
+        await hydrateAuth?.();
+
+        await initI18n();
+
+        const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
+
+        if (!firstLaunch) {
+          await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
+        }
+
+        /* HIDE EXPO SPLASH IMMEDIATELY */
+
+        await SplashScreen.hideAsync();
+
+        /* APP READY */
+
+        setAppReady(true);
+      } catch (e) {
+        console.log(e);
       }
+    };
 
-      setPhase("gradient");
-    })();
+    prepare();
   }, [fontsLoaded]);
 
-  //language translation function call here
-  useEffect(() => {
-    initI18n().then(() => setReady(true));
-  }, []);
+  /* ---------- WAIT ---------- */
 
- if (!ready || phase === "boot") {
-  return <GradientSplashScreen />;
-}
-  /* ---------------- SPLASH FLOW ---------------- */
-  const onGradientFinish = useCallback(async () => {
-    try {
-      await SplashScreen.hideAsync();
-    } catch {}
-    setPhase("app");
-  }, []);
-
-  
-
-  if (phase === "gradient") {
-    return <GradientSplashScreen onFinish={onGradientFinish} />;
+  if (!appReady) {
+    return null;
   }
+
+  /* ---------- CUSTOM SPLASH ---------- */
+
+  if (showCustomSplash) {
+    return <GradientSplashScreen onFinish={() => setShowCustomSplash(false)} />;
+  }
+
+  /* ---------- APP ---------- */
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       {!isConnected && <OfflineScreen />}
-      <View style={{ flex: 1, backgroundColor: Colors.lightBackground }}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: Colors.lightBackground,
+        }}
+      >
         <Slot />
         <Toast config={toastConfig} />
       </View>

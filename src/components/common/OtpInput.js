@@ -34,10 +34,10 @@ export const OtpInput = ({
     }
   }, [autoFocus]);
 
-const GAP = 10;
+  const GAP = 10;
 
-const availableWidth = width - 32 - GAP * (length - 1);
-const boxSize = Math.min(56, availableWidth / length);
+  const availableWidth = width - 32 - GAP * (length - 1);
+  const boxSize = Math.min(54, availableWidth / length);
 
   const triggerComplete = (otpArray) => {
     if (otpArray.every((v) => v !== "")) {
@@ -48,8 +48,12 @@ const boxSize = Math.min(56, availableWidth / length);
 
   const handleChange = (text, index) => {
     const cleanText = text.replace(/[^0-9]/g, "");
-    if (!cleanText) return;
-
+    if (cleanText.length === 0) {
+      const newValue = [...value];
+      newValue[index] = "";
+      onChange(newValue);
+      return;
+    }
     let newValue = [...value];
 
     // 🔥 Full paste (entire OTP)
@@ -99,16 +103,23 @@ const boxSize = Math.min(56, availableWidth / length);
   const handleBackspace = (index) => {
     const newValue = [...value];
 
-    // First backspace → clear only
-    if (value[index]) {
+    // If current box has value
+    if (newValue[index]) {
       newValue[index] = "";
       onChange(newValue);
+
       return;
     }
 
-    // Second backspace → move back
+    // Move back + clear previous
     if (index > 0) {
-      inputs.current[index - 1]?.focus();
+      newValue[index - 1] = "";
+
+      onChange(newValue);
+
+      requestAnimationFrame(() => {
+        inputs.current[index - 1]?.focus();
+      });
     }
   };
 
@@ -125,30 +136,23 @@ const boxSize = Math.min(56, availableWidth / length);
               key={index}
               ref={(ref) => (inputs.current[index] = ref)}
               value={value[index] || ""}
-              style={[
-                styles.input,
-                isFocused && styles.activeInput,
-              ]}
+              style={[styles.input, isFocused && styles.activeInput]}
               keyboardType={Platform.OS === "ios" ? "number-pad" : "numeric"}
               textContentType="oneTimeCode"
-              autoComplete="sms-otp"
+              autoComplete="one-time-code"
               importantForAutofill="yes"
               secureTextEntry={secure}
               returnKeyType="done"
               autoCorrect={false}
-
               /* 🔥 Better UX */
-              caretHidden={true}
+              caretHidden={false}
               selectionColor="transparent"
-
               textAlign="center"
+              maxLength={length}
               textAlignVertical="center"
-
               onFocus={() => setFocusedIndex(index)}
-              onBlur={() => {}}
-
+              onBlur={() => setFocusedIndex(-1)}
               onChangeText={(text) => handleChange(text, index)}
-
               onKeyPress={({ nativeEvent }) => {
                 if (nativeEvent.key === "Backspace") {
                   handleBackspace(index);
@@ -177,40 +181,47 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
 
-container: {
-  flexDirection: "row",
-  justifyContent: "space-between",
-  width: "100%",
-  marginVertical: Spacing.md,
-},
+  container: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
+    marginVertical: Spacing.md,
+  },
 
-input: {
-  flex: 1,
-  maxWidth: 56,
-  aspectRatio: 1,
+  input: {
+    flex: 1,
+    maxWidth: 56,
+    aspectRatio: 1,
 
-  borderRadius: Radius.md,
-  backgroundColor: Colors.gray100,
-  fontSize: Typography.h1,
-  fontFamily: fontStyle.semiBold,
-  color: Colors.textDark,
-  borderWidth: 1.5,
-  borderColor: Colors.gray300,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.gray100,
+    fontSize: Typography.h1,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+    borderWidth: 1.5,
+    borderColor: Colors.gray300,
 
-  marginHorizontal: 4,
+    marginHorizontal: 4,
 
-  paddingVertical: 0,
-  paddingHorizontal: 0,
-  includeFontPadding: false,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    includeFontPadding: false,
 
-  textAlign: "center",
-  textAlignVertical: "center",
-},
-
+    textAlign: "center",
+    textAlignVertical: "center",
+  },
   activeInput: {
     borderColor: Colors.primary,
-    color: Colors.primary,
-    backgroundColor: "#fff",
-    transform: [{ scale: 1.05 }],
+    backgroundColor: "#f5ffe4",
+
+    shadowColor: Colors.primary,
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+
+    elevation: 2,
   },
 });

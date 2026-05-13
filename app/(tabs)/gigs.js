@@ -9,12 +9,10 @@ import {
   Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, fontStyle, Radius } from "../../src/theme";
 import { useGigsStore } from "../../src/store/gigsStore";
-
 /* ICONS */
 import BreakFastIcon from "../../assets/png/breakfast.png";
 import LunchIcon from "../../assets/png/lunch.png";
@@ -22,7 +20,7 @@ import SnaksIcon from "../../assets/png/snaks.png";
 import DinnerIcon from "../../assets/png/dinner.png";
 import NightFoodIcon from "../../assets/png/night-food.png";
 import Toast from "react-native-toast-message";
-
+import { Dimensions } from "react-native";
 /* ---------- HELPERS ---------- */
 
 const formatTime = (t) => {
@@ -42,6 +40,9 @@ const getType = (h) => {
   return "Midnight";
 };
 
+const SCREEN_WIDTH = Dimensions.get("window").width;
+console.log(SCREEN_WIDTH);
+const CARD_WIDTH = (SCREEN_WIDTH - 70) / 2;
 /* ---------- MAIN ---------- */
 
 const GigsScreen = () => {
@@ -197,36 +198,50 @@ const GigsScreen = () => {
 
                 return (
                   <View key={b.id} style={styles.bookingCard}>
-                    <View >
-                      <View style={{flexDirection: "row", alignItems: "center", gap: 12,marginBottom: 4}}>
-
-
-                      <Text style={styles.bookingSub}>{b.date}</Text>
-                          <Text
+                    <View>
+                      <View
                         style={{
-                          fontSize: 11,
-                          color: statusColor,
-                          marginTop: 4,
-                          backgroundColor: `${statusColor}33`, // 20% opacity
-                          padding: 4,
-                          borderRadius: 6,
-                          alignSelf: "flex-start",
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 12,
+                          marginBottom: 4,
                         }}
                       >
-                        {statusText}
-                      </Text>
+                        <Text style={styles.bookingSub}>{b.date}</Text>
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            color: statusColor,
+                            marginTop: 4,
+                            backgroundColor: `${statusColor}33`, // 20% opacity
+                            padding: 4,
+                            borderRadius: 6,
+                            alignSelf: "flex-start",
+                          }}
+                        >
+                          {statusText}
+                        </Text>
                       </View>
                       <Text style={styles.bookingTime}>
                         {formatRange(b.start_time, b.end_time)}
                       </Text>
-
-                  
                     </View>
 
                     {/* ✅ ONLY show delete if active */}
                     {state === "active" && (
-                      <TouchableOpacity style={{backgroundColor: "#ffdddd", padding: 8, borderRadius:Radius.round}} onPress={() => handleCancel(b)}>
-                        <Ionicons name="trash-outline" size={20} color="#ff0303" />
+                      <TouchableOpacity
+                        style={{
+                          backgroundColor: "#ffdddd",
+                          padding: 8,
+                          borderRadius: Radius.round,
+                        }}
+                        onPress={() => handleCancel(b)}
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={20}
+                          color="#ff0303"
+                        />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -273,10 +288,10 @@ const SlotGrid = ({
         const isPast = end <= currentHour;
         const isFull = slot.available === 0;
         const booked = isBooked(slot);
-        const percent = slot.booked_count / slot.slot_limit;
-
+        const percent =
+          slot.slot_limit > 0 ? slot.booked_count / slot.slot_limit : 0;
         let tag = "Available";
-        let color = "#22C55E";
+        let color = "green";
 
         if (booked) {
           tag = "Booked";
@@ -343,7 +358,7 @@ const SlotGrid = ({
                   fontStyle: "italic",
                 }}
               >
-               Booking Done for the Day!
+                Booking Done for the Day!
               </Text>
             )}
             {/* {booked && (
@@ -366,7 +381,7 @@ const SlotGrid = ({
 const Section = ({ title, icon, children }) => (
   <View style={styles.section}>
     <View style={styles.sectionHeader}>
-      <Image source={icon} style={styles.icon} />
+      <Image source={icon} style={styles.icon} resizeMode="contain" />
       <Text style={styles.sectionTitle}>{title}</Text>
     </View>
     {children}
@@ -401,7 +416,6 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     marginRight: 8,
-    objectFit: "contain",
   },
 
   sectionTitle: { fontSize: 15, fontFamily: fontStyle.semiBold },
@@ -409,7 +423,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 
   slotCard: {
-    width: "48%",
+    width: CARD_WIDTH,
+    marginBottom: 10,
     padding: 12,
     borderRadius: 14,
     backgroundColor: "#F9FAFB",
@@ -473,7 +488,15 @@ const styles = StyleSheet.create({
 
   bookingTime: { fontSize: 13, fontFamily: fontStyle.semiBold },
 
-  bookingSub: { fontSize: 11, color: "#000000",backgroundColor: "#e7e7e7", padding: 4, borderRadius: 6, marginTop: 4, alignSelf: "flex-start"  },
+  bookingSub: {
+    fontSize: 11,
+    color: "#000000",
+    backgroundColor: "#e7e7e7",
+    padding: 4,
+    borderRadius: 6,
+    marginTop: 4,
+    alignSelf: "flex-start",
+  },
 
   emptyText: { fontSize: 12, color: "#9CA3AF" },
 

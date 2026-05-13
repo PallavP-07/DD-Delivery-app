@@ -87,4 +87,8 @@ export const ENDPOINTS = {
 
     TIFFIN_DELIVERED: `${BASE}/tiffin-order-delivered`,
   },
+  INCENTIVES_FLOW: {
+    GET_INCENTIVE: `${BASE}/incentives`,
+    CLAIM_INCENTIVE: `${BASE}/incentives/claim`,
+  },
 };

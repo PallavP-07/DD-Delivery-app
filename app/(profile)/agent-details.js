@@ -65,7 +65,10 @@ const AgentDetailScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title="Agent Profile" />
+      <CommonHeader
+        title="Agent Profile"
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
 
       <ScrollView contentContainerStyle={styles.container}>
         {/* 🔥 TOP PROFILE CARD */}
@@ -101,7 +104,10 @@ const AgentDetailScreen = () => {
           isOpen={active === 1}
           onPress={() => setActive(active === 1 ? null : 1)}
         >
-          <InfoRow label="Building" value={showValue(address?.building_complex_name)} />
+          <InfoRow
+            label="Building"
+            value={showValue(address?.building_complex_name)}
+          />
           <InfoRow label="Room" value={showValue(address?.room)} />
           <InfoRow label="Floor" value={showValue(address?.floor)} />
           <InfoRow label="Pincode" value={showValue(address?.pin_code)} />
@@ -115,9 +121,18 @@ const AgentDetailScreen = () => {
           isOpen={active === 2}
           onPress={() => setActive(active === 2 ? null : 2)}
         >
-          <InfoRow label="Aadhaar" value={documents?.aadhaar_front ? "Uploaded" : "NA"} />
-          <InfoRow label="PAN" value={documents?.pan_card ? "Uploaded" : "NA"} />
-          <InfoRow label="License" value={documents?.driving_licence ? "Uploaded" : "NA"} />
+          <InfoRow
+            label="Aadhaar"
+            value={documents?.aadhaar_front ? "Uploaded" : "NA"}
+          />
+          <InfoRow
+            label="PAN"
+            value={documents?.pan_card ? "Uploaded" : "NA"}
+          />
+          <InfoRow
+            label="License"
+            value={documents?.driving_licence ? "Uploaded" : "NA"}
+          />
 
           <View style={{ marginTop: 8 }}>
             <StatusBadge
@@ -137,7 +152,10 @@ const AgentDetailScreen = () => {
           <InfoRow label="Type" value={showValue(vehicle?.vehicle_type)} />
           <InfoRow label="Model" value={showValue(vehicle?.model)} />
           <InfoRow label="Color" value={showValue(vehicle?.color)} />
-          <InfoRow label="Plate" value={showValue(vehicle?.licence_plate_number)} />
+          <InfoRow
+            label="Plate"
+            value={showValue(vehicle?.licence_plate_number)}
+          />
         </Section>
 
         {/* KIT */}

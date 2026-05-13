@@ -21,13 +21,20 @@ import {
   Text,
   TouchableOpacity,
   View,
-  Animated,
   useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
 import FirebaseMessagingService from "../../src/service/pushNotificationService";
 import { getDeviceId } from "../../src/utils/deviceStorage.";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
+import { Keyboard } from "react-native";
+
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+} from "react-native-reanimated";
+
 const OTP_TIMER = 60;
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
@@ -277,15 +284,65 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 const Index = () => {
   const { t } = useTranslation();
   const [step, setStep] = useState("PHONE");
+  const logoScale = useSharedValue(1);
+  const logoOpacity = useSharedValue(1);
+  const logoTranslateY = useSharedValue(0);
+  useEffect(() => {
+    const showSub = Keyboard.addListener("keyboardDidShow", () => {
+      logoScale.value = withTiming(0.65, {
+        duration: 250,
+      });
 
+      logoOpacity.value = withTiming(0.85, {
+        duration: 250,
+      });
+
+      logoTranslateY.value = withTiming(-80, {
+        duration: 250,
+      });
+    });
+
+    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
+      logoScale.value = withTiming(1, {
+        duration: 250,
+      });
+
+      logoOpacity.value = withTiming(1, {
+        duration: 250,
+      });
+
+      logoTranslateY.value = withTiming(0, {
+        duration: 250,
+      });
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const logoAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      opacity: logoOpacity.value,
+      transform: [
+        {
+          translateY: logoTranslateY.value,
+        },
+        {
+          scale: logoScale.value,
+        },
+      ],
+    };
+  });
   return (
     <GradientScreen>
       <View style={{ flex: 1, justifyContent: "space-between" }}>
         {/* HEADER */}
         <View style={styles.header}>
-          <Image
+          <Animated.Image
             source={require("../../assets/png/logo.webp")}
-            style={styles.logo}
+            style={[styles.logo, logoAnimatedStyle]}
             resizeMode="contain"
           />
         </View>
@@ -340,7 +397,7 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
-    paddingBottom: 20,
+    // paddingBottom: 20,
   },
 
   loginWrapper: {

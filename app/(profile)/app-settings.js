@@ -16,6 +16,7 @@ import i18n from "../../src/i18n";
 import { Colors, Spacing, Typography, fontStyle } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
+import { router } from "expo-router";
 const LANGUAGES = [
   { label: "English", native: "English", value: "en" },
   { label: "हिन्दी", native: "Hindi", value: "hi" },
@@ -84,7 +85,10 @@ const AppSetting = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title={"Settings"} />
+      <CommonHeader
+        title={"Settings"}
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
       <ScrollView
         style={styles.container}
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -105,26 +109,39 @@ const AppSetting = () => {
 
           {bankOpen && (
             <View style={styles.content}>
-              {banks.map((item) => (
-                <View key={item.id} style={styles.bankCard}>
-                  <View>
-                    <Text style={styles.bankName}>{item.name}</Text>
-                    <Text style={styles.bankMeta}>
-                      {maskAccount(item.account)}
-                    </Text>
-                    <Text style={styles.bankMeta}>{item.ifsc}</Text>
+              {banks.length > 0 ? (
+                banks.map((item) => (
+                  <View key={item.id} style={styles.bankCard}>
+                    <View>
+                      <Text style={styles.bankName}>{item.name}</Text>
+
+                      <Text style={styles.bankMeta}>
+                        {maskAccount(item.account)}
+                      </Text>
+
+                      <Text style={styles.bankMeta}>{item.ifsc}</Text>
+                    </View>
+
+                    <TouchableOpacity onPress={() => deleteBank(item.id)}>
+                      <Ionicons
+                        name="trash-outline"
+                        size={20}
+                        color="#ff4d4f"
+                      />
+                    </TouchableOpacity>
                   </View>
+                ))
+              ) : (
+                <TouchableOpacity style={styles.emptyAddButton}>
+                  <Ionicons
+                    name="add-circle-outline"
+                    size={20}
+                    color={Colors.primary}
+                  />
 
-                  <TouchableOpacity onPress={() => deleteBank(item.id)}>
-                    <Ionicons name="trash-outline" size={20} color="#ff4d4f" />
-                  </TouchableOpacity>
-                </View>
-              ))}
-
-              <TouchableOpacity style={styles.addButton}>
-                <Ionicons name="add" size={18} color={Colors.primary} />
-                <Text style={styles.addText}>Add Bank</Text>
-              </TouchableOpacity>
+                  <Text style={styles.emptyAddText}>Add Bank Account</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
@@ -144,20 +161,31 @@ const AppSetting = () => {
 
           {emergencyOpen && (
             <View style={styles.content}>
-              {contacts.map((item) => (
-                <View key={item.id} style={styles.rowCard}>
-                  <Text style={styles.phone}>{item.phone}</Text>
+              {contacts.length > 0 ? (
+                contacts.map((item) => (
+                  <View key={item.id} style={styles.rowCard}>
+                    <Text style={styles.phone}>{item.phone}</Text>
 
-                  <TouchableOpacity onPress={() => deleteContact(item.id)}>
-                    <Ionicons name="trash-outline" size={20} color="#ff4d4f" />
-                  </TouchableOpacity>
-                </View>
-              ))}
+                    <TouchableOpacity onPress={() => deleteContact(item.id)}>
+                      <Ionicons
+                        name="trash-outline"
+                        size={20}
+                        color="#ff4d4f"
+                      />
+                    </TouchableOpacity>
+                  </View>
+                ))
+              ) : (
+                <TouchableOpacity style={styles.emptyAddButton}>
+                  <Ionicons
+                    name="add-circle-outline"
+                    size={20}
+                    color={Colors.primary}
+                  />
 
-              <TouchableOpacity style={styles.addButton}>
-                <Ionicons name="add" size={18} color={Colors.primary} />
-                <Text style={styles.addText}>Add Contact</Text>
-              </TouchableOpacity>
+                  <Text style={styles.emptyAddText}>Add Emergency Contact</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
@@ -343,5 +371,27 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontFamily: fontStyle.medium,
+  },
+  emptyAddButton: {
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: Colors.primary,
+
+    borderRadius: 14,
+    paddingVertical: 18,
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    flexDirection: "row",
+
+    backgroundColor: "#F6FFF8",
+  },
+
+  emptyAddText: {
+    marginLeft: 8,
+    color: Colors.primary,
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
   },
 });

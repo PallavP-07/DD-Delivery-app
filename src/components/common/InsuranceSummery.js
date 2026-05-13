@@ -53,7 +53,7 @@ const InsuranceSummary = ({ data }) => {
 
       {/* NOMINEES */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Nominees</Text>
+        <Text style={styles.sectionTitle}>Beneficiaries</Text>
 
         {data.nominees?.map((n, i) => (
           <View key={i} style={styles.nomineeCard}>

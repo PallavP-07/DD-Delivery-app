@@ -13,11 +13,12 @@ import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useWalletStore } from "../../src/store/walletStore";
 import { useScreenRefresh } from "../../src/hooks/useSmartRefresh";
+import { router } from "expo-router";
 
 const TransactionsScreen = () => {
   const [activeTab, setActiveTab] = useState("withdraw");
   const [loadingMore, setLoadingMore] = useState(false);
- 
+
   const onEndReachedCalledDuringMomentum = useRef(false);
 
   const {
@@ -33,16 +34,13 @@ const TransactionsScreen = () => {
 
   /* ---------------- INIT ---------------- */
 
-const fetchAll = useCallback(async () => {
-  await Promise.all([
-    getWithdrawHistory(1),
-    getDepositHistory(1),
-  ]);
-}, [getWithdrawHistory, getDepositHistory]);
+  const fetchAll = useCallback(async () => {
+    await Promise.all([getWithdrawHistory(1), getDepositHistory(1)]);
+  }, [getWithdrawHistory, getDepositHistory]);
 
- const { refreshing, loading, onRefresh } = useScreenRefresh({
-  fetchFn: fetchAll,
-});
+  const { refreshing, loading, onRefresh } = useScreenRefresh({
+    fetchFn: fetchAll,
+  });
   /* ---------------- HELPERS ---------------- */
 
   const formatDate = (date) =>
@@ -59,8 +57,6 @@ const fetchAll = useCallback(async () => {
     }
     return `TXN-${item.id}`;
   };
-
-
 
   /* ---------------- LOAD MORE ---------------- */
 
@@ -150,20 +146,25 @@ const fetchAll = useCallback(async () => {
   };
 
   if (loading) {
-  return (
-    <GradientScreen>
-      <CommonHeader title="Transactions" />
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color="#16a34a" />
-      </View>
-    </GradientScreen>
-  );
-}
+    return (
+      <GradientScreen>
+        <CommonHeader title="Transactions" />
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <ActivityIndicator size="large" color="#16a34a" />
+        </View>
+      </GradientScreen>
+    );
+  }
   /* ---------------- RENDER ---------------- */
 
   return (
     <GradientScreen>
-      <CommonHeader title="Transactions" />
+      <CommonHeader
+        title="Transactions"
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
 
       <View style={{ flex: 1, padding: 16 }}>
         {/* TABS */}

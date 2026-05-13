@@ -8,7 +8,12 @@ import {
   Spacing,
   Typography,
 } from "../../src/theme";
-import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
+import {
+  Ionicons,
+  MaterialIcons,
+  Feather,
+  FontAwesome6,
+} from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 
@@ -33,10 +38,10 @@ import { useNotificationStore } from "../../src/store/notificationStore";
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
-
   const logout = useAuthStore((state) => state.logout);
   const { deleteFcmToken } = useNotificationStore();
   const { getProfile, profile, loading } = useAgentStore();
+  const BASE_URL = "https://dd-backend.webiknows.cloud/";
   useEffect(() => {
     getProfile();
   }, []);
@@ -62,7 +67,7 @@ const ProfileScreen = () => {
     {
       label: t("Transactions"),
       icon: (
-        <MaterialIcons name="account-balance-wallet" size={moderateScale(22)} />
+        <FontAwesome6 name="money-bill-transfer" size={moderateScale(22)} />
       ),
       onPress: () => router.push("/(profile)/transactions-screen"),
     },
@@ -132,9 +137,30 @@ const ProfileScreen = () => {
       {/* Profile Card */}
       <View style={styles.profileCard}>
         <View style={styles.profileHeader}>
-          <Text style={styles.greeting}>
-            Hello, {personal?.full_name || "User"}
-          </Text>
+          <View style={styles.profileLeft}>
+            {profile?.documents?.person_image ? (
+              <Image
+                source={{
+                  uri: `${BASE_URL}${profile?.documents?.person_image}`,
+                }}
+                style={styles.avatar}
+              />
+            ) : (
+              <View style={styles.avatarFallback}>
+                <Text style={styles.avatarText}>
+                  {personal?.full_name?.charAt(0)?.toUpperCase() || "U"}
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.userInfo}>
+              <Text style={styles.helloText}>Hello 👋</Text>
+
+              <Text style={styles.greeting} numberOfLines={1}>
+                {personal?.full_name || "User"}
+              </Text>
+            </View>
+          </View>
         </View>
 
         {/* Address */}
@@ -170,17 +196,16 @@ const ProfileScreen = () => {
 
       {/* Logout */}
 
-      <TouchableOpacity
-        onPress={() => setShowLogout(true)}
-        style={styles.logout}
-        activeOpacity={0.85}
-      >
-        <Ionicons name="log-out-outline" size={22} color="#fff" />
-        <Text style={styles.logoutText}>{t("logout")}</Text>
-      </TouchableOpacity>
-
       {/* Version */}
-      <View style={[styles.versionContainer, { bottom: insets.bottom + 100 }]}>
+      <View style={[styles.versionContainer, { bottom: insets.bottom + 40 }]}>
+        <TouchableOpacity
+          onPress={() => setShowLogout(true)}
+          style={styles.logout}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="log-out-outline" size={22} color="#fff" />
+          <Text style={styles.logoutText}>{t("logout")}</Text>
+        </TouchableOpacity>
         <Text style={styles.versionText}>
           {t("version", { version: appVersion })}
         </Text>
@@ -205,7 +230,10 @@ export default ProfileScreen;
 
 const MenuItem = ({ icon, label, size, onPress }) => (
   <TouchableOpacity
-    style={[styles.menuItem, { width: size, height: size }]}
+    style={[
+      styles.menuItem,
+      { width: size, minHeight: size, paddingVertical: 12 },
+    ]}
     onPress={onPress}
     activeOpacity={0.85}
   >
@@ -235,9 +263,9 @@ const styles = StyleSheet.create({
   },
 
   greeting: {
-    fontSize: moderateScale(17),
+    fontSize: moderateScale(16),
     fontFamily: fontStyle.semiBold,
-    color: "#111827",
+    color: Colors.textDark,
   },
 
   locationRow: {
@@ -311,15 +339,11 @@ const styles = StyleSheet.create({
   },
 
   versionText: {
-    fontSize: Typography.small,
-    color: Colors.gray600,
+    fontSize: Typography.tiny,
+    color: Colors.green800,
     fontFamily: fontStyle.regular,
-  },
-
-  pointsText: {
-    fontSize: Typography.small,
-    fontFamily: fontStyle.semiBold,
-    color: Colors.primary,
+    textAlign: "center",
+    marginTop: 40,
   },
 
   editButton: {
@@ -333,17 +357,43 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     elevation: 3,
   },
-  pointsContainer: {
-    justifyContent: "center",
+  profileLeft: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.lightBackground,
-    borderColor: Colors.green300,
+  },
+  avatar: {
+    width: 45,
+    height: 45,
+    borderRadius: Radius.round,
+    marginRight: 12,
+    backgroundColor: "#E5E7EB",
     borderWidth: 1.2,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 4,
-    elevation: 2,
+    borderColor: Colors.primary,
+  },
+
+  avatarFallback: {
+    width: 58,
+    height: 58,
+    borderRadius: 30,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+
+  avatarText: {
+    color: "#fff",
+    fontSize: 22,
+    fontFamily: fontStyle.bold,
+  },
+
+  userInfo: {
+    flex: 1,
+  },
+
+  helloText: {
+    fontSize: Typography.small,
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
   },
 });

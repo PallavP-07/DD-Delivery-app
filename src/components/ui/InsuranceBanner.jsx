@@ -8,9 +8,9 @@ const InsuranceBanner = ({ onClose }) => {
 
   return (
     <LinearGradient
-      colors={["#E8F5E9", "#C8E6C9"]} // 💚 matches your app theme
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
+      colors={["#ecfded", "#e7ffe8"]} // 💚 matches your app theme
+      start={{ x: 1, y: 0 }}
+      end={{ x: 0, y: 1 }}
       style={styles.container}
     >
       {/* CLOSE BUTTON */}
@@ -52,7 +52,7 @@ export default InsuranceBanner;
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: 16,
+    marginHorizontal: 10,
     marginTop: 10,
     borderRadius: 18,
     padding: 14,
@@ -67,12 +67,11 @@ const styles = StyleSheet.create({
 
   row: {
     flexDirection: "row",
-    alignItems: "center",
   },
 
   image: {
-    width: 100,
-    height: 100,
+    width: 85,
+    height: 85,
     resizeMode: "contain",
     marginRight: 12,
   },
@@ -82,48 +81,49 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 14,
+    fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
-    color: "#1B5E20",
+    color: Colors.darkGreen,
   },
 
   subtitle: {
     fontSize: 12,
     fontFamily: fontStyle.regular,
-    color: "#2E7D32",
+    color: Colors.darkGreen,
     marginTop: 2,
   },
 
   button: {
-    marginTop: 8,
-    backgroundColor: "#43A047",
+    backgroundColor: Colors.primary,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
     alignSelf: "flex-end",
+    elevation: 2,
   },
 
   buttonText: {
-    fontSize: 12,
+    fontSize: Typography.tiny,
     fontFamily: fontStyle.semiBold,
-    color: "#fff",
+    color: Colors.textLight,
   },
 
   closeBtn: {
     position: "absolute",
-    top: 8,
-    right: 8,
+    top: 10,
+    right: 10,
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: "rgba(35, 35, 35, 0.1)",
+    backgroundColor: Colors.textLight,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,
+    elevation: 2,
   },
 
   closeText: {
     fontSize: 14,
-    color: Colors.darkGreen,
+    color: Colors.primary,
   },
 });

@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { UnderLinedTabBar } from "../../src/components/ui/UnderLinedTabBar";
 import { FilterDropdown } from "../../src/components/ui/FilterDropDown";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
+import { router } from "expo-router";
 
 /* 🔹 Tabs */
 const TABS = [
@@ -79,7 +80,10 @@ const DeliveryHistoryScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title={"Delivery History"} />
+      <CommonHeader
+        title={"Delivery History"}
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
 
       {/* 🔥 Filter */}
       <View style={{ paddingHorizontal: 16, marginTop: 10 }}>

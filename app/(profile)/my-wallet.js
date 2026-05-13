@@ -44,7 +44,10 @@ const WalletScreen = () => {
   }
   return (
     <GradientScreen>
-      <CommonHeader title={"Wallet"} />
+      <CommonHeader
+        title={"Wallet"}
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
       <View style={styles.container}>
         {/* ===== EARNING CARD ===== */}
         <LinearGradient

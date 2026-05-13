@@ -11,6 +11,7 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, fontStyle, Typography } from "../../src/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
+import { router } from "expo-router";
 
 /* ---------- HELPERS ---------- */
 
@@ -118,7 +119,10 @@ const CashOrderScreen = () => {
 
   return (
     <GradientScreen>
-      <CommonHeader title={"Cash Collected"} />
+      <CommonHeader
+        title={"Cash Collected"}
+        onBackPress={() => router.push("/(tabs)/profile")}
+      />
 
       {loading ? (
         <SkeletonList />
@@ -198,7 +202,7 @@ const EmptyState = ({
     <Text style={styles.emptyTitle}>{title}</Text>
     <Text style={styles.emptySub}>{sub}</Text>
 
-    <TouchableOpacity style={styles.retryBtn}  onPress={() => onRetry()} >
+    <TouchableOpacity style={styles.retryBtn} onPress={() => onRetry()}>
       <Text style={{ color: "#fff" }}>Refresh</Text>
     </TouchableOpacity>
   </View>

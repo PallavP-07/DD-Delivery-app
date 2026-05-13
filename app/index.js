@@ -9,8 +9,14 @@ import { useAuthStore } from "../src/store/authStore";
 import { useAgentStore } from "../src/store/agentStore";
 
 export default function Index() {
-  const { token, fetchAppStatus, currentScreen, hydrated, profileFetched } =
-    useAuthStore();
+  const {
+    token,
+    fetchAppStatus,
+    currentScreen,
+    hydrated,
+    profileFetched,
+    deliveryType,
+  } = useAuthStore();
   const { profile, getProfile } = useAgentStore();
 
   const [languageChecked, setLanguageChecked] = useState(false);
@@ -87,7 +93,7 @@ export default function Index() {
 
     initFCM();
   }, [token, profileFetched]);
-  console.log(token);
+  console.log("check data ", deliveryType);
   /* ---------------- RESET FCM ON LOGOUT ---------------- */
   useEffect(() => {
     if (!token) {
