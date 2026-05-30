@@ -3,7 +3,7 @@ import { startOrderAlert, stopOrderAlert } from "../service/orderSound";
 import { agentApi } from "../api/agentApi";
 import { formatOrder } from "../utils/formatNewOrder";
 import { Vibration } from "react-native";
-
+import { getDeliverySocket } from "../service/socket";
 export const useDeliveryStore = create((set, get) => ({
   /* ================= STATE ================= */
 
@@ -66,13 +66,22 @@ export const useDeliveryStore = create((set, get) => ({
       agentApi.orderDecision(payload),
     );
 
-    const orderId = payload.orderId;
+    const orderId = payload?.order_id || payload?.orderId;
 
-    // remove from pending
+    if (res?.success) {
+      const socket = getDeliverySocket();
+
+      socket?.emit("joinOrder", {
+        orderId,
+      });
+
+      console.log("📦 Rider joined room:", orderId);
+    }
+
     const order = get().pendingOrders.find((o) => o.orderId === orderId);
+
     get().removePendingOrder(orderId);
 
-    // add directly to active (no refetch)
     if (order) {
       set((state) => ({
         activeOrders: [order, ...state.activeOrders],

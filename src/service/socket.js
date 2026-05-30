@@ -92,7 +92,7 @@ export const disconnectDeliverySocket = () => {
   socket?.disconnect();
   socket = null;
 };
-
+export const getDeliverySocket = () => socket;
 /* ================= HOOK ================= */
 
 export const useDeliverySocket = (agentId, isOnline) => {

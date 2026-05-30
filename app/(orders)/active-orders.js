@@ -14,6 +14,7 @@ import { Colors } from "../../src/theme";
 import { useLocalSearchParams } from "expo-router";
 import OrderCard from "../../src/components/Orders/OrderCard";
 import { useDeliveryStore } from "../../src/store/orderStore";
+import { getDeliverySocket } from "../../src/service/socket";
 const ActiveOrdersScreen = () => {
   const { orderId, fakeOrderId } = useLocalSearchParams();
   const activeOrders = useDeliveryStore((s) => s.activeOrders);
@@ -47,6 +48,30 @@ const ActiveOrdersScreen = () => {
     order?.status === "on_way"
       ? vendorLocation // go to restaurant
       : customerLocation; // go to customer
+
+  useEffect(() => {
+    if (!order) return;
+
+    if (order.status !== "picked_up") {
+      return;
+    }
+
+    const socket = getDeliverySocket();
+
+    const interval = setInterval(() => {
+      if (!currentLocation) return;
+
+      socket?.emit("LOCATION_UPDATE", {
+        orderId: order.orderId,
+
+        latitude: currentLocation.latitude,
+
+        longitude: currentLocation.longitude,
+      });
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [currentLocation, order?.status]);
 
   if (!order) {
     return (
