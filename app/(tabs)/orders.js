@@ -33,6 +33,8 @@ import {
   setTrackingState,
   ensureLocationEnabled,
   checkAndRequestPermission,
+  ensureTrackingAlive,
+  isTrackingRunning,
 } from "../../src/service/locationService";
 import LocationBlocked from "../../src/components/common/LocationBlocker";
 import LottieView from "lottie-react-native";
@@ -59,7 +61,11 @@ const Orders = () => {
   const { getProfile, profile, toggleOnlineStatus } = useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [hasLocationAccess, setHasLocationAccess] = useState(true);
-  const { fetchActiveOrders, activeOrders } = useDeliveryStore();
+  const activeOrders = useDeliveryStore((state) => state.activeOrders);
+
+  const fetchActiveOrders = useDeliveryStore(
+    (state) => state.fetchActiveOrders,
+  );
   const { wallet, totalTips, fetchWallet, orderHistory, fetchOrderHistory } =
     useHistoryStore();
   const [showBanner, setShowBanner] = useState(true);
@@ -69,7 +75,6 @@ const Orders = () => {
   const [localOnline, setLocalOnline] = useState(null);
   const [showDisclosure, setShowDisclosure] = useState(false);
   const [locationModal, setLocationModal] = useState(false);
-  const trackingStartedRef = useRef(false);
 
   const lastCheckRef = useRef(0);
 
@@ -197,22 +202,6 @@ const Orders = () => {
     }
   };
 
-  // useEffect(() => {
-  //   const check = async () => {
-  //     const enabled = await ensureLocationEnabled();
-  //     setLocationEnabled(enabled);
-  //   };
-  //   check();
-  //   const sub = AppState.addEventListener("change", (state) => {
-  //     if (state === "active" && isOnline) {
-  //       check();
-  //     }
-  //   });
-  //   return () => {
-  //     sub?.remove();
-  //   };
-  // }, []);
-
   useEffect(() => {
     const handleResume = async () => {
       try {
@@ -228,19 +217,26 @@ const Orders = () => {
         const enabled = await ensureLocationEnabled();
 
         // permission
-        const { status } = await Location.getForegroundPermissionsAsync();
+        const fg = await Location.getForegroundPermissionsAsync();
 
-        const granted = status === "granted";
+        const bg = await Location.getBackgroundPermissionsAsync();
+
+        const granted = fg.granted && bg.granted;
 
         setLocationEnabled(enabled);
         setHasLocationAccess(granted);
         setPermissionChecked(true);
 
-        // restart tracking if online
-        if (isOnline && granted && enabled && !trackingStartedRef.current) {
-          const ok = await setTrackingState(true);
+        if (isOnline && granted && enabled) {
+          const running = await isTrackingRunning();
 
-          trackingStartedRef.current = ok === true;
+          if (!running) {
+            console.log("⚠️ Tracking not running. Restarting...");
+
+            const restarted = await setTrackingState(true);
+
+            console.log("Tracking restarted:", restarted);
+          }
         }
       } catch (e) {
         console.log("Resume check error:", e);
@@ -258,24 +254,35 @@ const Orders = () => {
   }, [isOnline]);
 
   useEffect(() => {
-    // wait until checks completed
     if (!permissionChecked) return;
+    if (isOnline !== true || locationModal) {
+      return;
+    }
+    if (!hasLocationAccess || !locationEnabled) {
+      (async () => {
+        console.log("⚠️ Auto offline due to location issue");
 
-    // only auto offline AFTER fully online
-    if (
-      isOnline === true &&
-      (hasLocationAccess === false || locationEnabled === false)
-    ) {
-      console.log("⚠️ Auto offline due to location issue");
-      setLocationModal(true);
-      trackingStartedRef.current = false;
+        setLocationModal(true);
 
-      setLocalOnline(false);
+        await setTrackingState(false);
 
-      toggleOnlineStatus(false);
+        setLocalOnline(false);
+
+        await toggleOnlineStatus(false);
+      })();
     }
   }, [permissionChecked, isOnline, hasLocationAccess, locationEnabled]);
+  useEffect(() => {
+    if (!isOnline) {
+      return;
+    }
 
+    const interval = setInterval(() => {
+      ensureTrackingAlive(true);
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [isOnline]);
   // if (
   //   isOnline &&
   //   (!hasLocationAccess || !locationEnabled)
@@ -328,7 +335,7 @@ const Orders = () => {
       }
 
       const enabled = await ensureLocationEnabled();
-
+      console.log("GPS ENABLED:", enabled);
       setLocationEnabled(enabled);
 
       if (!enabled) {
@@ -336,14 +343,17 @@ const Orders = () => {
 
         return;
       }
+      const started = await setTrackingState(true);
+      console.log("TRACKING START RESULT:", started);
 
-      // ONLINE
+      if (!started) {
+        throw new Error("Unable to start location tracking");
+      }
+
       setLocalOnline(true);
-
-      trackingStartedRef.current = await setTrackingState(true);
+      console.log("ONLINE API STARTING");
 
       await toggleOnlineStatus(true);
-
       console.log("✅ Rider online");
     } catch (e) {
       console.log("ONLINE FLOW ERROR:", e);
@@ -425,9 +435,6 @@ const Orders = () => {
                   // OFFLINE
                   try {
                     await setTrackingState(false);
-
-                    trackingStartedRef.current = false;
-
                     setLocalOnline(false);
 
                     await toggleOnlineStatus(false);
@@ -519,7 +526,6 @@ const Orders = () => {
                 </LinearGradient>
               </View>
             </View>
-
             <View style={styles.ordersContainer}>
               {/* STATE HANDLING */}
               {!isOnline ? (

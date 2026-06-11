@@ -1,44 +1,27 @@
-
 import React, { memo } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-} from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 
-import {
-  Colors,
-  Radius,
-  Typography,
-  fontStyle,
-} from "../../theme";
+import { Colors, Radius, Typography, fontStyle } from "../../theme";
 import { useRouter } from "expo-router";
 
 const ActiveOrderCard = ({ order }) => {
   const router = useRouter();
 
   const handlePressOut = (order) => {
-
     router.push({
       pathname: "/(orders)/active-orders",
       params: { orderId: order.orderId, fakeOrderId: order.fakeOrderId },
     });
   };
 
+  const customerName = order?.raw?.customer?.name || "Customer";
 
-  const customerName =
-    order?.raw?.customer?.name || "Customer";
+  const address = order?.customer?.address || "Address not available";
 
-  const address =
-    order?.customer?.address ||
-    "Address not available";
-
-  const amount =
-    order?.summary?.deliveryFee || 0;
+  const amount = order?.summary?.deliveryFee || 0;
 
   return (
     <View
@@ -46,23 +29,16 @@ const ActiveOrderCard = ({ order }) => {
       // onPress={() => onPress(order)}
       style={styles.wrapper}
     >
-      <LinearGradient
-        colors={["#ffffff", "#f6fff8"]}
-        style={styles.card}
-      >
+      <LinearGradient colors={["#ffffff", "#f6fff8"]} style={styles.card}>
         {/* TOP */}
         <View style={styles.topRow}>
           <View>
-            <Text style={styles.orderId}>
-              Order #{order.fakeOrderId}
-            </Text>
+            <Text style={styles.orderId}>Order #{order.fakeOrderId}</Text>
 
             <View style={styles.liveRow}>
               <View style={styles.liveDot} />
 
-              <Text style={styles.liveText}>
-                Active Delivery
-              </Text>
+              <Text style={styles.liveText}>Active Delivery</Text>
             </View>
           </View>
 
@@ -73,64 +49,46 @@ const ActiveOrderCard = ({ order }) => {
               color={Colors.darkGreen}
             />
 
-            <Text style={styles.amountText}>
-              {amount}
-            </Text>
+            <Text style={styles.amountText}>{amount}</Text>
           </View>
         </View>
 
         {/* CUSTOMER */}
         <View style={styles.customerSection}>
           <View style={styles.iconCircle}>
-            <Ionicons
-              name="person"
-              size={18}
-              color={Colors.primary}
-            />
+            <Ionicons name="person" size={18} color={Colors.primary} />
           </View>
 
           <View style={{ flex: 1 }}>
-            <Text style={styles.customerName}>
-              {customerName}
-            </Text>
+            <Text style={styles.customerName}>{customerName}</Text>
 
-       <View style={styles.addressRow}>
-  <Ionicons
-    name="location-outline"
-    size={15}
-    color={Colors.gray800}
-  />
+            <View style={styles.addressRow}>
+              <Ionicons
+                name="location-outline"
+                size={12}
+                color={Colors.gray800}
+              />
 
-  <Text
-    numberOfLines={2}
-    style={styles.address}
-  >
-    {address}
-  </Text>
-</View>
+              <Text numberOfLines={2} style={styles.address}>
+                {address}
+              </Text>
+            </View>
           </View>
         </View>
 
         {/* FOOTER */}
         <View style={styles.footer}>
           <View style={styles.deliveryBadge}>
-            <Ionicons
-              name="bicycle"
-              size={16}
-              color="#fff"
-            />
+            <Ionicons name="bicycle" size={14} color="#fff" />
 
-            <Text style={styles.deliveryText}>
-              In Progress
-            </Text>
+            <Text style={styles.deliveryText}>In Progress</Text>
           </View>
 
-          <TouchableOpacity onPress={() => handlePressOut(order)} style={styles.arrowCircle}>
-            <Ionicons
-              name="arrow-forward"
-              size={18}
-              color="#fff"
-            />
+          <TouchableOpacity
+            onPress={() => handlePressOut(order)}
+            style={styles.arrowCircle}
+          >
+            <Ionicons name="arrow-forward" size={18} color="#fff" />
           </TouchableOpacity>
         </View>
       </LinearGradient>
@@ -142,11 +100,11 @@ export default memo(ActiveOrderCard);
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: 16,
+    marginBottom: 14,
   },
 
   card: {
-    borderRadius: 24,
+    borderRadius: 20,
     padding: 18,
     borderWidth: 1,
     borderColor: "#caffd9",
@@ -159,20 +117,20 @@ const styles = StyleSheet.create({
   },
 
   orderId: {
-    fontSize: Typography.body,
+    fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
-addressRow: {
-  flexDirection: "row",
-  marginTop: 5,
-  paddingRight: 8,
-  alignItems:"center"
-},
+  addressRow: {
+    flexDirection: "row",
+    marginTop: 4,
+    paddingRight: 8,
+    alignItems: "center",
+  },
   liveRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 6,
+    marginTop: 2,
   },
 
   liveDot: {
@@ -184,7 +142,7 @@ addressRow: {
   },
 
   liveText: {
-    fontSize: 12,
+    fontSize: 10,
     color: "#22c55e",
     fontFamily: fontStyle.medium,
   },
@@ -199,20 +157,20 @@ addressRow: {
   },
 
   amountText: {
-    fontSize: 15,
+    fontSize: 12,
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
   },
 
   customerSection: {
     flexDirection: "row",
-    marginTop: 18,
-    gap: 12,
+    marginTop: 14,
+    gap: 10,
   },
 
   iconCircle: {
-    width: 42,
-    height: 42,
+    width: 40,
+    height: 40,
     borderRadius: 50,
     backgroundColor: "#eef7ff",
     alignItems: "center",
@@ -220,20 +178,20 @@ addressRow: {
   },
 
   customerName: {
-    fontSize: Typography.body,
+    fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
     color: "#111",
   },
 
   address: {
-    fontSize: Typography.small,
-    lineHeight: 20,
-    color: Colors.gray600,
+    fontSize: Typography.tiny,
+    lineHeight: 16,
+    color: Colors.gray500,
     textTransform: "capitalize",
   },
 
   footer: {
-    marginTop: 20,
+    marginTop: 14,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -252,12 +210,12 @@ addressRow: {
   deliveryText: {
     color: "#fff",
     fontFamily: fontStyle.medium,
-    fontSize: 12,
+    fontSize: 10,
   },
 
   arrowCircle: {
-    width: 40,
-    height: 40,
+    width: 30,
+    height: 30,
     borderRadius: 40,
     backgroundColor: Colors.primary,
     alignItems: "center",

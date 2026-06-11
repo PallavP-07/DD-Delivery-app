@@ -1,101 +1,54 @@
 import { useAgentStore } from "../store/agentStore";
 import { useLocationStore } from "../store/locationStore";
 
-const MIN_TIME = 10000;
-const MIN_DISTANCE = 0.0001;
+const MIN_TIME = 15000;
 
-let lastSent = {
-  time: 0,
-  latitude: null,
-  longitude: null,
+let sending = false;
+let lastSentTime = 0;
+
+export const shouldSendLocation = () => {
+  return Date.now() - lastSentTime > MIN_TIME;
 };
 
-export const shouldSendLocation =
-  (coords) => {
-
-    const now = Date.now();
-
-    const timePassed =
-      now - lastSent.time > MIN_TIME;
-
-    const moved =
-      lastSent.latitude === null ||
-
-      Math.abs(
-        coords.latitude -
-          lastSent.latitude
-      ) > MIN_DISTANCE ||
-
-      Math.abs(
-        coords.longitude -
-          lastSent.longitude
-      ) > MIN_DISTANCE;
-
-    return timePassed && moved;
-  };
-
-export const syncLocation =
-  async (
-    coords,
-    source = "foreground"
-  ) => {
-
-    try {
-
-      if (
-        !coords?.latitude ||
-        !coords?.longitude
-      ) {
-        return;
-      }
-
-      // zustand update
-      useLocationStore
-        .getState()
-        .setCurrentLocation(coords);
-
-      console.log(
-        `📍 ${source.toUpperCase()} LOCATION:`,
-        coords
-      );
-
-      const {
-        is_online,
-        updateCurrentLocation,
-      } =
-        useAgentStore.getState();
-
-      // only send if online
-      if (!is_online) {
-        return;
-      }
-
-      // throttle
-      if (!shouldSendLocation(coords)) {
-        return;
-      }
-
-      lastSent = {
-        time: Date.now(),
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-      };
-
-      // backend API
-      await updateCurrentLocation({
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-      });
-
-      console.log(
-        `📡 ${source.toUpperCase()} LOCATION SENT`
-      );
-
-    } catch (e) {
-
-      console.log(
-        `${source} sync error:`,
-        e
-      );
+export const syncLocation = async (coords, source = "foreground") => {
+  try {
+    if (coords?.latitude == null || coords?.longitude == null) {
+      return;
     }
-  };
+
+    useLocationStore.getState().setCurrentLocation(coords);
+
+    const { profile, updateCurrentLocation } = useAgentStore.getState();
+
+    const isOnline = profile?.is_online === 1;
+
+    console.log("STORE ONLINE:", isOnline);
+
+    if (!isOnline) {
+      return;
+    }
+
+    if (!shouldSendLocation()) {
+      return;
+    }
+
+    if (sending) {
+      return;
+    }
+
+    sending = true;
+
+    await updateCurrentLocation({
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+    });
+
+    lastSentTime = Date.now();
+
+    console.log(`📡 ${source.toUpperCase()} LOCATION SENT`);
+  } catch (e) {
+    console.log(`${source} sync error:`, e);
+  } finally {
+    sending = false;
+  }
+};

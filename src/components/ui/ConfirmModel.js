@@ -43,15 +43,20 @@ const ConfirmModal = ({
 
           {/* Buttons */}
           <View style={styles.buttonRow}>
-         {cancelText && (
-  <TouchableOpacity style={styles.cancelBtn} onPress={onCancel}>
-    <Text style={styles.cancelText}>{cancelText}</Text>
-  </TouchableOpacity>
-)}
+            {cancelText && (
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={onCancel}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.cancelText}>{cancelText}</Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               style={[styles.confirmBtn, { backgroundColor: confirmColor }]}
               onPress={onConfirm}
+              activeOpacity={0.8}
             >
               <Text style={styles.confirmText}>{confirmText}</Text>
             </TouchableOpacity>
@@ -72,11 +77,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   card: {
-    width: "85%",
+    width: "88%",
+    maxWidth: 420,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
+    alignItems: "center",
     backgroundColor: Colors.textLight,
     borderRadius: 20,
-    padding: 32,
-    alignItems: "center",
     elevation: 8,
   },
   image: {
@@ -100,30 +107,42 @@ const styles = StyleSheet.create({
   buttonRow: {
     flexDirection: "row",
     width: "100%",
-    gap: 16,
     marginTop: 20,
   },
+
   cancelBtn: {
     flex: 1,
-    backgroundColor: Colors.lightBackground,
-    paddingVertical: 12,
+    minHeight: 48,
     borderRadius: 12,
+    justifyContent: "center",
     alignItems: "center",
+    marginRight: 8,
+    backgroundColor: Colors.brandRed + "20",
   },
+
   confirmBtn: {
     flex: 1,
-    paddingVertical: 12,
+    minHeight: 48,
     borderRadius: 12,
+    justifyContent: "center",
     alignItems: "center",
+    marginLeft: 8,
+    backgroundColor: Colors.lightBackground,
   },
+
   cancelText: {
-    color: Colors.darkGreen,
+    color: Colors.brandRed,
     fontFamily: fontStyle.medium,
     fontSize: Typography.body,
+    textAlign: "center",
+    flexShrink: 1,
   },
+
   confirmText: {
     color: Colors.textLight,
     fontFamily: fontStyle.medium,
     fontSize: Typography.body,
+    textAlign: "center",
+    flexShrink: 1,
   },
 });

@@ -42,7 +42,8 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_BACKGROUND_LOCATION",
         "POST_NOTIFICATIONS",
-        "FOREGROUND_SERVICE"
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
       ],
       "blockedPermissions": [
         "READ_MEDIA_IMAGES",
@@ -62,7 +63,9 @@
           "locationAlwaysAndWhenInUsePermission": "Allow Dear Delivery to access your location for live order tracking and nearby delivery assignment.",
           "isAndroidBackgroundLocationEnabled": true
         }
-      ]
+      ],
+      "expo-font",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

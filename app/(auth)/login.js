@@ -24,7 +24,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
-import FirebaseMessagingService from "../../src/service/pushNotificationService";
+// import FirebaseMessagingService from "../../src/service/pushNotificationService";
 import { getDeviceId } from "../../src/utils/deviceStorage.";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { Keyboard } from "react-native";
@@ -80,12 +80,12 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     if (!isOtpComplete) return;
     const deviceId = await getDeviceId();
     try {
-      const granted = await FirebaseMessagingService.requestUserPermission();
+      // const granted = await FirebaseMessagingService.requestUserPermission();
 
       let fcmToken = "";
-      if (granted) {
-        fcmToken = await FirebaseMessagingService.getFCMToken();
-      }
+      // if (granted) {
+      //   fcmToken = await FirebaseMessagingService.getFCMToken();
+      // }
 
       const payload = {
         mobile_number: phone.value,

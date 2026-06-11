@@ -8,11 +8,9 @@ import { LOCATION_TASK } from "../utils/locationTask";
 import { syncLocation } from "./locationSync";
 
 const LOCATION_NOTIFICATION = {
-  notificationTitle:
-    "Delivery Tracking Active",
+  notificationTitle: "Delivery Tracking Active",
 
-  notificationBody:
-    "Tracking your live location for delivery updates",
+  notificationBody: "Tracking your live location for delivery updates",
 };
 
 let starting = false;
@@ -23,269 +21,193 @@ let foregroundSubscription = null;
    GPS CHECK
 ========================= */
 
-export const ensureLocationEnabled =
-  async () => {
+export const ensureLocationEnabled = async () => {
+  try {
+    const location = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+    });
 
-    try {
+    return !!location?.coords;
+  } catch (e) {
+    console.log("GPS CHECK ERROR:", e);
 
-      return await Location.hasServicesEnabledAsync();
-
-    } catch (e) {
-
-      console.log(
-        "GPS CHECK ERROR:",
-        e
-      );
-
-      return false;
-    }
-  };
+    return false;
+  }
+};
 
 /* =========================
    FOREGROUND PERMISSION
 ========================= */
 
-export const requestForegroundPermission =
-  async () => {
+export const requestForegroundPermission = async () => {
+  try {
+    const current = await Location.getForegroundPermissionsAsync();
 
-    try {
-
-      const current =
-        await Location.getForegroundPermissionsAsync();
-
-      // already granted
-      if (current.granted) {
-
-        return {
-          granted: true,
-          blocked: false,
-        };
-      }
-
-      // ask permission
-      const requested =
-        await Location.requestForegroundPermissionsAsync();
-
+    // already granted
+    if (current.granted) {
       return {
-        granted:
-          requested.status === "granted",
-
-        blocked:
-          requested.canAskAgain === false,
-      };
-
-    } catch (e) {
-
-      console.log(
-        "FG PERMISSION ERROR:",
-        e
-      );
-
-      return {
-        granted: false,
+        granted: true,
         blocked: false,
       };
     }
-  };
+
+    // ask permission
+    const requested = await Location.requestForegroundPermissionsAsync();
+
+    return {
+      granted: requested.status === "granted",
+
+      blocked: requested.canAskAgain === false,
+    };
+  } catch (e) {
+    console.log("FG PERMISSION ERROR:", e);
+
+    return {
+      granted: false,
+      blocked: false,
+    };
+  }
+};
 
 /* =========================
    MAIN PERMISSION CHECK
 ========================= */
 
-export const checkAndRequestPermission =
-  async () => {
+export const checkAndRequestPermission = async () => {
+  try {
+    return await requestForegroundPermission();
+  } catch (e) {
+    console.log("CHECK PERMISSION ERROR:", e);
 
-    try {
-
-      return await requestForegroundPermission();
-
-    } catch (e) {
-
-      console.log(
-        "CHECK PERMISSION ERROR:",
-        e
-      );
-
-      return {
-        granted: false,
-        blocked: false,
-      };
-    }
-  };
+    return {
+      granted: false,
+      blocked: false,
+    };
+  }
+};
 
 /* =========================
    GET LOCATION
 ========================= */
 
-export const getCurrentLocation =
-  async () => {
+export const getCurrentLocation = async () => {
+  try {
+    let location = await Location.getLastKnownPositionAsync();
 
-    try {
-
-      let location =
-        await Location.getLastKnownPositionAsync();
-
-      if (!location) {
-
-        location =
-          await Location.getCurrentPositionAsync({
-            accuracy:
-              Location.Accuracy.Balanced,
-          });
-      }
-
-      return location;
-
-    } catch (e) {
-
-      console.log(
-        "GET LOCATION ERROR:",
-        e
-      );
-
-      return null;
+    if (!location) {
+      location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
     }
-  };
+
+    return location;
+  } catch (e) {
+    console.log("GET LOCATION ERROR:", e);
+
+    return null;
+  }
+};
 
 /* =========================
    FOREGROUND TRACKING
 ========================= */
 
-export const startForegroundTracking =
-  async () => {
-
-    try {
-
-      // already running
-      if (foregroundSubscription) {
-
-        console.log(
-          "⚠️ Foreground tracking already active"
-        );
-
-        return true;
-      }
-
-      foregroundSubscription =
-        await Location.watchPositionAsync(
-          {
-            accuracy:
-              Location.Accuracy.Balanced,
-
-            timeInterval: 10000,
-
-            distanceInterval: 20,
-          },
-
-          async (location) => {
-
-            const coords =
-              location.coords;
-
-            await syncLocation(
-              coords,
-              "foreground"
-            );
-          }
-        );
-
-      console.log(
-        "✅ Foreground tracking started"
-      );
+export const startForegroundTracking = async () => {
+  try {
+    // already running
+    if (foregroundSubscription) {
+      console.log("⚠️ Foreground tracking already active");
 
       return true;
-
-    } catch (e) {
-
-      console.log(
-        "FG TRACKING ERROR:",
-        e
-      );
-
-      return false;
     }
-  };
 
-export const stopForegroundTracking =
-  () => {
+    foregroundSubscription = await Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.High,
 
-    try {
+        timeInterval: 5000,
+        distanceInterval: 0,
+      },
 
-      if (foregroundSubscription) {
+      async (location) => {
+        console.log("WATCH POSITION FIRED");
+        const coords = location.coords;
 
-        foregroundSubscription.remove();
+        await syncLocation(coords, "foreground");
+      },
+    );
 
-        foregroundSubscription =
-          null;
+    console.log("✅ Foreground tracking started");
 
-        console.log(
-          "🛑 Foreground tracking stopped"
-        );
-      }
+    return true;
+  } catch (e) {
+    console.log("FG TRACKING ERROR:", e);
 
-    } catch (e) {
+    return false;
+  }
+};
 
-      console.log(
-        "STOP FG ERROR:",
-        e
-      );
+export const stopForegroundTracking = () => {
+  try {
+    if (foregroundSubscription) {
+      foregroundSubscription.remove();
+
+      foregroundSubscription = null;
+
+      console.log("🛑 Foreground tracking stopped");
     }
-  };
+  } catch (e) {
+    console.log("STOP FG ERROR:", e);
+  }
+};
 
 /* =========================
    BACKGROUND TRACKING
 ========================= */
 
-export const startTracking = async (
-  isOnDelivery = false
-) => {
-
+export const startTracking = async (isOnDelivery = false) => {
   try {
-
     if (starting) {
+      console.log("⚠️ Background tracking already starting");
 
-      console.log(
-        "⚠️ Background tracking already starting"
-      );
-
-      return false;
+      return true;
     }
 
     starting = true;
 
     // permission
-    const fg =
-      await requestForegroundPermission();
+    const fg = await requestForegroundPermission();
 
     if (!fg.granted) {
-
       starting = false;
 
       return false;
     }
 
+    const bg = await requestBackgroundPermission();
+
+    console.log("BACKGROUND PERMISSION:", JSON.stringify(bg, null, 2));
+
+    if (!bg.granted) {
+      starting = false;
+
+      return false;
+    }
     // gps enabled
-    const enabled =
-      await ensureLocationEnabled();
+    const enabled = await ensureLocationEnabled();
 
     if (!enabled) {
-
       starting = false;
 
       return false;
     }
-
+    console.log("LOCATION TASK:", LOCATION_TASK);
     // task exists
-    const isTaskDefined =
-      TaskManager.isTaskDefined(
-        LOCATION_TASK
-      );
+    const isTaskDefined = TaskManager.isTaskDefined(LOCATION_TASK);
+    console.log("TASK DEFINED:", isTaskDefined);
 
     if (!isTaskDefined) {
-
-      console.log(
-        "❌ LOCATION TASK NOT DEFINED"
-      );
+      console.log("❌ LOCATION TASK NOT DEFINED");
 
       starting = false;
 
@@ -294,15 +216,10 @@ export const startTracking = async (
 
     // already running
     const alreadyStarted =
-      await Location.hasStartedLocationUpdatesAsync(
-        LOCATION_TASK
-      );
+      await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
 
     if (alreadyStarted) {
-
-      console.log(
-        "⚠️ Background tracking already active"
-      );
+      console.log("⚠️ Background tracking already active");
 
       starting = false;
 
@@ -311,73 +228,54 @@ export const startTracking = async (
 
     // warmup
     try {
-
       await Location.getCurrentPositionAsync({
-        accuracy:
-          Location.Accuracy.Balanced,
+        accuracy: Location.Accuracy.Balanced,
       });
-
     } catch (e) {
-
-      console.log(
-        "GPS warmup failed:",
-        e
-      );
+      console.log("GPS warmup failed:", e);
     }
 
-    await new Promise((resolve) =>
-      setTimeout(resolve, 800)
-    );
+    await new Promise((resolve) => setTimeout(resolve, 800));
 
     // start bg tracking
-    await Location.startLocationUpdatesAsync(
-      LOCATION_TASK,
-      {
-        accuracy: isOnDelivery
-          ? Location.Accuracy.Highest
-          : Location.Accuracy.Balanced,
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+      accuracy: isOnDelivery
+        ? Location.Accuracy.High
+        : Location.Accuracy.Balanced,
 
-        timeInterval: isOnDelivery
-          ? 5000
-          : 15000,
+      timeInterval: isOnDelivery ? 5000 : 15000,
 
-        distanceInterval: isOnDelivery
-          ? 5
-          : 20,
+      distanceInterval: 0,
 
-        deferredUpdatesInterval: 10000,
+      deferredUpdatesInterval: 0,
 
-        pausesUpdatesAutomatically: false,
+      pausesUpdatesAutomatically: false,
 
-        showsBackgroundLocationIndicator:
-          Platform.OS === "ios",
+      showsBackgroundLocationIndicator: Platform.OS === "ios",
 
-        foregroundService: {
-          notificationTitle:
-            LOCATION_NOTIFICATION.notificationTitle,
+      foregroundService: {
+        notificationTitle: LOCATION_NOTIFICATION.notificationTitle,
 
-          notificationBody:
-            LOCATION_NOTIFICATION.notificationBody,
+        notificationBody: LOCATION_NOTIFICATION.notificationBody,
 
-          notificationColor: "#4CAF50",
-        },
-      }
-    );
+        notificationColor: "#4CAF50",
+      },
+    });
 
-    console.log(
-      "✅ Background tracking started"
-    );
+    const started =
+      await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
+
+    if (!started) {
+      throw new Error("Location tracking failed to start");
+    }
+
+    console.log("✅ Background tracking started");
 
     starting = false;
 
     return true;
-
   } catch (e) {
-
-    console.log(
-      "START TRACKING ERROR:",
-      e
-    );
+    console.log("START TRACKING ERROR:", e);
 
     starting = false;
 
@@ -389,152 +287,127 @@ export const startTracking = async (
    STOP BG TRACKING
 ========================= */
 
-export const stopTracking =
-  async () => {
+export const stopTracking = async () => {
+  try {
+    const started =
+      await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
 
-    try {
+    if (started) {
+      await Location.stopLocationUpdatesAsync(LOCATION_TASK);
 
-      const started =
-        await Location.hasStartedLocationUpdatesAsync(
-          LOCATION_TASK
-        );
-
-      if (started) {
-
-        await Location.stopLocationUpdatesAsync(
-          LOCATION_TASK
-        );
-
-        console.log(
-          "🛑 Background tracking stopped"
-        );
-      }
-
-      return true;
-
-    } catch (e) {
-
-      console.log(
-        "STOP TRACKING ERROR:",
-        e
-      );
-
-      return false;
+      console.log("🛑 Background tracking stopped");
     }
-  };
+
+    return true;
+  } catch (e) {
+    console.log("STOP TRACKING ERROR:", e);
+
+    return false;
+  } finally {
+    starting = false;
+  }
+};
 
 /* =========================
    MAIN TRACKING CONTROL
 ========================= */
 
-export const setTrackingState =
-  async (
-    isOnline,
-    isOnDelivery = false
-  ) => {
+export const setTrackingState = async (isOnline, isOnDelivery = false) => {
+  try {
+    // OFFLINE
+    if (!isOnline) {
+      stopForegroundTracking();
 
-    try {
+      await stopTracking();
 
-      // OFFLINE
-      if (!isOnline) {
+      return true;
+    }
 
-        stopForegroundTracking();
+    // foreground realtime
+    const fgStarted = await startForegroundTracking();
 
-        await stopTracking();
-
-        return true;
-      }
-
-      // foreground realtime
-      const fgStarted =
-        await startForegroundTracking();
-
-      if (!fgStarted) {
-
-        console.log(
-          "❌ Foreground tracking failed"
-        );
-
-        return false;
-      }
-
-      // background safety
-      const bgStarted =
-        await startTracking(
-          isOnDelivery
-        );
-
-      console.log(
-        "✅ Hybrid tracking active"
-      );
-
-      return bgStarted;
-
-    } catch (e) {
-
-      console.log(
-        "TRACKING STATE ERROR:",
-        e
-      );
+    if (!fgStarted) {
+      console.log("❌ Foreground tracking failed");
 
       return false;
     }
-  };
+
+    const bgStarted = await startTracking(isOnDelivery);
+
+    if (!bgStarted) {
+      console.log("❌ Background tracking failed");
+
+      return false;
+    }
+
+    console.log("✅ Hybrid tracking active");
+
+    return true;
+  } catch (e) {
+    console.log("TRACKING STATE ERROR:", e);
+
+    return false;
+  }
+};
 
 /* =========================
    TRACKING STATUS
 ========================= */
 
-export const isTrackingRunning =
-  async () => {
+export const isTrackingRunning = async () => {
+  try {
+    return await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
+  } catch (e) {
+    console.log("TRACK STATUS ERROR:", e);
 
-    try {
-
-      return await Location.hasStartedLocationUpdatesAsync(
-        LOCATION_TASK
-      );
-
-    } catch (e) {
-
-      console.log(
-        "TRACK STATUS ERROR:",
-        e
-      );
-
-      return false;
-    }
-  };
+    return false;
+  }
+};
 
 /* =========================
    HEARTBEAT RECOVERY
 ========================= */
 
-export const ensureTrackingAlive =
-  async (isOnline) => {
-
-    try {
-
-      if (!isOnline) {
-        return;
-      }
-
-      const running =
-        await isTrackingRunning();
-
-      if (!running) {
-
-        console.log(
-          "⚠️ Tracking killed → restarting"
-        );
-
-        await startTracking();
-      }
-
-    } catch (e) {
-
-      console.log(
-        "HEARTBEAT ERROR:",
-        e
-      );
+export const ensureTrackingAlive = async (isOnline) => {
+  try {
+    if (!isOnline) {
+      return;
     }
-  };
+
+    if (!foregroundSubscription) {
+      await startForegroundTracking();
+    }
+
+    const bgRunning = await isTrackingRunning();
+
+    if (!bgRunning) {
+      await startTracking();
+    }
+  } catch (e) {
+    console.log("HEARTBEAT ERROR:", e);
+  }
+};
+export const requestBackgroundPermission = async () => {
+  try {
+    const current = await Location.getBackgroundPermissionsAsync();
+
+    if (current.granted) {
+      return {
+        granted: true,
+        blocked: false,
+      };
+    }
+
+    const requested = await Location.requestBackgroundPermissionsAsync();
+
+    return {
+      granted: requested.granted,
+      blocked: requested.canAskAgain === false,
+    };
+  } catch (e) {
+    return {
+      granted: false,
+      blocked: false,
+    };
+  }
+};

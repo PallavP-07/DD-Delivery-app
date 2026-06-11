@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   Image,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Colors, fontStyle, Radius } from "../../theme";
@@ -17,6 +18,7 @@ import Toast from "react-native-toast-message";
 import * as ImagePicker from "expo-image-picker";
 import SelectionItem from "../common/selections/SelectionItem";
 import { router } from "expo-router";
+import * as ImageManipulator from "expo-image-manipulator";
 
 export default function OrderCard({ order }) {
   const { status, statusMeta, fakeOrderId, payment } = order;
@@ -28,6 +30,7 @@ export default function OrderCard({ order }) {
   const [deliveryImage, setDeliveryImage] = useState(null);
   const [showItems, setShowItems] = useState(false);
   const [amountCollected, setAmountCollected] = useState(isPaid);
+  const [imageLoading, setImageLoading] = useState(false);
   const currentLocation = useLocationStore((s) => s.currentLocation);
   const pickupOrder = useDeliveryStore((s) => s.pickupOrder);
   const acceptOrder = useDeliveryStore((s) => s.acceptOrder);
@@ -73,23 +76,63 @@ export default function OrderCard({ order }) {
   /* ---------------- ACTIONS ---------------- */
 
   const openCamera = async () => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (imageLoading) return;
 
-    if (!permission.granted) return;
+    try {
+      setImageLoading(true);
 
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.7,
-    });
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
 
-    if (!result.canceled) {
+      if (!permission.granted) return;
+
+      console.time("camera");
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        quality: 0.3,
+        exif: false,
+      });
+
+      console.timeEnd("camera");
+
+      if (result.canceled) return;
+
       const asset = result.assets[0];
 
-      setDeliveryImage({
-        uri: asset.uri,
-        name: asset.fileName || `photo_${Date.now()}.jpg`,
-        type: asset.mimeType || "image/jpeg", // 🔥 FIX
+      console.log("Original Image:", {
+        width: asset.width,
+        height: asset.height,
+        size: asset.fileSize,
       });
+
+      console.time("resize");
+
+      const resized = await ImageManipulator.manipulateAsync(
+        asset.uri,
+        [{ resize: { width: 1000 } }],
+        {
+          compress: 0.7,
+          format: ImageManipulator.SaveFormat.JPEG,
+        },
+      );
+
+      console.timeEnd("resize");
+
+      setDeliveryImage({
+        uri: resized.uri, // ✅ use resized image
+        name: asset.fileName || `photo_${Date.now()}.jpg`,
+        type: "image/jpeg",
+      });
+
+      console.log("Preview Ready");
+    } catch (error) {
+      console.log("Camera Error:", error);
+      Toast.show({
+        type: "error",
+        text1: "Failed to capture image",
+      });
+    } finally {
+      setImageLoading(false);
     }
   };
 
@@ -255,8 +298,14 @@ export default function OrderCard({ order }) {
               style={styles.imagePicker}
               onPress={openCamera}
               activeOpacity={0.85}
+              disabled={imageLoading}
             >
-              {deliveryImage ? (
+              {imageLoading ? (
+                <View style={styles.cameraBox}>
+                  <ActivityIndicator size="large" color={Colors.primary} />
+                  <Text style={styles.imageText}>Processing image...</Text>
+                </View>
+              ) : deliveryImage ? (
                 <View>
                   <Image
                     source={{ uri: deliveryImage.uri }}
@@ -265,9 +314,10 @@ export default function OrderCard({ order }) {
                       height: 200,
                       borderRadius: 8,
                       backgroundColor: Colors.gray100,
-                      objectFit: "contain",
                     }}
+                    resizeMode="contain"
                   />
+
                   <TouchableOpacity onPress={() => setDeliveryImage(null)}>
                     <Text style={styles.removeText}>Remove</Text>
                   </TouchableOpacity>

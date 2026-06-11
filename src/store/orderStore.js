@@ -100,7 +100,7 @@ export const useDeliveryStore = create((set, get) => ({
       agentApi.orderDecision(payload),
     );
 
-    get().removePendingOrder(payload.orderId);
+    get().removePendingOrder(payload.order_id);
 
     await stopOrderAlert();
     await get().fetchActiveOrders();
