@@ -43,7 +43,7 @@ export default function GradientSplashScreen({ onFinish }) {
 
   const logoSize = isTablet
     ? Math.min(width * 0.45, 340)
-    : Math.min(width * 0.6, 460);
+    : Math.min(width * 0.6, 520);
 
   /* ---------- START ---------- */
 
@@ -96,7 +96,6 @@ export default function GradientSplashScreen({ onFinish }) {
       ],
     };
   });
-
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar backgroundColor="#73d24a" barStyle="light-content" />
@@ -112,12 +111,10 @@ export default function GradientSplashScreen({ onFinish }) {
           <Image
             source={require("../../../assets/png/dd-logo-s.png")}
             style={{
-              width: logoSize,
-              height: logoSize,
+              width: 360,
+              height: 360,
+              resizeMode: "contain",
             }}
-            contentFit="contain"
-            transition={0}
-            cachePolicy="memory-disk"
           />
         </AnimatedView>
       </LinearGradient>

@@ -1,6 +1,7 @@
 import CommonHeader from "../../src/components/common/stackHeader";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
+
 import {
   Colors,
   fontStyle,
@@ -34,12 +35,14 @@ import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../src/store/authStore";
 import { useAgentStore } from "../../src/store/agentStore";
 import { useNotificationStore } from "../../src/store/notificationStore";
+import { setTrackingState } from "../../src/service/locationService";
 
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 const ProfileScreen = () => {
   const [showLogout, setShowLogout] = useState(false);
   const logout = useAuthStore((state) => state.logout);
   const { deleteFcmToken } = useNotificationStore();
+  const { toggleOnlineStatus } = useAgentStore();
   const { getProfile, profile, loading } = useAgentStore();
   const BASE_URL = "https://dd-backend.webiknows.cloud/";
   useEffect(() => {
@@ -112,13 +115,37 @@ const ProfileScreen = () => {
 
   const handleLogout = async () => {
     setShowLogout(false);
+
     try {
-      await deleteFcmToken(); // 🔥 unlink token
+      // 1. Mark offline in backend first
+      try {
+        await toggleOnlineStatus(false);
+      } catch (e) {
+        console.log("Offline API failed", e);
+      }
+
+      // 2. Stop all tracking
+      try {
+        await setTrackingState(false);
+      } catch (e) {
+        console.log("Tracking stop failed", e);
+      }
+
+      // 3. Remove FCM token
+      try {
+        await deleteFcmToken();
+      } catch (e) {
+        console.log("Token delete failed", e);
+      }
+
+      // 4. Clear auth/session
+      await logout();
+
+      // 5. Go login
+      router.replace("/(auth)/login");
     } catch (e) {
-      console.log("Token delete failed");
+      console.log("Logout failed", e);
     }
-    await logout();
-    router.replace("/(auth)/login");
   };
 
   if (loading && !profile) {

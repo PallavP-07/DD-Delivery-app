@@ -95,12 +95,11 @@ export default function RootLayout() {
         }
 
         /* HIDE EXPO SPLASH IMMEDIATELY */
-
-        await SplashScreen.hideAsync();
-
-        /* APP READY */
-
         setAppReady(true);
+
+        setTimeout(async () => {
+          await SplashScreen.hideAsync();
+        }, 50);
       } catch (e) {
         console.log(e);
       }

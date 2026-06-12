@@ -61,6 +61,7 @@ const Orders = () => {
   const { getProfile, profile, toggleOnlineStatus } = useAgentStore();
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [hasLocationAccess, setHasLocationAccess] = useState(true);
+  const [changingStatus, setChangingStatus] = useState(false);
   const activeOrders = useDeliveryStore((state) => state.activeOrders);
 
   const fetchActiveOrders = useDeliveryStore(
@@ -77,13 +78,26 @@ const Orders = () => {
   const [locationModal, setLocationModal] = useState(false);
 
   const lastCheckRef = useRef(0);
-
   useEffect(() => {
-    if (profile?.is_online !== undefined && localOnline === null) {
-      setLocalOnline(profile.is_online === 1);
-    }
-  }, [profile]);
+    const syncOnlineState = async () => {
+      if (profile?.is_online === 1) {
+        const running = await isTrackingRunning();
 
+        if (!running) {
+          await toggleOnlineStatus(false);
+          setLocalOnline(false);
+          return;
+        }
+
+        setLocalOnline(true);
+        return;
+      }
+
+      setLocalOnline(false);
+    };
+
+    syncOnlineState();
+  }, [profile]);
   const isOnline = localOnline;
 
   const isInsuranceRequired =
@@ -232,10 +246,13 @@ const Orders = () => {
 
           if (!running) {
             console.log("⚠️ Tracking not running. Restarting...");
-
             const restarted = await setTrackingState(true);
 
-            console.log("Tracking restarted:", restarted);
+            if (!restarted) {
+              await toggleOnlineStatus(false);
+
+              setLocalOnline(false);
+            }
           }
         }
       } catch (e) {
@@ -263,12 +280,12 @@ const Orders = () => {
         console.log("⚠️ Auto offline due to location issue");
 
         setLocationModal(true);
-
-        await setTrackingState(false);
-
-        setLocalOnline(false);
-
-        await toggleOnlineStatus(false);
+        try {
+          await toggleOnlineStatus(false);
+        } finally {
+          await setTrackingState(false);
+          setLocalOnline(false);
+        }
       })();
     }
   }, [permissionChecked, isOnline, hasLocationAccess, locationEnabled]);
@@ -344,22 +361,14 @@ const Orders = () => {
         return;
       }
       const started = await setTrackingState(true);
-      console.log("TRACKING START RESULT:", started);
 
       if (!started) {
         throw new Error("Unable to start location tracking");
       }
-
-      setLocalOnline(true);
-      console.log("ONLINE API STARTING");
-
       await toggleOnlineStatus(true);
-      console.log("✅ Rider online");
+      setLocalOnline(true);
     } catch (e) {
-      console.log("ONLINE FLOW ERROR:", e);
-
       setLocalOnline(false);
-
       Alert.alert("Something went wrong", "Unable to go online.");
     } finally {
       setLoading(false);
@@ -431,15 +440,22 @@ const Orders = () => {
                     setShowDisclosure(true);
                     return;
                   }
-
+                  if (changingStatus) {
+                    return;
+                  }
+                  setChangingStatus(true);
                   // OFFLINE
                   try {
-                    await setTrackingState(false);
-                    setLocalOnline(false);
-
-                    await toggleOnlineStatus(false);
+                    try {
+                      await toggleOnlineStatus(false);
+                    } finally {
+                      await setTrackingState(false);
+                      setLocalOnline(false);
+                    }
                   } catch (e) {
                     console.log("OFFLINE ERROR:", e);
+                  } finally {
+                    setChangingStatus(false);
                   }
                 }}
               />

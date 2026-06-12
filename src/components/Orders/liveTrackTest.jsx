@@ -6,6 +6,7 @@ import {
   Image,
   Linking,
   TouchableOpacity,
+  Platform,
 } from "react-native";
 import MapView, { Marker, Polyline, AnimatedRegion } from "react-native-maps";
 import axios from "axios";
@@ -59,7 +60,7 @@ const decodePolyline = (t) => {
 };
 const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
   const mapRef = useRef(null);
-
+  const fetchingRoute = useRef(false);
   const [routeCoords, setRouteCoords] = useState([]);
   const [distance, setDistance] = useState("");
   const [duration, setDuration] = useState("");
@@ -72,28 +73,45 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
   if (!driverLocation || !destination) return null;
 
   /* ================= ANIMATED DRIVER ================= */
-  const animatedRegion = useRef(
-    new AnimatedRegion({
+  const animatedRegionRef = useRef(null);
+
+  if (!animatedRegionRef.current) {
+    animatedRegionRef.current = new AnimatedRegion({
       latitude: driverLocation.latitude,
       longitude: driverLocation.longitude,
       latitudeDelta: 0.01,
       longitudeDelta: 0.01,
-    }),
-  ).current;
+    });
+  }
+
+  const getDistanceMeters = (a, b) => {
+    const R = 6371000;
+
+    const dLat = ((b.latitude - a.latitude) * Math.PI) / 180;
+
+    const dLng = ((b.longitude - a.longitude) * Math.PI) / 180;
+
+    const lat1 = (a.latitude * Math.PI) / 180;
+    const lat2 = (b.latitude * Math.PI) / 180;
+
+    const x =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+
+    return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  };
 
   /* ================= DRIVER MOVE ================= */
   useEffect(() => {
     const prev = lastDriverLocation.current;
     if (!prev) return;
 
-    const movedDistance =
-      Math.abs(driverLocation.latitude - prev.latitude) * 111000;
-
+    const movedDistance = getDistanceMeters(prev, driverLocation);
     if (movedDistance < 15) return; // 🔋 ignore small movement
 
     lastDriverLocation.current = driverLocation;
 
-    animatedRegion
+    animatedRegionRef.current
       .timing({
         latitude: driverLocation.latitude,
         longitude: driverLocation.longitude,
@@ -114,12 +132,34 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
     maybeFetchRoute(movedDistance);
   }, [driverLocation]);
 
+  useEffect(() => {
+    if (driverLocation?.latitude && destination?.latitude) {
+      maybeFetchRoute(Number.MAX_SAFE_INTEGER);
+    }
+  }, [destination, driverLocation]);
+
+  useEffect(() => {
+    return () => {
+      if (fitTimeout.current) {
+        clearTimeout(fitTimeout.current);
+      }
+    };
+  }, []);
   /* ================= ROUTE ================= */
   const maybeFetchRoute = async (movedDistance) => {
     const now = Date.now();
 
-    const MIN_TIME = 30000;
-    const MIN_DISTANCE = 80;
+    const MIN_TIME = 60000;
+    const MIN_DISTANCE = 200;
+
+    if (
+      !driverLocation?.latitude ||
+      !driverLocation?.longitude ||
+      !destination?.latitude ||
+      !destination?.longitude
+    ) {
+      return;
+    }
 
     if (
       now - lastRouteFetchTime.current < MIN_TIME &&
@@ -128,6 +168,12 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
       return;
 
     lastRouteFetchTime.current = now;
+
+    if (fetchingRoute.current) {
+      return;
+    }
+
+    fetchingRoute.current = true;
 
     try {
       const res = await axios.get(
@@ -143,6 +189,9 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
 
       const route = res.data.routes?.[0];
       if (!route) return;
+      if (!route?.overview_polyline?.points) {
+        return;
+      }
 
       const points = route.overview_polyline.points;
 
@@ -156,6 +205,8 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
       safeFit();
     } catch (err) {
       console.log("Route error:", err);
+    } finally {
+      fetchingRoute.current = false;
     }
   };
 
@@ -176,11 +227,6 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
     }, 300);
   };
 
-  /* ================= INITIAL ROUTE ================= */
-  useEffect(() => {
-    maybeFetchRoute(100);
-  }, [destination]);
-
   /* ================= BOTTOM SHEET EFFECT ================= */
   useEffect(() => {
     safeFit();
@@ -194,11 +240,25 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
     });
   };
 
-  const openGoogleMaps = () => {
-    const url = `google.navigation:q=${destination.latitude},${destination.longitude}`;
-    Linking.openURL(url);
-  };
+  const openGoogleMaps = async () => {
+    const lat = destination.latitude;
+    const lng = destination.longitude;
 
+    const url =
+      Platform.OS === "android"
+        ? `google.navigation:q=${lat},${lng}&mode=d`
+        : `comgooglemaps://?daddr=${lat},${lng}&directionsmode=driving`;
+
+    const supported = await Linking.canOpenURL(url);
+
+    if (supported) {
+      Linking.openURL(url);
+    } else {
+      Linking.openURL(
+        `https://www.google.com/maps/dir/?api=1&origin=current+location&destination=${lat},${lng}&travelmode=two-wheeler`,
+      );
+    }
+  };
   /* ================= RENDER ================= */
 
   return (
@@ -214,7 +274,10 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
         }}
       >
         {/* DRIVER */}
-        <Marker.Animated coordinate={animatedRegion} anchor={{ x: 0.5, y: 1 }}>
+        <Marker.Animated
+          coordinate={animatedRegionRef.current}
+          anchor={{ x: 0.5, y: 1 }}
+        >
           <Image source={bikeIcon} style={styles.marker} />
         </Marker.Animated>
 
@@ -223,15 +286,16 @@ const LiveTrackingMap = ({ driverLocation, destination, bottomSheetIndex }) => {
           <Image source={destiIcon} style={styles.marker} />
         </Marker>
 
-        {/* ROUTE */}
-        <Polyline
-          coordinates={routeCoords}
-          strokeWidth={4}
-          strokeColor="#2E7D32"
-          lineCap="round"
-          lineJoin="round"
-          geodesic
-        />
+        {routeCoords.length > 1 && (
+          <Polyline
+            coordinates={routeCoords}
+            strokeWidth={3}
+            strokeColor="#2E7D32"
+            lineCap="round"
+            lineJoin="round"
+            geodesic
+          />
+        )}
       </MapView>
 
       {/* INFO */}

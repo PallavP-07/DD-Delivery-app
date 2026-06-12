@@ -20,17 +20,10 @@ let foregroundSubscription = null;
 /* =========================
    GPS CHECK
 ========================= */
-
 export const ensureLocationEnabled = async () => {
   try {
-    const location = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
-
-    return !!location?.coords;
-  } catch (e) {
-    console.log("GPS CHECK ERROR:", e);
-
+    return await Location.hasServicesEnabledAsync();
+  } catch {
     return false;
   }
 };
@@ -125,7 +118,7 @@ export const startForegroundTracking = async () => {
       {
         accuracy: Location.Accuracy.High,
 
-        timeInterval: 5000,
+        timeInterval: 15000,
         distanceInterval: 0,
       },
 
@@ -335,13 +328,9 @@ export const setTrackingState = async (isOnline, isOnDelivery = false) => {
     const bgStarted = await startTracking(isOnDelivery);
 
     if (!bgStarted) {
-      console.log("❌ Background tracking failed");
-
+      stopForegroundTracking();
       return false;
     }
-
-    console.log("✅ Hybrid tracking active");
-
     return true;
   } catch (e) {
     console.log("TRACKING STATE ERROR:", e);

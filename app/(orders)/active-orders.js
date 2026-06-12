@@ -1,5 +1,5 @@
 import { View, Text, ScrollView } from "react-native";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useLocationStore } from "../../src/store/locationStore";

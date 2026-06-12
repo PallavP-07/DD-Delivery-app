@@ -24,7 +24,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
-// import FirebaseMessagingService from "../../src/service/pushNotificationService";
+import FirebaseMessagingService from "../../src/service/pushNotificationService";
 import { getDeviceId } from "../../src/utils/deviceStorage.";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { Keyboard } from "react-native";
@@ -80,12 +80,12 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     if (!isOtpComplete) return;
     const deviceId = await getDeviceId();
     try {
-      // const granted = await FirebaseMessagingService.requestUserPermission();
+      const granted = await FirebaseMessagingService.requestUserPermission();
 
       let fcmToken = "";
-      // if (granted) {
-      //   fcmToken = await FirebaseMessagingService.getFCMToken();
-      // }
+      if (granted) {
+        fcmToken = await FirebaseMessagingService.getFCMToken();
+      }
 
       const payload = {
         mobile_number: phone.value,
@@ -104,7 +104,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
           type: "success",
           text1: "Login Successful",
         });
-        router.push("/");
+        router.replace("/");
         return;
       }
 
@@ -146,7 +146,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
           text1: "Logged in on this device",
         });
 
-        router.push("/");
+        router.replace("/");
       }
     } catch (e) {
       Toast.show({
@@ -379,7 +379,6 @@ const { width } = Dimensions.get("window");
 const styles = StyleSheet.create({
   header: {
     paddingTop: 40,
-    paddingBottom: 20,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -439,6 +438,7 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
     fontFamily: fontStyle.semiBold,
     fontSize: Typography.body,
+    marginBottom: 30,
   },
 
   resendText: {
