@@ -2,8 +2,7 @@
   "expo": {
     "name": "Rider App",
     "slug": "rider-app",
-    "version": "1.0.5",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/images/dark_orange_enhanced.png",
     "scheme": "riderapp",
@@ -30,8 +29,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "versionCode": 6,
-      "versionCode": 10,
+      "versionCode": 11,
       "package": "com.dd.apprider",
       "googleServicesFile": "./google-services.json",
       "permissions": [
@@ -55,6 +53,12 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+       [
+    "expo-image-picker",
+    {
+      "cameraPermission": "Allow Rider App to access your camera"
+    }
+  ],
       [
         "expo-location",
         {

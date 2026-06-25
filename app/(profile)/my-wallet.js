@@ -1,10 +1,12 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Dimensions,
+  RefreshControl,
+  ScrollView,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
@@ -13,6 +15,7 @@ import { Colors, fontStyle, Typography, Spacing } from "../../src/theme";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
 import { router } from "expo-router";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
+import { Ionicons } from "@expo/vector-icons";
 const { width } = Dimensions.get("window");
 const isTablet = width >= 768;
 const formatAmount = (value) => {
@@ -21,6 +24,15 @@ const formatAmount = (value) => {
 };
 const WalletScreen = () => {
   const { wallet, totalTips, fetchWallet, loading } = useHistoryStore();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+
+    await fetchWallet(true);
+
+    setRefreshing(false);
+  };
 
   useEffect(() => {
     fetchWallet(true);
@@ -48,15 +60,32 @@ const WalletScreen = () => {
         title={"Wallet"}
         onBackPress={() => router.push("/(tabs)/profile")}
       />
-      <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[Colors.primary]}
+          />
+        }
+      >
         {/* ===== EARNING CARD ===== */}
-        <LinearGradient
-          colors={["#49ab1f", "#d9ffcc"]}
-          style={styles.earningCard}
-        >
-          <Text style={styles.label}>My Earning</Text>
-          <Text style={styles.amount}>₹{formatAmount(wallet?.balance)}</Text>
-          {/* Floating Withdraw Button */}
+        <View style={styles.earningWrapper}>
+          <LinearGradient
+            colors={["#10ce53", "#1fdb51", "#8ef099"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.earningCard}
+          >
+            <View style={styles.blob1} />
+            <View style={styles.blob2} />
+            <View style={styles.blob3} />
+            <Text style={styles.label}>My Earning</Text>
+            <Text style={styles.amount}>₹{formatAmount(wallet?.balance)}</Text>
+            {/* Floating Withdraw Button */}
+          </LinearGradient>
           <View style={styles.withdrawWrapper}>
             <PrimaryButton
               fullWidth
@@ -71,7 +100,7 @@ const WalletScreen = () => {
               }
             />
           </View>
-        </LinearGradient>
+        </View>
 
         {/* ===== BODY ===== */}
         <View style={styles.body}>
@@ -114,7 +143,7 @@ const WalletScreen = () => {
             />
           </View>
         </View>
-      </View>
+      </ScrollView>
     </GradientScreen>
   );
 };
@@ -184,26 +213,68 @@ const CashLimitBar = ({ current = 0, max = 2000 }) => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     padding: 20,
+    paddingBottom: 40,
   },
-
   /* ===== EARNING CARD ===== */
   earningCard: {
     borderRadius: 24,
-    paddingTop: 20,
-    paddingBottom: 50,
-    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 46,
+    paddingHorizontal: 22,
     alignItems: "center",
-    overflow: "visible",
-  },
+    overflow: "hidden",
 
+    shadowColor: "#0B8F3A",
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    shadowOffset: {
+      width: 0,
+      height: 8,
+    },
+    elevation: 8,
+  },
+  earningWrapper: {
+    position: "relative",
+  },
   withdrawWrapper: {
     position: "absolute",
-    bottom: -20,
-    width: "90%",
+    left: 20,
+    right: 20,
+    bottom: -24, // Half outside the card
+    zIndex: 10,
+    elevation: 10,
   },
 
+  blob1: {
+    position: "absolute",
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    top: -120,
+    right: -90,
+  },
+
+  blob2: {
+    position: "absolute",
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    bottom: -70,
+    left: -60,
+  },
+
+  blob3: {
+    position: "absolute",
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    top: 30,
+    left: 30,
+  },
   label: {
     color: Colors.textLight,
     fontSize: Typography.h3,
@@ -219,13 +290,12 @@ const styles = StyleSheet.create({
 
   /* ===== BODY ===== */
   body: {
-    flex: 1,
-    marginTop: 50,
+    marginTop: 40,
   },
 
   row: {
     flexDirection: "row",
-    gap: 12,
+    gap: 8,
   },
 
   /* ===== CARDS ===== */
@@ -263,13 +333,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
   },
   depositWrapper: {
-    position: "absolute",
-    bottom: 40,
-    left: 20,
-    right: 20,
-
-    // nice floating feel
-    backgroundColor: "transparent",
+    marginTop: 24,
+    marginBottom: 40,
   },
   progressContainer: {
     marginTop: 20,

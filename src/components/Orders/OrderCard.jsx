@@ -18,7 +18,6 @@ import Toast from "react-native-toast-message";
 import * as ImagePicker from "expo-image-picker";
 import SelectionItem from "../common/selections/SelectionItem";
 import { router } from "expo-router";
-import * as ImageManipulator from "expo-image-manipulator";
 
 export default function OrderCard({ order }) {
   const { status, statusMeta, fakeOrderId, payment } = order;
@@ -31,6 +30,7 @@ export default function OrderCard({ order }) {
   const [showItems, setShowItems] = useState(false);
   const [amountCollected, setAmountCollected] = useState(isPaid);
   const [imageLoading, setImageLoading] = useState(false);
+  const [imageConfirmed, setImageConfirmed] = useState(false);
   const currentLocation = useLocationStore((s) => s.currentLocation);
   const pickupOrder = useDeliveryStore((s) => s.pickupOrder);
   const acceptOrder = useDeliveryStore((s) => s.acceptOrder);
@@ -81,56 +81,34 @@ export default function OrderCard({ order }) {
     try {
       setImageLoading(true);
 
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      const { granted } = await ImagePicker.requestCameraPermissionsAsync();
 
-      if (!permission.granted) return;
-
-      console.time("camera");
+      if (!granted) {
+        Toast.show({
+          type: "error",
+          text1: "Camera permission denied",
+        });
+        return;
+      }
 
       const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ["images"],
-        quality: 0.3,
-        exif: false,
+        quality: 0.7,
+        allowsEditing: false,
       });
-
-      console.timeEnd("camera");
 
       if (result.canceled) return;
 
-      const asset = result.assets[0];
-
-      console.log("Original Image:", {
-        width: asset.width,
-        height: asset.height,
-        size: asset.fileSize,
-      });
-
-      console.time("resize");
-
-      const resized = await ImageManipulator.manipulateAsync(
-        asset.uri,
-        [{ resize: { width: 1000 } }],
-        {
-          compress: 0.7,
-          format: ImageManipulator.SaveFormat.JPEG,
-        },
-      );
-
-      console.timeEnd("resize");
+      const asset = result.assets?.[0];
 
       setDeliveryImage({
-        uri: resized.uri, // ✅ use resized image
-        name: asset.fileName || `photo_${Date.now()}.jpg`,
+        uri: asset.uri,
+        name: asset.fileName || `delivery_${Date.now()}.jpg`,
         type: "image/jpeg",
       });
 
-      console.log("Preview Ready");
+      setImageConfirmed(false);
     } catch (error) {
-      console.log("Camera Error:", error);
-      Toast.show({
-        type: "error",
-        text1: "Failed to capture image",
-      });
+      console.log(error);
     } finally {
       setImageLoading(false);
     }
@@ -293,49 +271,71 @@ export default function OrderCard({ order }) {
       case "picked_up":
         return (
           <View>
-            {/* 📸 IMAGE PICK */}
+            {/* 📸 IMAGE PICKER */}
             <TouchableOpacity
               style={styles.imagePicker}
-              onPress={openCamera}
+              onPress={!deliveryImage ? openCamera : undefined}
               activeOpacity={0.85}
               disabled={imageLoading}
             >
               {imageLoading ? (
                 <View style={styles.cameraBox}>
                   <ActivityIndicator size="large" color={Colors.primary} />
-                  <Text style={styles.imageText}>Processing image...</Text>
+                  <Text style={styles.imageText}>Opening camera...</Text>
                 </View>
               ) : deliveryImage ? (
-                <View>
+                <View style={{ width: "100%" }}>
                   <Image
                     source={{ uri: deliveryImage.uri }}
-                    style={{
-                      width: 300,
-                      height: 200,
-                      borderRadius: 8,
-                      backgroundColor: Colors.gray100,
-                    }}
-                    resizeMode="contain"
+                    style={styles.previewImage}
+                    resizeMode="cover"
                   />
 
-                  <TouchableOpacity onPress={() => setDeliveryImage(null)}>
-                    <Text style={styles.removeText}>Remove</Text>
-                  </TouchableOpacity>
+                  <View style={styles.previewActions}>
+                    <TouchableOpacity
+                      style={styles.retakeBtn}
+                      onPress={openCamera}
+                    >
+                      <MaterialIcons name="camera-alt" size={18} color="#fff" />
+                      <Text style={styles.actionBtnText}>Retake</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.removeBtn}
+                      onPress={() => setDeliveryImage(null)}
+                    >
+                      <MaterialIcons
+                        name="delete-outline"
+                        size={18}
+                        color="#fff"
+                      />
+                      <Text style={styles.actionBtnText}>Remove</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
               ) : (
                 <View style={styles.cameraBox}>
                   <MaterialIcons
                     name="camera-alt"
-                    size={28}
+                    size={36}
                     color={Colors.primary}
                   />
-                  <Text style={styles.imageText}>Capture Delivery Proof</Text>
+
+                  <Text style={styles.captureTitle}>
+                    Capture Delivery Proof
+                  </Text>
+
+                  <Text style={styles.captureSubTitle}>
+                    Take a clear photo of the delivered order
+                  </Text>
                 </View>
               )}
             </TouchableOpacity>
+
             {!isPaid && (
               <View style={styles.paymentBox}>
                 <Text style={styles.sectionTitle}>Collect Payment</Text>
+
                 <SelectionItem
                   label={`I have collected ₹${order.ui.amount}`}
                   selected={amountCollected}
@@ -343,23 +343,35 @@ export default function OrderCard({ order }) {
                 />
               </View>
             )}
+
             {/* 🚚 DELIVERY BUTTON */}
             <TouchableOpacity
               style={[styles.primaryBtn, isDisabled && styles.disabledBtn]}
               onPress={handleDelivery}
               disabled={isDisabled}
             >
-              <Text style={styles.primaryText}>
-                {deliveryLoading
-                  ? "Delivering..."
-                  : isTooFar
+              {deliveryLoading ? (
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <ActivityIndicator color="#fff" />
+                  <Text style={styles.primaryText}>Delivering...</Text>
+                </View>
+              ) : (
+                <Text style={styles.primaryText}>
+                  {isTooFar
                     ? "Too far to deliver"
                     : !deliveryImage
                       ? "Capture image first"
                       : !isPaid && !amountCollected
                         ? "Collect payment first"
                         : "Mark as Delivered"}
-              </Text>
+                </Text>
+              )}
             </TouchableOpacity>
           </View>
         );
@@ -754,21 +766,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#f9fefb",
   },
 
-  cameraBox: {
-    alignItems: "center",
-    gap: 6,
-  },
-
   imageText: {
     fontSize: 13,
     color: Colors.darkGreen,
-  },
-
-  previewImage: {
-    width: "100%",
-    height: 180,
-    borderRadius: 12,
-    zIndex: 99,
   },
 
   removeText: {
@@ -821,5 +821,65 @@ const styles = StyleSheet.create({
   itemName: {
     flex: 1,
     color: "#333",
+  },
+
+  previewImage: {
+    width: "100%",
+    height: 220,
+    borderRadius: 16,
+    backgroundColor: "#f1f5f9",
+  },
+
+  previewActions: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 12,
+  },
+
+  retakeBtn: {
+    flex: 1,
+    height: 44,
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  removeBtn: {
+    flex: 1,
+    height: 44,
+    backgroundColor: "#ef4444",
+    borderRadius: 12,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  actionBtnText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+    marginLeft: 6,
+  },
+
+  captureTitle: {
+    marginTop: 10,
+    fontSize: 15,
+    fontWeight: "700",
+    color: Colors.darkGreen,
+  },
+
+  captureSubTitle: {
+    marginTop: 4,
+    fontSize: 12,
+    color: "#64748b",
+    textAlign: "center",
+  },
+
+  cameraBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 150,
   },
 });

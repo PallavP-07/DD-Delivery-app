@@ -11,8 +11,6 @@ import {
   View,
 } from "react-native";
 
-const { width } = Dimensions.get("window");
-
 export const OtpInput = ({
   length = 6,
   value,
@@ -24,7 +22,22 @@ export const OtpInput = ({
 }) => {
   const inputs = useRef([]);
   const [focusedIndex, setFocusedIndex] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
 
+  const gap = 12;
+  const MAX_BOX_SIZE = 48;
+  const MIN_BOX_SIZE = 40;
+
+  const boxSize =
+    containerWidth > 0
+      ? Math.max(
+          MIN_BOX_SIZE,
+          Math.min(
+            MAX_BOX_SIZE,
+            (containerWidth - gap * (length - 1)) / length,
+          ),
+        )
+      : 48;
   /* -------- Autofocus -------- */
   useEffect(() => {
     if (autoFocus) {
@@ -33,11 +46,6 @@ export const OtpInput = ({
       });
     }
   }, [autoFocus]);
-
-  const GAP = 10;
-
-  const availableWidth = width - 32 - GAP * (length - 1);
-  const boxSize = Math.min(54, availableWidth / length);
 
   const triggerComplete = (otpArray) => {
     if (otpArray.every((v) => v !== "")) {
@@ -108,9 +116,14 @@ export const OtpInput = ({
       newValue[index] = "";
       onChange(newValue);
 
+      if (index > 0) {
+        requestAnimationFrame(() => {
+          inputs.current[index - 1]?.focus();
+        });
+      }
+
       return;
     }
-
     // Move back + clear previous
     if (index > 0) {
       newValue[index - 1] = "";
@@ -124,10 +137,15 @@ export const OtpInput = ({
   };
 
   return (
-    <View style={styles.containerWrapper}>
+    <View
+      style={styles.containerWrapper}
+      onLayout={(e) => {
+        setContainerWidth(e.nativeEvent.layout.width);
+      }}
+    >
       {inputLabel ? <Text style={styles.otpLabel}>{inputLabel}</Text> : null}
 
-      <View style={[styles.container, { gap: GAP }]}>
+      <View style={styles.container}>
         {Array.from({ length }).map((_, index) => {
           const isFocused = focusedIndex === index;
 
@@ -136,17 +154,28 @@ export const OtpInput = ({
               key={index}
               ref={(ref) => (inputs.current[index] = ref)}
               value={value[index] || ""}
-              style={[styles.input, isFocused && styles.activeInput]}
-              keyboardType={Platform.OS === "ios" ? "number-pad" : "numeric"}
+              style={[
+                styles.input,
+                {
+                  width: boxSize,
+                  height: boxSize + 1.5,
+                },
+                isFocused && styles.activeInput,
+              ]}
+              keyboardType="number-pad"
               textContentType="oneTimeCode"
               autoComplete="one-time-code"
               importantForAutofill="yes"
+              autoCapitalize="none"
+              allowFontScaling={false}
+              contextMenuHidden={false}
+              selectTextOnFocus
               secureTextEntry={secure}
               returnKeyType="done"
               autoCorrect={false}
               /* 🔥 Better UX */
               caretHidden={false}
-              selectionColor="transparent"
+              selectionColor={Colors.primary}
               textAlign="center"
               maxLength={length}
               textAlignVertical="center"
@@ -183,26 +212,20 @@ const styles = StyleSheet.create({
 
   container: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "center",
     width: "100%",
+    gap: 12,
     marginVertical: Spacing.md,
   },
 
   input: {
-    flex: 1,
-    maxWidth: 56,
-    aspectRatio: 1,
-
     borderRadius: Radius.md,
-    backgroundColor: Colors.gray100,
+    backgroundColor: "#FAFAFA",
+    borderColor: "#E5E7EB",
     fontSize: Typography.h1,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
     borderWidth: 1.5,
-    borderColor: Colors.gray300,
-
-    marginHorizontal: 4,
-
     paddingVertical: 0,
     paddingHorizontal: 0,
     includeFontPadding: false,
@@ -212,7 +235,9 @@ const styles = StyleSheet.create({
   },
   activeInput: {
     borderColor: Colors.primary,
-    backgroundColor: "#f5ffe4",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 2,
+    borderColor: Colors.primary,
 
     shadowColor: Colors.primary,
     shadowOpacity: 0.12,

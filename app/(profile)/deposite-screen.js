@@ -5,6 +5,10 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
@@ -17,6 +21,7 @@ import RazorpayCheckout from "react-native-razorpay";
 import LottieView from "lottie-react-native";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
+import Toast from "react-native-toast-message";
 
 const MIN_AMOUNT = 100;
 
@@ -35,7 +40,7 @@ const DepositScreen = () => {
   const [error, setError] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
   const [showCounterModal, setShowCounterModal] = useState(false);
-
+  const [refreshing, setRefreshing] = useState(false);
   const { amount: pendingAmount } = useLocalSearchParams();
 
   const pending = Number(pendingAmount || 0);
@@ -61,7 +66,7 @@ const DepositScreen = () => {
   /* ---------------- HANDLERS ---------------- */
 
   const handleChangeAmount = (val) => {
-    const clean = val.replace(/[^0-9]/g, "");
+    const clean = val.replace(/\D/g, "").replace(/^0+/, "");
     setAmount(clean);
     setError("");
   };
@@ -112,17 +117,25 @@ const DepositScreen = () => {
 
       setTimeout(() => {
         setShowSuccess(false);
-      }, 2000);
+        router.back();
+      }, 1800);
     } catch (err) {
       console.log("Deposit Error:", err);
 
       if (err?.code === 0) {
-        alert("⚠️ Payment cancelled");
+        Toast.show({
+          type: "info",
+          text1: "Payment cancelled",
+        });
         return;
       }
 
       if (err?.description) {
-        alert(`❌ ${err.description}`);
+        Toast.show({
+          type: "error",
+          text1: "Payment Failed",
+          text2: `❌ ${err.description}`,
+        });
         return;
       }
 
@@ -135,6 +148,20 @@ const DepositScreen = () => {
     }
   };
 
+  const onRefresh = async () => {
+    try {
+      setRefreshing(true);
+
+      await fetchWallet(true);
+    } catch (e) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to refresh wallet",
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  };
   /* ---------------- UI ---------------- */
 
   return (
@@ -144,103 +171,130 @@ const DepositScreen = () => {
         onBackPress={() => router.push("/(tabs)/profile")}
       />
 
-      <View style={styles.container}>
-        {/* 💰 SUMMARY */}
-        <View style={styles.balanceCard}>
-          <View style={styles.rowBetween}>
-            <View>
-              <Text style={styles.balanceLabel}>Pending Cash</Text>
-              <Text style={styles.balanceAmount}>₹{formatAmount(pending)}</Text>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            flexGrow: 1,
+            padding: 20,
+            paddingBottom: 40,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={Colors.primary}
+              colors={[Colors.primary]}
+            />
+          }
+        >
+          {/* 💰 SUMMARY */}
+          <View style={styles.balanceCard}>
+            <View style={styles.rowBetween}>
+              <View>
+                <Text style={styles.balanceLabel}>Pending Cash</Text>
+                <Text style={styles.balanceAmount}>
+                  ₹{formatAmount(pending)}
+                </Text>
+              </View>
+
+              <TouchableOpacity style={styles.fullBtn} onPress={handlePayFull}>
+                <Text style={styles.fullBtnText}>Pay Full</Text>
+              </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.fullBtn} onPress={handlePayFull}>
-              <Text style={styles.fullBtnText}>Pay Full</Text>
-            </TouchableOpacity>
+            <Text style={styles.infoText}>
+              Deposit to continue receiving orders
+            </Text>
           </View>
 
-          <Text style={styles.infoText}>
-            Deposit to continue receiving orders
-          </Text>
-        </View>
+          {/* 🔁 DEPOSIT TYPE */}
+          <View style={styles.typeContainer}>
+            {DEPOSIT_TYPES.map((item) => {
+              const active = depositType === item.key;
+              const isDisabled = item.key === "counter";
 
-        {/* 🔁 DEPOSIT TYPE */}
-        <View style={styles.typeContainer}>
-          {DEPOSIT_TYPES.map((item) => {
-            const active = depositType === item.key;
-            const isDisabled = item.key === "counter";
+              return (
+                <TouchableOpacity
+                  key={item.key}
+                  style={[
+                    styles.typeCard,
+                    active && styles.typeCardActive,
+                    isDisabled && { opacity: 0.5 },
+                  ]}
+                  onPress={() => {
+                    if (isDisabled) {
+                      setShowCounterModal(true);
+                      return;
+                    }
+                    setDepositType(item.key);
+                  }}
+                >
+                  <Ionicons
+                    name={item.icon}
+                    size={22}
+                    color={active ? "#fff" : Colors.primary}
+                  />
+                  <Text style={[styles.typeText, active && { color: "#fff" }]}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-            return (
-              <TouchableOpacity
-                key={item.key}
-                style={[
-                  styles.typeCard,
-                  active && styles.typeCardActive,
-                  isDisabled && { opacity: 0.5 },
-                ]}
-                onPress={() => {
-                  if (isDisabled) {
-                    setShowCounterModal(true);
-                    return;
-                  }
-                  setDepositType(item.key);
-                }}
-              >
-                <Ionicons
-                  name={item.icon}
-                  size={22}
-                  color={active ? "#fff" : Colors.primary}
-                />
-                <Text style={[styles.typeText, active && { color: "#fff" }]}>
-                  {item.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+          {/* ✏️ INPUT */}
+          <View style={styles.inputBox}>
+            <Text style={styles.label}>Enter Amount</Text>
 
-        {/* ✏️ INPUT */}
-        <View style={styles.inputBox}>
-          <Text style={styles.label}>Enter Amount</Text>
+            <View style={styles.inputWrapper}>
+              <Text style={styles.rupee}>₹</Text>
+              <TextInput
+                value={amount}
+                onChangeText={handleChangeAmount}
+                placeholder="Enter Amount"
+                keyboardType="numeric"
+                style={styles.input}
+                maxLength={6}
+              />
+            </View>
 
-          <View style={styles.inputWrapper}>
-            <Text style={styles.rupee}>₹</Text>
-            <TextInput
-              value={amount}
-              onChangeText={handleChangeAmount}
-              placeholder="0"
-              keyboardType="numeric"
-              style={styles.input}
-              maxLength={6}
+            {!!(error || helperText) && (
+              <Text style={[styles.helper, error && { color: "#DC2626" }]}>
+                {error || helperText}
+              </Text>
+            )}
+          </View>
+
+          {/* 💡 INFO BOX */}
+          <View style={styles.infoBox}>
+            <Ionicons name="information-circle" size={18} color="#0351fa" />
+            <Text style={styles.infoTextBox}>
+              Secure payments powered by Razorpay. Your wallet balance updates
+              immediately after a successful payment.
+            </Text>
+          </View>
+
+          {/* 🔘 BUTTON */}
+          <View style={{ marginTop: "auto" }}>
+            <PrimaryButton
+              title={
+                loading
+                  ? "Processing Payment..."
+                  : `Pay ₹${formatAmount(numericAmount)}`
+              }
+              fullWidth
+              disabled={!isValid || loading}
+              onPress={handleDeposit}
             />
           </View>
-
-          {!!(error || helperText) && (
-            <Text style={[styles.helper, error && { color: "#DC2626" }]}>
-              {error || helperText}
-            </Text>
-          )}
-        </View>
-
-        {/* 💡 INFO BOX */}
-        <View style={styles.infoBox}>
-          <Ionicons name="information-circle" size={18} color="#2563EB" />
-          <Text style={styles.infoTextBox}>
-            Pay instantly via UPI/Card. Your balance updates immediately.
-          </Text>
-        </View>
-
-        {/* 🔘 BUTTON */}
-        <View style={{ marginTop: "auto" }}>
-          <PrimaryButton
-            title={
-              loading ? "Processing..." : `Pay ₹${formatAmount(numericAmount)}`
-            }
-            fullWidth
-            disabled={!isValid || loading}
-            onPress={handleDeposit}
-          />
-        </View>
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* 🎉 SUCCESS POPUP */}
       {showSuccess && (
@@ -387,7 +441,7 @@ const styles = StyleSheet.create({
   infoBox: {
     flexDirection: "row",
     gap: 8,
-    backgroundColor: "#EFF6FF",
+    backgroundColor: "#f4f8ff",
     padding: 12,
     borderRadius: 12,
     marginTop: 10,

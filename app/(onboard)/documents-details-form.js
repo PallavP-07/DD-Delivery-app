@@ -33,10 +33,10 @@ const DocumentForm = () => {
     loading,
     resetDocumentFiles,
   } = useOnboardingStore();
-  const {t} =useTranslation();
+  const { t } = useTranslation();
 
   const { aadharFront, aadharBack, pan, license, selfie } = documentFiles;
- 
+
   /* ---------- HANDLE SELFIE RETURN ---------- */
   useEffect(() => {
     if (params?.selfieUri) {
@@ -117,17 +117,15 @@ const DocumentForm = () => {
         text1: `${t("documents_uploaded_success")}`,
       });
 
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace("/"); // fallback
-    }
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace("/"); // fallback
+      }
 
-    setTimeout(() => {
-      resetDocumentFiles();
-    }, 300);
-
-      
+      setTimeout(() => {
+        resetDocumentFiles();
+      }, 300);
     } catch (e) {
       Toast.show({
         type: "error",
@@ -158,12 +156,18 @@ const DocumentForm = () => {
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
-      <BottomDrawer heightPercent={0.86} headerTitle={t("document_verification")}>
+      <BottomDrawer
+        heightPercent={0.86}
+        headerTitle={t("document_verification")}
+      >
         <ScrollView contentContainerStyle={{ padding: 16 }}>
           <Text style={styles.hint}>{t("max_file_size", { size: 5 })}</Text>
 
           {/* ---------- AADHAR FRONT ---------- */}
-          <Text style={styles.title}>{t("aadhar_front")} *</Text>
+          <Text style={styles.title}>
+            {t("aadhar_front")}{" "}
+            <Text style={{ color: Colors.brandRed, fontSize: 16 }}>*</Text>
+          </Text>
           {!aadharFront ? (
             <UploadButton
               bgColor={Colors.lightBackground}
@@ -177,7 +181,10 @@ const DocumentForm = () => {
           )}
 
           {/* ---------- AADHAR BACK ---------- */}
-          <Text style={styles.title}>{t("aadhar_back")} *</Text>
+          <Text style={styles.title}>
+            {t("aadhar_back")}{" "}
+            <Text style={{ color: Colors.brandRed, fontSize: 16 }}>*</Text>
+          </Text>
           {!aadharBack ? (
             <UploadButton
               bgColor={Colors.lightBackground}
@@ -191,7 +198,10 @@ const DocumentForm = () => {
           )}
 
           {/* ---------- PAN ---------- */}
-          <Text style={styles.title}>{t("pan_card")} *</Text>
+          <Text style={styles.title}>
+            {t("pan_card")}{" "}
+            <Text style={{ color: Colors.brandRed, fontSize: 16 }}>*</Text>
+          </Text>
           {!pan ? (
             <UploadButton
               bgColor={Colors.lightBackground}
@@ -219,7 +229,10 @@ const DocumentForm = () => {
           )}
 
           {/* ---------- SELFIE ---------- */}
-          <Text style={styles.title}>{t("selfie")} *</Text>
+          <Text style={styles.title}>
+            {t("selfie")}{" "}
+            <Text style={{ color: Colors.brandRed, fontSize: 16 }}>*</Text>
+          </Text>
           <TouchableOpacity
             style={styles.selfieBox}
             onPress={() => router.push("/(onboard)/camera")}

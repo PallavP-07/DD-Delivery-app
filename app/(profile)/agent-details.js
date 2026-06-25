@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useAgentStore } from "../../src/store/agentStore";
+import { router } from "expo-router";
 
 /* ---------- HELPERS ---------- */
 const showValue = (val) =>

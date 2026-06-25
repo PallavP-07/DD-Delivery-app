@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Switch,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -17,6 +18,8 @@ import { Colors, Spacing, Typography, fontStyle } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { router } from "expo-router";
+import { useAgentStore } from "../../src/store/agentStore";
+
 const LANGUAGES = [
   { label: "English", native: "English", value: "en" },
   { label: "हिन्दी", native: "Hindi", value: "hi" },
@@ -39,20 +42,11 @@ const AppSetting = () => {
 
   const [mute, setMute] = useState(false);
   const [language, setLanguage] = useState("en");
+  const { getProfile, profile } = useAgentStore();
 
-  const [banks, setBanks] = useState([
-    {
-      id: 1,
-      name: "John Doe",
-      ifsc: "SBIN0001234",
-      account: "1234567890",
-    },
-  ]);
-
-  const [contacts, setContacts] = useState([
-    { id: 1, phone: "+91 9876543210" },
-  ]);
-
+  useEffect(() => {
+    getProfile();
+  }, []);
   useEffect(() => {
     const loadLanguage = async () => {
       const saved = await SecureStore.getItemAsync("LANGUAGE");
@@ -60,6 +54,25 @@ const AppSetting = () => {
     };
     loadLanguage();
   }, []);
+
+  if (!profile) {
+    return (
+      <GradientScreen>
+        <CommonHeader title="Settings" />
+
+        <View style={styles.loader}>
+          <ActivityIndicator size="large" color={Colors.primary} />
+
+          <Text style={styles.loadingText}>Loading settings...</Text>
+        </View>
+      </GradientScreen>
+    );
+  }
+
+  const payment = profile?.payment || {};
+  const emergencyContacts = profile?.emergency_contacts || [];
+  const hasBank = !!payment?.account_number && !!payment?.account_holder_name;
+  const hasEmergency = emergencyContacts.length > 0;
 
   const changeLanguage = async (lang) => {
     await SecureStore.setItemAsync("LANGUAGE", lang);
@@ -81,14 +94,15 @@ const AppSetting = () => {
     setContacts(contacts.filter((c) => c.id !== id));
   };
 
-  const maskAccount = (acc) => "•••• " + acc.slice(-4);
+  const maskAccount = (acc = "") => {
+    if (!acc) return "Not Available";
+    if (acc.length <= 4) return acc;
+    return `•••• ${acc.slice(-4)}`;
+  };
 
   return (
     <GradientScreen>
-      <CommonHeader
-        title={"Settings"}
-        onBackPress={() => router.push("/(tabs)/profile")}
-      />
+      <CommonHeader title={"Settings"} onBackPress={() => router.back()} />
       <ScrollView
         style={styles.container}
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -109,37 +123,29 @@ const AppSetting = () => {
 
           {bankOpen && (
             <View style={styles.content}>
-              {banks.length > 0 ? (
-                banks.map((item) => (
-                  <View key={item.id} style={styles.bankCard}>
-                    <View>
-                      <Text style={styles.bankName}>{item.name}</Text>
+              {hasBank ? (
+                <View style={styles.bankCard}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.bankName}>
+                      {payment.account_holder_name || "Not Available"}
+                    </Text>
 
-                      <Text style={styles.bankMeta}>
-                        {maskAccount(item.account)}
-                      </Text>
+                    <Text style={styles.bankMeta}>
+                      {maskAccount(payment.account_number || "")}
+                    </Text>
 
-                      <Text style={styles.bankMeta}>{item.ifsc}</Text>
-                    </View>
+                    <Text style={styles.bankMeta}>
+                      IFSC : {payment.ifsc_code || "-"}
+                    </Text>
 
-                    <TouchableOpacity onPress={() => deleteBank(item.id)}>
-                      <Ionicons
-                        name="trash-outline"
-                        size={20}
-                        color="#ff4d4f"
-                      />
-                    </TouchableOpacity>
+                    <Text style={styles.bankMeta}>
+                      Payout : {payment.payout_period || "-"}
+                    </Text>
                   </View>
-                ))
+                </View>
               ) : (
                 <TouchableOpacity style={styles.emptyAddButton}>
-                  <Ionicons
-                    name="add-circle-outline"
-                    size={20}
-                    color={Colors.primary}
-                  />
-
-                  <Text style={styles.emptyAddText}>Add Bank Account</Text>
+                  <Text style={styles.emptyAddText}>No Bank Account Added</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -161,29 +167,21 @@ const AppSetting = () => {
 
           {emergencyOpen && (
             <View style={styles.content}>
-              {contacts.length > 0 ? (
-                contacts.map((item) => (
+              {hasEmergency ? (
+                emergencyContacts.map((item) => (
                   <View key={item.id} style={styles.rowCard}>
-                    <Text style={styles.phone}>{item.phone}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.bankName}>{item.name}</Text>
 
-                    <TouchableOpacity onPress={() => deleteContact(item.id)}>
-                      <Ionicons
-                        name="trash-outline"
-                        size={20}
-                        color="#ff4d4f"
-                      />
-                    </TouchableOpacity>
+                      <Text style={styles.bankMeta}>{item.relation}</Text>
+
+                      <Text style={styles.phone}>{item.contact_number}</Text>
+                    </View>
                   </View>
                 ))
               ) : (
                 <TouchableOpacity style={styles.emptyAddButton}>
-                  <Ionicons
-                    name="add-circle-outline"
-                    size={20}
-                    color={Colors.primary}
-                  />
-
-                  <Text style={styles.emptyAddText}>Add Emergency Contact</Text>
+                  <Text style={styles.emptyAddText}>No Emergency Contact</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -262,10 +260,18 @@ const styles = StyleSheet.create({
 
   section: {
     backgroundColor: "#fff",
-    borderRadius: 16,
-    marginBottom: 14,
-    overflow: "hidden",
-    elevation: 2,
+    borderRadius: 18,
+    marginBottom: 16,
+
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+
+    elevation: 3,
   },
 
   header: {
