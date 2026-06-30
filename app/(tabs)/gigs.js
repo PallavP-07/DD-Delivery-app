@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Image,
   Alert,
+  RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
@@ -19,8 +20,12 @@ import LunchIcon from "../../assets/png/lunch.png";
 import SnaksIcon from "../../assets/png/snaks.png";
 import DinnerIcon from "../../assets/png/dinner.png";
 import NightFoodIcon from "../../assets/png/night-food.png";
+import CancleIcon from "../../assets/png/cancle.png";
 import Toast from "react-native-toast-message";
+import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { Dimensions } from "react-native";
+import { useScreenRefresh } from "../../src/hooks/useSmartRefresh";
+
 /* ---------- HELPERS ---------- */
 
 const formatTime = (t) => {
@@ -41,23 +46,27 @@ const getType = (h) => {
 };
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
-console.log(SCREEN_WIDTH);
+
 const CARD_WIDTH = (SCREEN_WIDTH - 70) / 2;
 /* ---------- MAIN ---------- */
 
 const GigsScreen = () => {
   const { slots, myBookings, getSlots, getMyBookings, bookSlot, cancelSlot } =
     useGigsStore();
-
   const [selected, setSelected] = useState(null);
+  const [cancelModal, setCancelModal] = useState(false);
+  const [selectedBooking, setSelectedBooking] = useState(null);
 
   const today = new Date().toISOString().split("T")[0];
   const currentHour = new Date().getHours();
 
-  useEffect(() => {
-    getSlots(today);
-    getMyBookings();
-  }, []);
+  const fetchData = async () => {
+    await Promise.all([getSlots(today), getMyBookings()]);
+  };
+
+  const { loading, refreshing, onRefresh } = useScreenRefresh({
+    fetchFn: fetchData,
+  });
 
   /* BOOKED CHECK (NEW STRUCTURE FIX) */
   const isBooked = (slot) =>
@@ -98,6 +107,7 @@ const GigsScreen = () => {
         type: "success",
         text1: "Slot booked successfully ✅",
       });
+      onRefresh();
     } catch (error) {
       Toast.show({
         type: "error",
@@ -106,17 +116,25 @@ const GigsScreen = () => {
     }
   };
 
-  const handleCancel = async (slot) => {
+  const handleCancel = async () => {
+    if (!selectedBooking) return;
+
     try {
-      await cancelSlot(slot.id);
+      await cancelSlot(selectedBooking.id);
+
+      setCancelModal(false);
+      setSelectedBooking(null);
+
       Toast.show({
         type: "success",
         text1: "Slot cancelled successfully ✅",
       });
+
+      onRefresh();
     } catch (error) {
       Toast.show({
         type: "error",
-        text1: `${error.message || "Cancellation failed ❌"}`,
+        text1: error.message || "Cancellation failed ❌",
       });
     }
   };
@@ -151,7 +169,12 @@ const GigsScreen = () => {
       <CommonHeader title="Gigs" />
 
       <View style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 100 }}>
+        <ScrollView
+          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
           {Object.entries(grouped).map(([title, list]) => (
             <Section key={title} title={title} icon={getIcon(title)}>
               {list.length === 0 ? (
@@ -235,7 +258,10 @@ const GigsScreen = () => {
                           padding: 8,
                           borderRadius: Radius.round,
                         }}
-                        onPress={() => handleCancel(b)}
+                        onPress={() => {
+                          setSelectedBooking(b);
+                          setCancelModal(true);
+                        }}
                       >
                         <Ionicons
                           name="trash-outline"
@@ -262,6 +288,20 @@ const GigsScreen = () => {
           </TouchableOpacity>
         </View>
       </View>
+      <ConfirmModal
+        visible={cancelModal}
+        image={CancleIcon}
+        title="Cancel this booking?"
+        description="Your reserved slot will be released and become available for others."
+        cancelText="Keep Slot"
+        confirmText="Yes, Cancel"
+        confirmColor={Colors.brandRed}
+        onCancel={() => {
+          setCancelModal(false);
+          setSelectedBooking(null);
+        }}
+        onConfirm={handleCancel}
+      />
     </GradientScreen>
   );
 };

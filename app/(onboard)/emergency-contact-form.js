@@ -6,22 +6,29 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from "react-native";
-
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import BottomDrawer from "../../src/components/ui/BottomDrawer";
-
 import { router } from "expo-router";
 import { Colors, fontStyle } from "../../src/theme";
-
 import { FloatingInput } from "../../src/components/common/FloatingInput";
-import SelectionItem from "../../src/components/common/selections/SelectionItem";
 import { Ionicons } from "@expo/vector-icons";
-
 import { useOnboardingStore } from "../../src/store/onboardingStore";
 import Toast from "react-native-toast-message";
+import CommonDropdown from "../../src/components/common/CommonDropDown";
 
 const MAX_CONTACTS = 5;
+const RELATIONS = [
+  { label: "Father", value: "Father" },
+  { label: "Mother", value: "Mother" },
+  { label: "Brother", value: "Brother" },
+  { label: "Sister", value: "Sister" },
+  { label: "Spouse", value: "Spouse" },
+  { label: "Guardian", value: "Guardian" },
+  { label: "Friend", value: "Friend" },
+  { label: "Relative", value: "Relative" },
+  { label: "Other", value: "Other" },
+];
 
 const ContactForm = () => {
   const [contacts, setContacts] = useState([
@@ -32,9 +39,11 @@ const ContactForm = () => {
 
   /* ---------------- UPDATE FIELD ---------------- */
   const updateContact = (index, key, value) => {
-    const updated = [...contacts];
-    updated[index][key] = value;
-    setContacts(updated);
+    setContacts((prev) =>
+      prev.map((contact, i) =>
+        i === index ? { ...contact, [key]: value } : contact,
+      ),
+    );
   };
 
   /* ---------------- ADD CONTACT ---------------- */
@@ -50,32 +59,36 @@ const ContactForm = () => {
     setContacts(updated);
   };
 
-  /* ---------------- VALIDATION ---------------- */
   const validateContacts = () => {
-    const numbersSet = new Set();
+    const phoneNumbers = new Set();
 
     for (let i = 0; i < contacts.length; i++) {
-      const c = contacts[i];
+      const name = contacts[i].name.trim();
+      const phone = contacts[i].phone.trim();
+      const relation = contacts[i].relation.trim();
 
-      if (!c.name || c.name.trim().length < 2) {
-        return `Contact ${i + 1}: Name must be at least 2 characters`;
-      }
+      if (!name) return `Contact ${i + 1}: Name is required`;
 
-      if (!/^\d{10}$/.test(c.phone)) {
-        return `Contact ${i + 1}: Enter valid 10-digit phone number`;
-      }
+      if (name.length < 2)
+        return `Contact ${i + 1}: Name must contain at least 2 characters`;
 
-      if (numbersSet.has(c.phone)) {
-        return `Contact ${i + 1}: Duplicate phone number`;
-      }
+      if (!/^[A-Za-z ]+$/.test(name))
+        return `Contact ${i + 1}: Name should contain only letters`;
 
-      numbersSet.add(c.phone);
+      if (!phone) return `Contact ${i + 1}: Phone number is required`;
 
-      if (!c.relation || c.relation.trim().length < 2) {
-        return `Contact ${i + 1}: Relation is required`;
-      }
+      if (!/^[6-9]\d{9}$/.test(phone))
+        return `Contact ${i + 1}: Enter a valid mobile number`;
+
+      if (/^(\d)\1+$/.test(phone))
+        return `Contact ${i + 1}: Invalid phone number`;
+
+      if (phoneNumbers.has(phone)) return `Duplicate phone number found`;
+
+      phoneNumbers.add(phone);
+
+      if (!relation) return `Contact ${i + 1}: Please select relation`;
     }
-
     return null;
   };
 
@@ -107,7 +120,7 @@ const ContactForm = () => {
         text1: "Contacts saved successfully",
       });
 
-      router.back();
+      router.replace("/");
     } catch (e) {
       Toast.show({
         type: "error",
@@ -157,11 +170,13 @@ const ContactForm = () => {
                 }
               />
 
-              <FloatingInput
+              <CommonDropdown
                 label="Relation"
-                required
-                value={item.relation}
-                onChange={(v) => updateContact(index, "relation", v)}
+                value={RELATIONS.find((x) => x.value === item.relation)}
+                options={RELATIONS}
+                onSelect={(option) =>
+                  updateContact(index, "relation", option.value)
+                }
               />
             </View>
           ))}

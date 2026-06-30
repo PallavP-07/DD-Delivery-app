@@ -55,7 +55,7 @@ const kitData = [
   },
   {
     id: "bag",
-    name:"kit_bag",
+    name: "kit_bag",
     image: require("../../assets/png/bag.png"),
     isBoolean: true,
   },
@@ -63,6 +63,7 @@ const kitData = [
 
 const DeliveryKitForm = () => {
   const [selectedItem, setSelectedItem] = useState(null);
+
   const {
     submitDeliveryKit,
     loading,
@@ -71,12 +72,10 @@ const DeliveryKitForm = () => {
     selection,
     setSelection,
   } = useOnboardingStore();
+
   const { user } = useAuthStore();
   const { resetSelection } = useOnboardingStore.getState();
-
-  const {t}= useTranslation();
-
-  /* ---------------- SELECT SIZE ---------------- */
+  const { t } = useTranslation();
 
   const selectSize = (id, size) => {
     setSelection((prev) => ({
@@ -88,7 +87,6 @@ const DeliveryKitForm = () => {
     }));
   };
 
-  /* ---------------- TOGGLE BAG ---------------- */
   const toggleBag = () => {
     setSelection((prev) => ({
       ...prev,
@@ -98,32 +96,49 @@ const DeliveryKitForm = () => {
     }));
   };
 
-  /* ---------------- SAVE ITEM ---------------- */
   const saveItem = () => {
     setSelectedItem(null);
   };
 
-  /* ---------------- FINAL PAYLOAD ---------------- */
   const handleSubmit = async () => {
     try {
       const kitPayload = Object.keys(selection)
         .filter((key) => selection[key]?.selected)
         .map((key) => {
           const item = selection[key];
-
           return item.size
             ? { type: key, size: item.size, selected: true }
             : { type: key, selected: true };
         });
 
       const addressPayload = {
-        agent_id: user.id,
-        mobile_number: address.mobile,
-        address: address.address,
-        pincode: address.pincode,
-        city: address.city,
-        state: address.state,
+        agent_id: user?.id,
+        mobile_number: String(address?.mobile_number || "").trim(),
+        address: String(address?.address || "").trim(),
+        pincode: String(address?.pincode || "").trim(),
+        city: String(address?.city || "").trim(),
+        state: String(address?.state || "").trim(),
       };
+
+      if (
+        !addressPayload.agent_id ||
+        !addressPayload.mobile_number ||
+        !addressPayload.address ||
+        !addressPayload.pincode ||
+        !addressPayload.city ||
+        !addressPayload.state
+      ) {
+        console.log("Invalid address payload =>", addressPayload);
+        Toast.show({
+          type: "error",
+          text1: "Please complete delivery address properly",
+        });
+        return;
+      }
+
+      console.log("Final address payload =>", addressPayload);
+      console.log("Final kit payload =>", kitPayload);
+
       await Promise.all([
         submitDeliveryKit(kitPayload),
         submitDeliveryKitAddress(addressPayload),
@@ -133,12 +148,14 @@ const DeliveryKitForm = () => {
         type: "success",
         text1: `${t("request_submitted")}`,
       });
+
       resetSelection();
+
       setTimeout(() => {
         router.back();
       }, 500);
     } catch (error) {
-      console.log(error);
+      console.log("Delivery kit submit error =>", error);
       Toast.show({
         type: "error",
         text1: `${t("something_wrong")}`,
@@ -150,13 +167,19 @@ const DeliveryKitForm = () => {
     (key) => selection[key]?.selected,
   );
 
+  const hasValidAddress =
+    !!address?.mobile_number &&
+    !!address?.address &&
+    !!address?.pincode &&
+    !!address?.city &&
+    !!address?.state;
+
   return (
     <GradientScreen>
       <CommonHeader onBackPress={() => router.back()} />
 
       <BottomDrawer heightPercent={0.8} headerTitle={t("delivery_kit_title")}>
         <ScrollView showsVerticalScrollIndicator={false}>
-          {/* -------- LIST -------- */}
           {!selectedItem &&
             kitData.map((item) => {
               const selected = selection[item.id];
@@ -192,12 +215,10 @@ const DeliveryKitForm = () => {
               );
             })}
 
-          {/* -------- DETAIL -------- */}
           {selectedItem && (
             <View style={styles.detailCard}>
               <Image source={selectedItem.image} style={styles.bigImage} />
 
-              {/* SIZE TABLE */}
               {selectedItem.chest && (
                 <>
                   <View style={styles.tableRow}>
@@ -229,7 +250,6 @@ const DeliveryKitForm = () => {
                 </>
               )}
 
-              {/* SIZE SELECT */}
               {!selectedItem.isBoolean && (
                 <>
                   <Text style={styles.sizeTitle}>{t("select_size")}</Text>
@@ -261,7 +281,6 @@ const DeliveryKitForm = () => {
                 </>
               )}
 
-              {/* DONE BUTTON */}
               <TouchableOpacity style={styles.nextBtn} onPress={saveItem}>
                 <Text style={{ color: "#fff" }}>{t("done")}</Text>
               </TouchableOpacity>
@@ -273,17 +292,21 @@ const DeliveryKitForm = () => {
             onPress={() => router.push("/kit-delivery-address")}
           >
             <Text style={styles.addressText}>
-              {address ? `${address.city} ✔` : `${t("enter_delivery_address")}`}
+              {hasValidAddress
+                ? `${address.city}, ${address.state} ✔`
+                : `${t("enter_delivery_address")}`}
             </Text>
           </TouchableOpacity>
-          {/* -------- FINAL SUBMIT -------- */}
+
           {!selectedItem && (
             <TouchableOpacity
               style={[
                 styles.submitBtn,
-                (!isAnySelected || loading) && { backgroundColor: "#ccc" },
+                (!isAnySelected || loading || !hasValidAddress) && {
+                  backgroundColor: "#ccc",
+                },
               ]}
-              disabled={!isAnySelected || loading || !address}
+              disabled={!isAnySelected || loading || !hasValidAddress}
               onPress={handleSubmit}
             >
               <Text style={{ color: "#fff" }}>
@@ -393,6 +416,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
   },
+
   addressBtn: {
     borderWidth: 1,
     borderColor: Colors.primary,
