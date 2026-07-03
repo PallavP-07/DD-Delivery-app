@@ -1,10 +1,8 @@
 import { Slot } from "expo-router";
 import { View } from "react-native";
 import React, { useEffect, useState, useCallback } from "react";
-
 import NetInfo from "@react-native-community/netinfo";
 import Toast from "react-native-toast-message";
-
 import {
   useFonts,
   Poppins_400Regular,
@@ -12,28 +10,17 @@ import {
   Poppins_600SemiBold,
   Poppins_700Bold,
 } from "@expo-google-fonts/poppins";
-
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-
 import * as SplashScreen from "expo-splash-screen";
 import * as SecureStore from "expo-secure-store";
-
 import { enableFreeze, enableScreens } from "react-native-screens";
-
 import { initI18n } from "../src/i18n";
-
 import GradientSplashScreen from "../src/components/layout/gradientSplashScreen";
-
 import OfflineScreen from "../src/components/layout/OfflineScreen";
-
 import { toastConfig } from "../src/components/toast/toastConfig";
-
 import { Colors } from "../src/theme";
-
 import { usePendingOrderSound } from "../src/hooks/usePendingOrderSound";
-
 import { useAuthStore } from "../src/store/authStore";
-
 import "../src/utils/locationTask";
 
 /* ---------- PERFORMANCE ---------- */

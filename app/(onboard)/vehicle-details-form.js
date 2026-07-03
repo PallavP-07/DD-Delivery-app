@@ -70,14 +70,14 @@ const VehicleDetailsForm = () => {
 
   const validateForm = () => {
     const err = {};
-
+    const ownerName = form.owner_name.trim();
     if (!vehicleType) err.vehicleType = "Select vehicle type";
-
     if (isFullVehicle) {
       if (!form.registration_num.trim()) {
         err.registration_num = "Registration number required";
       } else if (!vehicleNumberRegex.test(form.registration_num.trim())) {
-        err.registration_num = "Invalid registration number";
+        err.registration_num =
+          "Enter a valid registration number (e.g. MH12AB1234).";
       }
 
       if (!form.licence_plate_number.trim()) {
@@ -86,8 +86,13 @@ const VehicleDetailsForm = () => {
         err.licence_plate_number = "Invalid Licence number";
       }
 
-      if (!form.owner_name.trim()) err.owner_name = "Owner name required";
-      if (!form.model.trim()) err.model = "Model required";
+      if (!ownerName) {
+        err.owner_name = "Please enter the owner's full name.";
+      } else if (!/^[A-Za-z\s.'-]{3,60}$/.test(ownerName)) {
+        err.owner_name = "Owner name should contain only letters.";
+      }
+      if (form.model.trim().length < 2)
+        err.model = "Please enter the vehicle model.";
       if (!form.color.trim()) err.color = "Color required";
 
       if (!form.manufacture_year) {
@@ -112,14 +117,17 @@ const VehicleDetailsForm = () => {
       } else if (!chassisNumberRegex.test(form.chassis_number)) {
         err.chassis_number = "Invalid chassis number";
       }
+      if (!form.insurance_expiration_date) {
+        err.insurance_expiration_date = "Select insurance expiry date";
+      }
 
       if (!rcImage?.uri) {
-        err.rcImage = "RC image required";
+        err.rcImage = "Please upload a clear photo of the RC.";
       }
     }
 
     if (isLightVehicle && !form.model.trim()) {
-      err.model = "Model required";
+      err.model = "Please enter the vehicle model.";
     }
 
     return err;
@@ -162,7 +170,7 @@ const VehicleDetailsForm = () => {
 
       Toast.show({
         type: "success",
-        text1: "Vehicle details saved",
+        text1: "Your vehicle details have been submitted.",
       });
 
       setTimeout(() => {
@@ -171,11 +179,18 @@ const VehicleDetailsForm = () => {
     } catch (e) {
       Toast.show({
         type: "error",
-        text1: "Something went wrong",
+        text1: "Couldn't save vehicle details. Please try again.",
       });
     }
   };
+  const handleRcChange = (image) => {
+    setRcImage(image);
 
+    setErrors((prev) => ({
+      ...prev,
+      rcImage: null,
+    }));
+  };
   const Hint = ({ text }) => <Text style={styles.hint}>{text}</Text>;
 
   return (
@@ -192,12 +207,14 @@ const VehicleDetailsForm = () => {
             value={vehicleType}
             options={vehicleOptions}
             onSelect={setVehicleType}
+            error={errors.vehicleType}
           />
 
           {isFullVehicle && (
             <>
               <FloatingInput
-                label="Registration Number"
+                label="Registration Number (RC)"
+                maxLength={12}
                 value={form.registration_num}
                 error={errors.registration_num}
                 onChange={(v) =>
@@ -205,29 +222,35 @@ const VehicleDetailsForm = () => {
                 }
                 autoCapitalize="characters"
               />
-              <Hint text="Format: MH12AB1234" />
+              <Hint text="Enter the registration number exactly as mentioned in the RC." />
 
               <FloatingInput
-                label="Licence Number"
+                label="Number Plate Registration"
+                maxLength={12}
                 value={form.licence_plate_number}
                 error={errors.licence_plate_number}
                 onChange={(v) =>
                   updateField("licence_plate_number", v.toUpperCase())
                 }
                 autoCapitalize="characters"
+                required
               />
-              <Hint text="Optional: Plate number if different" />
+              <Hint text="Example: MH12AB1234" />
 
               <FloatingInput
                 label="Owner Name"
+                maxLength={60}
+                required
                 value={form.owner_name}
                 error={errors.owner_name}
                 onChange={(v) => updateField("owner_name", v)}
               />
-              <Hint text="Enter full name as per RC" />
+              <Hint text="Enter owner's full name as per RC." />
 
               <FloatingInput
                 label="Model"
+                maxLength={40}
+                required
                 value={form.model}
                 error={errors.model}
                 onChange={(v) => updateField("model", v)}
@@ -236,6 +259,7 @@ const VehicleDetailsForm = () => {
 
               <FloatingInput
                 label="Year Of Manufacture"
+                required
                 value={form.manufacture_year}
                 error={errors.manufacture_year}
                 keyboardType="numeric"
@@ -248,43 +272,63 @@ const VehicleDetailsForm = () => {
 
               <FloatingInput
                 label="Color"
+                maxLength={20}
+                required
                 value={form.color}
                 error={errors.color}
                 onChange={(v) => updateField("color", v)}
               />
-              <Hint text="Example: Black, Red, Blue" />
+              <Hint text="Color as mentioned in the RC." />
 
               <FloatingInput
                 label="Engine Number"
+                maxLength={20}
+                required
                 value={form.engine_number}
                 error={errors.engine_number}
-                onChange={(v) => updateField("engine_number", v.toUpperCase())}
+                onChange={(v) =>
+                  updateField(
+                    "engine_number",
+                    v.replace(/\s/g, "").toUpperCase(),
+                  )
+                }
                 autoCapitalize="characters"
               />
-              <Hint text="6–20 alphanumeric characters" />
+              <Hint text="Only letters and numbers. No spaces." />
 
               <FloatingInput
                 label="Chassis Number"
+                required
                 value={form.chassis_number}
                 error={errors.chassis_number}
-                onChange={(v) => updateField("chassis_number", v.toUpperCase())}
+                onChange={(v) =>
+                  updateField(
+                    "chassis_number",
+                    v.replace(/\s/g, "").toUpperCase(),
+                  )
+                }
                 autoCapitalize="characters"
                 maxLength={17}
               />
-              <Hint text="17-character vehicle identification number" />
+              <Hint text="Enter the 17-character chassis number from the RC." />
 
               <TouchableOpacity onPress={() => setShowCalendar(true)}>
                 <View pointerEvents="none">
                   <FloatingInput
                     label="Insurance Expiry Date"
+                    required
                     value={form.insurance_expiration_date}
+                    error={errors.insurance_expiration_date}
                   />
                 </View>
               </TouchableOpacity>
               <View style={{ paddingBottom: 40 }}>
-                <Text style={styles.label}>Upload RC Image*</Text>
+                <Text style={styles.label}>
+                  Upload RC Image{" "}
+                  <Text style={{ color: Colors.brandRed }}>*</Text>
+                </Text>
 
-                <ImageUploadButton value={rcImage} onChange={setRcImage} />
+                <ImageUploadButton value={rcImage} onChange={handleRcChange} />
 
                 {errors.rcImage && (
                   <Text style={styles.error}>{errors.rcImage}</Text>
@@ -303,7 +347,7 @@ const VehicleDetailsForm = () => {
           )}
 
           <PrimaryButton
-            title={loading ? "Saving..." : "Save & Proceed"}
+            title={loading ? "Saving vehicle details..." : "Save & Proceed"}
             loading={loading}
             disabled={loading}
             fullWidth
