@@ -25,10 +25,21 @@ const ActiveOrdersScreen = () => {
   }, [activeOrders, fakeOrderId]);
 
   const currentLocation = useLocationStore((s) => s.currentLocation);
-  console.log(currentLocation);
+
   const [sheetIndex, setSheetIndex] = useState(0);
   const bottomSheetRef = useRef(null);
   const snapPoints = useMemo(() => ["15%", "45%", "75%"], []);
+
+  if (!currentLocation) {
+    return (
+      <GradientScreen>
+        <CommonHeader title="Order" />
+        <Text style={{ textAlign: "center", marginTop: 50 }}>
+          Getting current location...
+        </Text>
+      </GradientScreen>
+    );
+  }
   const driverLocation = {
     latitude: Number(currentLocation?.latitude),
     longitude: Number(currentLocation?.longitude),
@@ -48,30 +59,6 @@ const ActiveOrdersScreen = () => {
     order?.status === "on_way"
       ? vendorLocation // go to restaurant
       : customerLocation; // go to customer
-
-  useEffect(() => {
-    if (!order) return;
-
-    if (order.status !== "picked_up") {
-      return;
-    }
-
-    const socket = getDeliverySocket();
-
-    const interval = setInterval(() => {
-      if (!currentLocation) return;
-
-      socket?.emit("LOCATION_UPDATE", {
-        orderId: order.orderId,
-
-        latitude: currentLocation.latitude,
-
-        longitude: currentLocation.longitude,
-      });
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [currentLocation, order?.status]);
 
   if (!order) {
     return (

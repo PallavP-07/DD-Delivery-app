@@ -18,6 +18,8 @@ import Toast from "react-native-toast-message";
 import * as ImagePicker from "expo-image-picker";
 import SelectionItem from "../common/selections/SelectionItem";
 import { router } from "expo-router";
+import { joinOrder, leaveOrder } from "../../service/socket";
+import { stopOrderAlert } from "../../service/orderSound";
 
 export default function OrderCard({ order }) {
   const { status, statusMeta, fakeOrderId, payment } = order;
@@ -124,6 +126,8 @@ export default function OrderCard({ order }) {
       latitude: currentLocation.latitude,
       longitude: currentLocation.longitude,
     });
+    joinOrder(order.orderId);
+    stopOrderAlert();
   };
 
   const handleReject = async () => {
@@ -209,6 +213,7 @@ export default function OrderCard({ order }) {
       await completeOrder(formData);
 
       Toast.show({ type: "success", text1: "Order delivered" });
+      leaveOrder(order.orderId);
       setTimeout(() => {
         router.push("/orders");
       }, 300);

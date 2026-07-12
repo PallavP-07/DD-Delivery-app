@@ -14,7 +14,10 @@ import {
 } from "react-native";
 import * as Location from "expo-location";
 import { LinearGradient } from "expo-linear-gradient";
-import { useDeliverySocket } from "../../src/service/socket";
+import {
+  sendLocationUpdate,
+  useDeliverySocket,
+} from "../../src/service/socket";
 import {
   Colors,
   fontStyle,
@@ -41,7 +44,6 @@ import LottieView from "lottie-react-native";
 import InsuranceBanner from "../../src/components/ui/InsuranceBanner";
 import { useDeliveryStore } from "../../src/store/orderStore";
 import IncomingOrderModal from "../../src/components/Orders/IncomingOrderModal";
-import { startOrderAlert, stopOrderAlert } from "../../src/service/orderSound";
 import OnlineToggle from "../../src/components/common/CustomOnlineOfflineButton";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import AppLoader from "../../src/components/common/AppLoader";
@@ -52,6 +54,7 @@ import Toast from "react-native-toast-message";
 import LocationDisclosureModal from "../../src/components/location/LocationDisclosureModal";
 import ActiveOrderCard from "../../src/components/Orders/ActiveOrderCard";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
+import { useLocationStore } from "../../src/store/locationStore";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -63,7 +66,7 @@ const Orders = () => {
   const [hasLocationAccess, setHasLocationAccess] = useState(true);
   const [changingStatus, setChangingStatus] = useState(false);
   const activeOrders = useDeliveryStore((state) => state.activeOrders);
-
+  const currentLocation = useLocationStore((s) => s.currentLocation);
   const fetchActiveOrders = useDeliveryStore(
     (state) => state.fetchActiveOrders,
   );
@@ -128,8 +131,7 @@ const Orders = () => {
   const hasActiveOrders = activeOrders?.length > 0;
 
   const socketEnabled = isOnline && !!profile?.id;
-  useDeliverySocket(profile?.id, socketEnabled);
-
+  useDeliverySocket(socketEnabled);
   const handleSOS = async () => {
     const now = Date.now();
 
@@ -375,7 +377,33 @@ const Orders = () => {
       setPermissionChecked(true);
     }
   };
+  useEffect(() => {
+    if (!isOnline) return;
 
+    if (!currentLocation) return;
+
+    if (!activeOrders.length) return;
+
+    const interval = setInterval(() => {
+      activeOrders.forEach((order) => {
+        if (order.status === "picked_up") {
+          sendLocationUpdate(
+            order.orderId,
+            currentLocation.latitude,
+            currentLocation.longitude,
+          );
+          // sendLocationUpdate(order.orderId, "19.185549", "72.978430");
+        }
+      });
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [
+    isOnline,
+    currentLocation?.latitude,
+    currentLocation?.longitude,
+    activeOrders.length,
+  ]);
   if (loading) {
     return <AppLoader label="Loading..." />;
   }

@@ -1,106 +1,291 @@
 import { io } from "socket.io-client";
 import { useEffect } from "react";
+import { useAuthStore } from "../store/authStore";
 import { useDeliveryStore } from "../store/orderStore";
 import { formatOrder } from "../utils/formatNewOrder";
 import { startOrderAlert } from "./orderSound";
+import { useLocationStore } from "../store/locationStore";
 
-/* ================= GLOBAL ================= */
+/* ============================================================
+   GLOBALS
+============================================================ */
 
 let socket = null;
 
-/* ================= STATUS ================= */
+// Active order rooms joined by this rider
+const currentOrderIds = new Set();
+const { currentLocation } = useLocationStore.getState();
+/* ============================================================
+   STATUS MAPPER
+============================================================ */
 
 const mapSocketStatus = (status) => {
   switch (status) {
     case "PICKED_UP":
-      return "picked_up"; // ✅ FIX
+      return "picked_up";
+
+    case "ON_WAY":
+      return "on_way";
+
     case "DELIVERED":
       return "delivered";
-    case "ON_WAY":
-      return "on_way"; // add this too
+
     default:
       return null;
   }
 };
 
-/* ================= CONNECT ================= */
+/* ============================================================
+   SOCKET CONNECT
+   Called once after rider login.
+============================================================ */
 
-export const connectDeliverySocket = (agentId) => {
-  if (socket?.connected) return socket;
+export const connectDeliverySocket = () => {
+  if (socket) return socket;
+
+  const token = useAuthStore.getState().token;
 
   socket = io("https://dd-backend.webiknows.cloud", {
+    auth: {
+      token,
+    },
+
     transports: ["websocket", "polling"],
     path: "/socket.io/",
     reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    randomizationFactor: 0.5,
+    timeout: 15000,
   });
 
-  /* ================= CONNECT ================= */
+  registerEvents();
+
+  return socket;
+};
+
+/* ============================================================
+   REGISTER ALL SOCKET EVENTS
+============================================================ */
+
+const registerEvents = () => {
+  if (!socket) return;
+
+  /* ---------- CONNECT ---------- */
+
+  socket.off("connect");
 
   socket.on("connect", () => {
-    console.log("🟢 Connected:", socket.id);
+    console.log("🟢 Rider Connected:", socket.id);
 
-    socket.emit("register", {
-      userId: Number(agentId),
-      role: "delivery",
+    // Mark rider online
+    socket.emit("agentOnline", {
+      latitude: currentLocation?.latitude,
+      longitude: currentLocation?.longitude,
     });
+
+    // Rejoin active orders after reconnect
+    currentOrderIds.forEach((orderId) => {
+      joinOrder(orderId);
+    });
+  });
+
+  /* ---------- RECONNECT ---------- */
+
+  socket.io.off("reconnect");
+
+  socket.io.on("reconnect", () => {
+    console.log("🟢 Rider Reconnected");
 
     socket.emit("agentOnline", {
-      agentId: Number(agentId),
+      latitude: currentLocation?.latitude,
+      longitude: currentLocation?.longitude,
+    });
+    currentOrderIds.forEach((orderId) => {
+      joinOrder(orderId);
     });
   });
 
-  /* ================= NEW ORDER ================= */
+  /* ---------- CONNECT ERROR ---------- */
 
-  socket.off("DELIVERY_REQUEST");
-  socket.on("DELIVERY_REQUEST", (order) => {
-    console.log("📦 New delivery request:", order);
+  socket.off("connect_error");
 
-    const store = useDeliveryStore.getState();
-    const formatted = formatOrder(order);
-    store.upsertPendingOrder(formatted);
-    store.openSheet();
+  socket.on("connect_error", (err) => {
+    console.log("❌ Socket Error:", err.message);
   });
 
-  /* ================= STATUS UPDATE ================= */
+  /* ---------- DISCONNECT ---------- */
+
+  socket.off("disconnect");
+
+  socket.on("disconnect", (reason) => {
+    console.log("🔴 Rider Disconnected:", reason);
+  });
+
+  /* ============================================================
+     DELIVERY REQUEST
+     New order received from backend.
+  ============================================================ */
+
+  socket.off("DELIVERY_REQUEST");
+
+  socket.on("DELIVERY_REQUEST", (order) => {
+    console.log("📦 DELIVERY_REQUEST", order);
+
+    const store = useDeliveryStore.getState();
+
+    const formatted = formatOrder(order);
+
+    store.upsertPendingOrder(formatted);
+
+    store.openSheet();
+
+    // startOrderAlert(); // enable later if required
+  });
+
+  /* ============================================================
+     STATUS UPDATE
+     Sync rider order status.
+  ============================================================ */
 
   socket.off("STATUS_UPDATE");
+
   socket.on("STATUS_UPDATE", (data) => {
-    console.log("📦 Status update:", data);
+    console.log("📦 STATUS_UPDATE", data);
 
     const store = useDeliveryStore.getState();
 
     const status = mapSocketStatus(data.status);
 
-    if (status) {
-      store.updateOrderStatus(data.orderId, status);
-    }
+    if (!status) return;
+
+    store.updateOrderStatus(data.orderId, status);
 
     if (status === "delivered") {
+      leaveOrder(data.orderId);
+
       setTimeout(() => {
         store.removeOrder(data.orderId);
       }, 3000);
     }
   });
 
-  return socket;
+  /* ============================================================
+     REMOVE ORDER
+     Another rider accepted first.
+  ============================================================ */
+
+  socket.off("REMOVE_ORDER");
+
+  socket.on("REMOVE_ORDER", ({ orderId }) => {
+    console.log("❌ REMOVE_ORDER", orderId);
+
+    currentOrderIds.delete(orderId);
+
+    useDeliveryStore.getState().removePendingOrder?.(orderId);
+  });
+
+  /* ============================================================
+     DELIVERY ASSIGNED
+  ============================================================ */
+
+  socket.off("DELIVERY_ASSIGNED");
+
+  socket.on("DELIVERY_ASSIGNED", (data) => {
+    console.log("🚚 DELIVERY_ASSIGNED", data);
+
+    useDeliveryStore
+      .getState()
+      .updateOrderDelivery?.(data.orderId, data.delivery);
+  });
 };
 
-/* ================= DISCONNECT ================= */
+/* ============================================================
+   JOIN ORDER ROOM
+
+   Call immediately after rider accepts an order.
+============================================================ */
+
+export const joinOrder = (orderId) => {
+  if (!socket?.connected || !orderId) return;
+
+  if (!currentOrderIds.has(orderId)) {
+    currentOrderIds.add(orderId);
+  }
+
+  socket.emit("joinOrder", { orderId });
+
+  console.log("📦 Joined order room:", orderId);
+};
+
+/* ============================================================
+   LEAVE ORDER
+
+   Call after delivery completed/cancelled.
+============================================================ */
+
+export const leaveOrder = (orderId) => {
+  currentOrderIds.delete(orderId);
+};
+
+/* ============================================================
+   LIVE LOCATION
+
+   Call every GPS update.
+
+   Example:
+   sendLocationUpdate(orderId,lat,lng)
+============================================================ */
+
+export const sendLocationUpdate = (orderId, latitude, longitude) => {
+  if (!socket?.connected) return;
+  console.log(`📡 Emitting location to order_${orderId}`, latitude, longitude);
+  socket.emit("LOCATION_UPDATE", {
+    orderId,
+    latitude,
+    longitude,
+  });
+};
+
+/* ============================================================
+   GET SOCKET INSTANCE
+============================================================ */
+
+export const getDeliverySocket = () => socket;
+
+/* ============================================================
+   DISCONNECT
+
+   Call ONLY on logout.
+============================================================ */
 
 export const disconnectDeliverySocket = () => {
-  socket?.removeAllListeners();
-  socket?.disconnect();
+  if (!socket) return;
+
+  console.log("🔴 Disconnect Delivery Socket");
+
+  currentOrderIds.clear();
+
+  socket.removeAllListeners();
+
+  socket.disconnect();
+
   socket = null;
 };
-export const getDeliverySocket = () => socket;
-/* ================= HOOK ================= */
 
-export const useDeliverySocket = (agentId, isOnline) => {
+/* ============================================================
+   HOOK
+
+   Call once after login.
+
+   Example:
+   useDeliverySocket(isOnline)
+============================================================ */
+
+export const useDeliverySocket = (isOnline) => {
   useEffect(() => {
-    if (!agentId || !isOnline) return;
+    if (!isOnline) return;
 
-    connectDeliverySocket(agentId);
-
-    return () => disconnectDeliverySocket();
-  }, [agentId, isOnline]);
+    connectDeliverySocket();
+  }, [isOnline]);
 };

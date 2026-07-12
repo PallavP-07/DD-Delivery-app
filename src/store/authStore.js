@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { authApi } from "../api/auth.api";
 import { setToken, getToken, removeToken } from "../utils/storage";
-import { disconnectVendorSocket } from "../service/socket";
+import { disconnectDeliverySocket } from "../service/socket";
 
 export const useAuthStore = create((set, get) => ({
   /* ================= STATE ================= */
@@ -180,8 +180,8 @@ export const useAuthStore = create((set, get) => ({
     }
 
     try {
-      if (typeof disconnectVendorSocket === "function") {
-        disconnectVendorSocket();
+      if (typeof disconnectDeliverySocket === "function") {
+        disconnectDeliverySocket();
       }
     } catch (e) {
       console.log("Socket disconnect error:", e);
