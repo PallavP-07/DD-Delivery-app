@@ -64,12 +64,11 @@ export const useAuthStore = create((set, get) => ({
   fetchAppStatus: async () => {
     try {
       const res = await authApi.getStatusOfOnboard();
-      // ⚠️ IMPORTANT FIX
-      const data = res.data;
+      const data = res?.data ?? res;
 
       set({
         appStatus: data,
-        user: data?.agent,
+        user: data?.agent || null,
         currentScreen: data?.current_screen || null,
         onboardingSteps: data?.onboarding?.steps || {},
         uiFlags: data?.ui_flags || {},
@@ -79,21 +78,29 @@ export const useAuthStore = create((set, get) => ({
       return data;
     } catch (error) {
       console.log("App status error:", error);
+
+      const status = error?.response?.status;
+      const message =
+        error?.response?.data?.message || error?.message || "App status failed";
+
+      if (
+        status === 401 ||
+        String(message).toLowerCase().includes("session expired")
+      ) {
+        await get().logout();
+        throw new Error("Session expired");
+      }
+
       set({
         appStatus: null,
         user: null,
-        currentScreen: "",
+        currentScreen: null,
         onboardingSteps: {},
         uiFlags: {},
         profileFetched: true,
       });
 
-      // fallback
-      set({
-        profileFetched: true,
-      });
-
-      return { error: true };
+      return { error: true, message };
     }
   },
 
@@ -168,24 +175,51 @@ export const useAuthStore = create((set, get) => ({
   logout: async () => {
     try {
       await removeToken();
-      disconnectVendorSocket();
-
-      set({
-        token: null,
-        user: null,
-        isRegistered: null,
-        hydrated: true,
-        profileFetched: false,
-
-        // reset app state
-        appStatus: null,
-        currentScreen: null,
-        onboardingSteps: {},
-        uiFlags: {},
-      });
     } catch (e) {
-      console.log("Logout error:", e);
+      console.log("removeToken error:", e);
     }
+
+    try {
+      if (typeof disconnectVendorSocket === "function") {
+        disconnectVendorSocket();
+      }
+    } catch (e) {
+      console.log("Socket disconnect error:", e);
+    }
+
+    set({
+      token: null,
+      user: null,
+      authLoading: false,
+      isRegistered: null,
+      otpSessionId: null,
+
+      hydrated: true,
+      profileFetched: false,
+
+      appStatus: null,
+      currentScreen: null,
+      onboardingSteps: {},
+      uiFlags: {},
+    });
+  },
+
+  clearAuth: () => {
+    set({
+      token: null,
+      user: null,
+      authLoading: false,
+      isRegistered: null,
+      otpSessionId: null,
+
+      hydrated: true,
+      profileFetched: false,
+
+      appStatus: null,
+      currentScreen: null,
+      onboardingSteps: {},
+      uiFlags: {},
+    });
   },
 
   /* ================= HELPERS ================= */

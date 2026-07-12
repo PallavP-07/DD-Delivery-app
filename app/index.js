@@ -1,46 +1,68 @@
 import { Redirect } from "expo-router";
-import AppLoader from "../src/components/common/AppLoader";
-import { use, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as SecureStore from "expo-secure-store";
-import FirebaseMessagingService from "../src/service/pushNotificationService";
 
+import AppLoader from "../src/components/common/AppLoader";
+import FirebaseMessagingService from "../src/service/pushNotificationService";
 import "../src/service/firebaseBackground";
+
 import { useAuthStore } from "../src/store/authStore";
 import { useAgentStore } from "../src/store/agentStore";
 
 export default function Index() {
   const {
     token,
-    fetchAppStatus,
-    currentScreen,
     hydrated,
+    currentScreen,
     profileFetched,
-    deliveryType,
+    clearAuth, // add this in auth store
+    fetchAppStatus,
   } = useAuthStore();
-  const { profile, getProfile } = useAgentStore();
+
+  const {
+    profile,
+    getProfile,
+    clearAgentData, // add this in agent store
+  } = useAgentStore();
 
   const [languageChecked, setLanguageChecked] = useState(false);
   const [hasLanguage, setHasLanguage] = useState(false);
+  const [bootError, setBootError] = useState(null);
+
+  const fcmInitializedRef = useRef(false);
+  const profileRequestedRef = useRef(false);
+  const appStatusRequestedRef = useRef(false);
 
   const isTiffinAgent = profile?.personal_info?.delivery_type === "tiffin";
 
-  const fcmInitializedRef = useRef(false);
+  const handleSessionExpired = async (reason) => {
+    console.log("🚨 Session expired / invalid auth", reason);
 
-  /* ---------------- LANGUAGE CHECK ---------------- */
+    try {
+      clearAgentData?.();
+      clearAuth?.();
+    } catch (e) {
+      console.log("Auth reset error:", e);
+    } finally {
+      fcmInitializedRef.current = false;
+      profileRequestedRef.current = false;
+      appStatusRequestedRef.current = false;
+      setBootError("SESSION_EXPIRED");
+    }
+  };
+
   useEffect(() => {
     let mounted = true;
 
     const checkLanguage = async () => {
       try {
         const lang = await SecureStore.getItemAsync("LANGUAGE");
-
-        if (mounted) {
-          setHasLanguage(Boolean(lang));
-          setLanguageChecked(true);
-        }
+        if (!mounted) return;
+        setHasLanguage(Boolean(lang));
       } catch (e) {
         console.log("Language check error:", e);
-        setLanguageChecked(true);
+      } finally {
+        if (mounted) setLanguageChecked(true);
       }
     };
 
@@ -51,80 +73,105 @@ export default function Index() {
     };
   }, []);
 
-  /* ---------------- FETCH APP STATUS ---------------- */
   useEffect(() => {
-    if (!token) return;
+    if (!token || profile || profileRequestedRef.current) return;
 
-    let mounted = true;
+    profileRequestedRef.current = true;
 
-    const loadStatus = async () => {
+    (async () => {
+      try {
+        await getProfile();
+      } catch (e) {
+        console.log("Profile error:", e);
+        const msg =
+          e?.response?.data?.message || e?.message || "Profile fetch failed";
+
+        if (
+          String(msg).toLowerCase().includes("session expired") ||
+          e?.response?.status === 401
+        ) {
+          await handleSessionExpired(e);
+        } else {
+          setBootError(msg);
+        }
+      } finally {
+        profileRequestedRef.current = false;
+      }
+    })();
+  }, [token, profile, getProfile]);
+
+  useEffect(() => {
+    if (!token || appStatusRequestedRef.current) return;
+
+    appStatusRequestedRef.current = true;
+
+    (async () => {
       try {
         await fetchAppStatus();
       } catch (e) {
         console.log("App status error:", e);
+        const msg =
+          e?.response?.data?.message || e?.message || "App status failed";
+
+        if (
+          String(msg).toLowerCase().includes("session expired") ||
+          e?.response?.status === 401
+        ) {
+          await handleSessionExpired(e);
+        } else {
+          setBootError(msg);
+        }
+      } finally {
+        appStatusRequestedRef.current = false;
       }
-    };
-
-    if (mounted) loadStatus();
-
-    return () => {
-      mounted = false;
-    };
+    })();
   }, [token, fetchAppStatus]);
 
-  /* ---------------- FCM INIT (ONLY AFTER LOGIN + PROFILE READY) ---------------- */
   useEffect(() => {
-    if (!token || !profileFetched || fcmInitializedRef.current) return;
+    if (!token || !profileFetched || !profile || fcmInitializedRef.current)
+      return;
 
-    const initFCM = async () => {
+    (async () => {
       try {
         console.log("🚀 Initializing FCM...");
-
         await FirebaseMessagingService.requestUserPermission();
         await FirebaseMessagingService.init();
-
         console.log("✅ FCM Ready");
-
         fcmInitializedRef.current = true;
       } catch (e) {
         console.log("❌ FCM init failed:", e);
       }
-    };
+    })();
+  }, [token, profileFetched, profile]);
 
-    initFCM();
-  }, [token, profileFetched]);
-
-  /* ---------------- RESET FCM ON LOGOUT ---------------- */
   useEffect(() => {
     if (!token) {
       fcmInitializedRef.current = false;
+      profileRequestedRef.current = false;
+      appStatusRequestedRef.current = false;
     }
   }, [token]);
-  useEffect(() => {
-    if (token && !profile) {
-      getProfile();
-    }
-  }, [token, profile, getProfile]);
 
-  if (token && !profile) {
-    return <AppLoader label="Loading profile..." />;
-  }
-  /* ---------------- GLOBAL LOADING ---------------- */
-  if (!hydrated || !languageChecked || (token && !profileFetched)) {
+  if (!hydrated || !languageChecked) {
     return <AppLoader label="Loading..." />;
   }
 
-  /* ---------------- LANGUAGE FLOW ---------------- */
   if (!hasLanguage) {
     return <Redirect href="/select-language-screen" />;
   }
 
-  /* ---------------- AUTH FLOW ---------------- */
+  if (bootError === "SESSION_EXPIRED") {
+    return <Redirect href="/(auth)/login" />;
+  }
+
   if (!token) {
     return <Redirect href="/(auth)/login" />;
   }
 
-  /* ---------------- APP FLOW ---------------- */
+  if (!profileFetched || !profile) {
+    return <AppLoader label="Loading profile..." />;
+  }
+
   const routes = {
     TERMS: "/(common)/term-condition",
     PREFERRED_LOCATION: "/(common)/location-picker",
@@ -133,9 +180,13 @@ export default function Index() {
     DASHBOARD: isTiffinAgent ? "/(tabs-tiffin)/orders" : "/(tabs)/orders",
   };
 
-  if (routes[currentScreen]) {
+  if (currentScreen && routes[currentScreen]) {
     return <Redirect href={routes[currentScreen]} />;
   }
 
-  return <AppLoader label="Preparing your app..." />;
+  return (
+    <Redirect
+      href={isTiffinAgent ? "/(tabs-tiffin)/orders" : "/(tabs)/orders"}
+    />
+  );
 }

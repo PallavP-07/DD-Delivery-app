@@ -120,7 +120,7 @@ export const useAgentStore = create((set, get) => ({
   },
   /* ================= RESET ================= */
 
-  resetAgentStore: () => {
+  clearAgentData: () => {
     set({
       loading: false,
       error: null,

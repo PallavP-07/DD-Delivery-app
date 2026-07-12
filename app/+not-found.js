@@ -1,4 +1,4 @@
-import { View, Text, Pressable, Image } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import GradientScreen from "../src/components/layout/ScreenLayout";
 import { useTranslation } from "react-i18next";
@@ -14,18 +14,43 @@ export default function NotFoundScreen() {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
+          paddingHorizontal: 24,
         }}
       >
-        <Text style={{ fontSize: 24, fontWeight: "bold" }}>
+        <Text style={{ fontSize: 24, fontWeight: "700", color: "#111827" }}>
           {t("not_found_title")}
         </Text>
+
         <Image
           source={require("../assets/png/404_error.png")}
-          style={{ width: 300, height: 300, marginTop: 20,objectFit:"contain" }}
+          style={{ width: 280, height: 280, marginTop: 20 }}
+          resizeMode="contain"
         />
 
-        <Pressable onPress={() => router.replace("/")}>
-          <Text style={{ marginTop: 16, color: "blue" }}>{t("go_home")}</Text>
+        <Text
+          style={{
+            marginTop: 8,
+            textAlign: "center",
+            color: "#6B7280",
+            fontSize: 14,
+          }}
+        >
+          This page does not exist or your session flow was interrupted.
+        </Text>
+
+        <Pressable
+          onPress={() => router.replace("/")}
+          style={{
+            marginTop: 20,
+            backgroundColor: "#2563EB",
+            paddingHorizontal: 18,
+            paddingVertical: 12,
+            borderRadius: 12,
+          }}
+        >
+          <Text style={{ color: "#fff", fontWeight: "600" }}>
+            {t("go_home")}
+          </Text>
         </Pressable>
       </View>
     </GradientScreen>
