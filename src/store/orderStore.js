@@ -4,6 +4,14 @@ import { agentApi } from "../api/agentApi";
 import { formatOrder } from "../utils/formatNewOrder";
 import { Vibration } from "react-native";
 import { getDeliverySocket } from "../service/socket";
+
+const STATUS_META = {
+  pending: { label: "New Order", color: "#FF9800" },
+  on_way: { label: "On the Way", color: "#2196F3" },
+  picked_up: { label: "Picked Up", color: "#9C27B0" },
+  delivered: { label: "Delivered", color: "#4CAF50" },
+};
+
 export const useDeliveryStore = create((set, get) => ({
   /* ================= STATE ================= */
 
@@ -50,13 +58,18 @@ export const useDeliveryStore = create((set, get) => ({
 
   removePendingOrder: (orderId) =>
     set((state) => {
-      const updated = state.pendingOrders.filter((o) => o.orderId !== orderId);
+      console.log("Removing:", orderId);
 
-      if (updated.length === 0) {
-        stopOrderAlert(); // 🔥 only stop when empty
-      }
+      const updated = state.pendingOrders.filter(
+        (o) => Number(o.orderId) !== Number(orderId),
+      );
 
-      return { pendingOrders: updated };
+      console.log("Before:", state.pendingOrders.length);
+      console.log("After:", updated.length);
+
+      return {
+        pendingOrders: updated,
+      };
     }),
 
   /* ================= ORDER DECISION ================= */
@@ -66,19 +79,21 @@ export const useDeliveryStore = create((set, get) => ({
       agentApi.orderDecision(payload),
     );
 
-    const orderId = payload?.order_id || payload?.orderId;
+    const orderId = Number(payload?.order_id || payload?.orderId);
 
     if (res?.success) {
       const socket = getDeliverySocket();
 
-      socket?.emit("joinOrder", {
-        orderId,
-      });
+      // socket?.emit("joinOrder", {
+      //   orderId,
+      // });
 
       console.log("📦 Rider joined room:", orderId);
     }
 
-    const order = get().pendingOrders.find((o) => o.orderId === orderId);
+    const order = get().pendingOrders.find(
+      (o) => Number(o.orderId) === orderId,
+    );
 
     get().removePendingOrder(orderId);
 
@@ -99,8 +114,9 @@ export const useDeliveryStore = create((set, get) => ({
     const res = await get().handleRequest(() =>
       agentApi.orderDecision(payload),
     );
+    const orderId = Number(payload.order_id ?? payload.orderId);
 
-    get().removePendingOrder(payload.order_id);
+    get().removePendingOrder(orderId);
 
     await stopOrderAlert();
     await get().fetchActiveOrders();
@@ -188,4 +204,16 @@ export const useDeliveryStore = create((set, get) => ({
       throw error;
     }
   },
+  updateOrderStatus: (orderId, status) =>
+    set((state) => ({
+      activeOrders: state.activeOrders.map((order) =>
+        Number(order.orderId) === Number(orderId)
+          ? {
+              ...order,
+              status,
+              statusMeta: STATUS_META[status] ?? order.statusMeta,
+            }
+          : order,
+      ),
+    })),
 }));

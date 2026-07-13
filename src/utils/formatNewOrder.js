@@ -102,7 +102,7 @@ export const formatOrder = (order) => {
   /* ================= RETURN ================= */
 
   return {
-    orderId: String(order.order_id),
+    orderId: Number(order.order_id),
 
     status,
     statusMeta,

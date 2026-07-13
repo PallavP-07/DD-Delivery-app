@@ -225,7 +225,11 @@ export const joinOrder = (orderId) => {
 ============================================================ */
 
 export const leaveOrder = (orderId) => {
-  currentOrderIds.delete(orderId);
+  currentOrderIds.delete(Number(orderId));
+
+  socket?.emit("leaveOrder", {
+    orderId: Number(orderId),
+  });
 };
 
 /* ============================================================
