@@ -13,7 +13,7 @@ const ActiveOrderCard = ({ order }) => {
   const handlePressOut = (order) => {
     router.push({
       pathname: "/(orders)/active-orders",
-      params: { orderId: order.orderId, fakeOrderId: order.fakeOrderId },
+      params: { orderId: order.orderId, dispatchId: order.dispatchId },
     });
   };
 
@@ -33,7 +33,7 @@ const ActiveOrderCard = ({ order }) => {
         {/* TOP */}
         <View style={styles.topRow}>
           <View>
-            <Text style={styles.orderId}>Order #{order.fakeOrderId}</Text>
+            <Text style={styles.orderId}>Order #{order.dispatchId}</Text>
 
             <View style={styles.liveRow}>
               <View style={styles.liveDot} />

@@ -30,12 +30,12 @@ export const useDeliveryStore = create((set, get) => ({
     set((state) => {
       const formatted = order.orderId ? order : formatOrder(order);
       const alreadyActive = state.activeOrders.find(
-        (o) => o.orderId === formatted.orderId,
+        (o) => o.dispatchId === formatted.dispatchId,
       );
 
       if (alreadyActive) return state;
       const exists = state.pendingOrders.find(
-        (o) => o.orderId === formatted.orderId,
+        (o) => o.dispatchId === formatted.dispatchId,
       );
 
       if (!exists) {
@@ -49,19 +49,17 @@ export const useDeliveryStore = create((set, get) => ({
 
       return {
         pendingOrders: state.pendingOrders.map((o) =>
-          o.orderId === formatted.orderId ? formatted : o,
+          o.dispatchId === formatted.dispatchId ? formatted : o,
         ),
       };
     }),
 
   /* ================= REMOVE ================= */
 
-  removePendingOrder: (orderId) =>
+  removePendingOrder: (dispatchId) =>
     set((state) => {
-      console.log("Removing:", orderId);
-
       const updated = state.pendingOrders.filter(
-        (o) => Number(o.orderId) !== Number(orderId),
+        (o) => o.dispatchId !== dispatchId,
       );
 
       console.log("Before:", state.pendingOrders.length);
@@ -75,27 +73,25 @@ export const useDeliveryStore = create((set, get) => ({
   /* ================= ORDER DECISION ================= */
 
   acceptOrder: async (payload) => {
-    const res = await get().handleRequest(() =>
-      agentApi.orderDecision(payload),
-    );
+    const { dispatchId, ...apiPayload } = payload;
 
-    const orderId = Number(payload?.order_id || payload?.orderId);
+    const res = await get().handleRequest(() =>
+      agentApi.orderDecision({
+        order_id: apiPayload.order_id,
+        branch_id: apiPayload.branch_id,
+        action: apiPayload.action,
+        latitude: apiPayload.latitude,
+        longitude: apiPayload.longitude,
+      }),
+    );
 
     if (res?.success) {
-      const socket = getDeliverySocket();
-
-      // socket?.emit("joinOrder", {
-      //   orderId,
-      // });
-
-      console.log("📦 Rider joined room:", orderId);
+      console.log("📦 Rider joined room:", dispatchId);
     }
 
-    const order = get().pendingOrders.find(
-      (o) => Number(o.orderId) === orderId,
-    );
+    const order = get().pendingOrders.find((o) => o.dispatchId === dispatchId);
 
-    get().removePendingOrder(orderId);
+    get().removePendingOrder(dispatchId);
 
     if (order) {
       set((state) => ({
@@ -111,12 +107,13 @@ export const useDeliveryStore = create((set, get) => ({
   },
 
   rejectOrder: async (payload) => {
-    const res = await get().handleRequest(() =>
-      agentApi.orderDecision(payload),
-    );
-    const orderId = Number(payload.order_id ?? payload.orderId);
+    const { dispatchId, ...apiPayload } = payload;
 
-    get().removePendingOrder(orderId);
+    const res = await get().handleRequest(() =>
+      agentApi.orderDecision(apiPayload),
+    );
+
+    get().removePendingOrder(dispatchId);
 
     await stopOrderAlert();
     await get().fetchActiveOrders();

@@ -16,13 +16,13 @@ import OrderCard from "../../src/components/Orders/OrderCard";
 import { useDeliveryStore } from "../../src/store/orderStore";
 import { getDeliverySocket } from "../../src/service/socket";
 const ActiveOrdersScreen = () => {
-  const { orderId, fakeOrderId } = useLocalSearchParams();
+  const { orderId, dispatchId } = useLocalSearchParams();
   const activeOrders = useDeliveryStore((s) => s.activeOrders);
   const order = useMemo(() => {
     return activeOrders.find(
-      (o) => String(o.fakeOrderId) === String(fakeOrderId),
+      (o) => String(o.dispatchId) === String(dispatchId),
     );
-  }, [activeOrders, fakeOrderId]);
+  }, [activeOrders, dispatchId]);
 
   const currentLocation = useLocationStore((s) => s.currentLocation);
 

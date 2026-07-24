@@ -12,6 +12,7 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Alert,
   Dimensions,
   Image,
   KeyboardAvoidingView,
@@ -28,6 +29,7 @@ import FirebaseMessagingService from "../../src/service/pushNotificationService"
 import { getDeviceId } from "../../src/utils/deviceStorage.";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { Keyboard } from "react-native";
+import RNOtpVerify from "react-native-otp-verify";
 
 import Animated, {
   useSharedValue,
@@ -55,6 +57,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     if (!isValid) return;
 
     try {
+      await startListening();
       await sendOtp(phone.value);
 
       Toast.show({
@@ -76,20 +79,43 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
   /* ---------------- VERIFY OTP ---------------- */
 
-  const handleVerifyOtp = async () => {
-    if (!isOtpComplete) return;
+  const startListening = async () => {
+    try {
+      RNOtpVerify.removeListener();
+      await RNOtpVerify.getOtp();
+
+      RNOtpVerify.addListener((message) => {
+        const match = message.match(/\d{6}/);
+        if (!match) return;
+        const code = match[0];
+        if (code) {
+          setOtp(code.split(""));
+          handleVerifyOtp(code);
+          RNOtpVerify.removeListener();
+        }
+      });
+    } catch (e) {
+      console.log(e);
+    }
+  };
+
+  const handleVerifyOtp = async (codeParam) => {
+    const finalOtp = codeParam ?? otp.join("");
+    if (finalOtp.length !== 6) return;
+
     const deviceId = await getDeviceId();
+
     try {
       const granted = await FirebaseMessagingService.requestUserPermission();
-
       let fcmToken = "";
+
       if (granted) {
         fcmToken = await FirebaseMessagingService.getFCMToken();
       }
 
       const payload = {
         mobile_number: phone.value,
-        otp: otp.join(""),
+        otp: finalOtp,
         fcm_token: fcmToken || "fake-token-for-dev",
         isRegistered: true,
         device_id: deviceId,
@@ -98,12 +124,8 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
       const res = await verifyOtp(payload);
 
-      // ✅ SUCCESS
       if (res?.success) {
-        Toast.show({
-          type: "success",
-          text1: "Login Successful",
-        });
+        Toast.show({ type: "success", text1: "Login Successful" });
         router.replace("/");
         return;
       }
@@ -114,18 +136,9 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         return;
       }
 
-      // ❌ INVALID OTP
-      Toast.show({
-        type: "error",
-        text1: "Invalid OTP",
-      });
+      Toast.show({ type: "error", text1: "Invalid OTP" });
     } catch (e) {
-      console.log("VERIFY ERROR:", e);
-
-      Toast.show({
-        type: "error",
-        text1: "Something went wrong",
-      });
+      Toast.show({ type: "error", text1: "Something went wrong" });
     }
   };
 
@@ -182,6 +195,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     if (!canResend) return;
 
     try {
+      await startListening();
       await sendOtp(phone.value);
       setOtp(Array(6).fill(""));
       startOtpTimer();
@@ -197,6 +211,12 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       });
     }
   };
+
+  useEffect(() => {
+    return () => {
+      RNOtpVerify.removeListener();
+    };
+  }, []);
 
   return (
     <View style={styles.loginWrapper}>

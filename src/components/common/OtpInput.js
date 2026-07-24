@@ -162,10 +162,6 @@ export const OtpInput = ({
                 },
                 isFocused && styles.activeInput,
               ]}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              importantForAutofill="yes"
               autoCapitalize="none"
               allowFontScaling={false}
               contextMenuHidden={false}
@@ -177,16 +173,12 @@ export const OtpInput = ({
               caretHidden={false}
               selectionColor={Colors.primary}
               textAlign="center"
-              maxLength={length}
-              textAlignVertical="center"
-              onFocus={() => setFocusedIndex(index)}
-              onBlur={() => setFocusedIndex(-1)}
+              maxLength={1}
+              keyboardType="number-pad"
+              textContentType={index === 0 ? "oneTimeCode" : "none"}
+              autoComplete={index === 0 ? "one-time-code" : "off"}
+              importantForAutofill={index === 0 ? "yes" : "no"}
               onChangeText={(text) => handleChange(text, index)}
-              onKeyPress={({ nativeEvent }) => {
-                if (nativeEvent.key === "Backspace") {
-                  handleBackspace(index);
-                }
-              }}
             />
           );
         })}

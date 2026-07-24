@@ -6,7 +6,6 @@ export const formatOrder = (order) => {
   /* ================= STATUS ================= */
 
   const status = order.delivery_order_status || "pending";
-  const fakeOrderId = order.dispatch_id || 1000;
   const STATUS_META = {
     pending: { label: "New Order", color: "#FF9800" },
     on_way: { label: "On the Way", color: "#2196F3" },
@@ -102,11 +101,11 @@ export const formatOrder = (order) => {
   /* ================= RETURN ================= */
 
   return {
+    dispatchId: order.dispatch_id,
+    branchId: Number(order.branch_id),
     orderId: Number(order.order_id),
-
     status,
     statusMeta,
-    fakeOrderId,
     restaurant,
     customer,
 

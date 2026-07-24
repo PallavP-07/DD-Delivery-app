@@ -22,7 +22,7 @@ import { joinOrder, leaveOrder } from "../../service/socket";
 import { stopOrderAlert } from "../../service/orderSound";
 
 export default function OrderCard({ order }) {
-  const { status, statusMeta, fakeOrderId, payment } = order;
+  const { status, statusMeta, dispatchId, payment } = order;
   const isPaid = payment?.status === "paid";
   const [showInstructions, setShowInstructions] = useState(false);
   const [pickupLoading, setPickupLoading] = useState(false);
@@ -122,11 +122,12 @@ export default function OrderCard({ order }) {
     await acceptOrder({
       order_id: order?.orderId,
       branch_id: order.raw?.branch_id,
+      dispatchId,
       action: "accept",
       latitude: currentLocation.latitude,
       longitude: currentLocation.longitude,
     });
-    joinOrder(order.orderId);
+    joinOrder(dispatchId);
     stopOrderAlert();
   };
 
@@ -136,6 +137,7 @@ export default function OrderCard({ order }) {
     await rejectOrder({
       order_id: order?.orderId,
       branch_id: order.raw?.branch_id,
+      dispatchId,
       action: "reject",
       latitude: currentLocation.latitude,
       longitude: currentLocation.longitude,
@@ -404,7 +406,7 @@ export default function OrderCard({ order }) {
     <View style={styles.card}>
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.orderId}>Order #{order.fakeOrderId}</Text>
+        <Text style={styles.orderId}>Order #{order.dispatchId}</Text>
 
         <View
           style={[
