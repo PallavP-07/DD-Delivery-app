@@ -4,7 +4,8 @@ import { ENV } from "../constants/env";
 import { useAuthStore } from "../store/authStore";
 
 const api = axios.create({
-  baseURL: ENV.API_BASE_URL,
+  // baseURL: ENV.API_BASE_URL,
+  baseURL: "https://dd-backend.webiknows.cloud",
   timeout: 10000,
 });
 

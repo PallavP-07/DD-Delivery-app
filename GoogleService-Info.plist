@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>AIzaSyARsfQBFHn6FEDzlNm2-twvyMWSPSUPod8</string>
+	<string>AIzaSyD0RVdvHk_45tY4T9d94eF8pVABwvXG2Qk</string>
 	<key>GCM_SENDER_ID</key>
-	<string>710883953538</string>
+	<string>878511324638</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.dd.apprider</string>
 	<key>PROJECT_ID</key>
-	<string>dear-dabba-vendor</string>
+	<string>dear-dabba</string>
 	<key>STORAGE_BUCKET</key>
-	<string>dear-dabba-vendor.firebasestorage.app</string>
+	<string>dear-dabba.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:710883953538:ios:acdd25282356debdb91d9b</string>
+	<string>1:878511324638:ios:f38f422e3c921eb89ff14f</string>
 </dict>
 </plist>

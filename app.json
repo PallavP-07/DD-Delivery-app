@@ -14,7 +14,8 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Allow location for delivery tracking",
-        "NSLocationWhenInUseUsageDescription": "Allow location access"
+        "NSLocationWhenInUseUsageDescription": "Allow location access",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -33,13 +34,14 @@
       "package": "com.dd.apprider",
       "googleServicesFile": "./google-services.json",
       "permissions": [
-        "CAMERA",
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "POST_NOTIFICATIONS",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION"
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.RECORD_AUDIO"
       ],
       "blockedPermissions": [
         "READ_MEDIA_IMAGES",
@@ -53,12 +55,12 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-       [
-    "expo-image-picker",
-    {
-      "cameraPermission": "Allow Rider App to access your camera"
-    }
-  ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow Rider App to access your camera"
+        }
+      ],
       [
         "expo-location",
         {
@@ -68,19 +70,41 @@
       ],
       "expo-font",
       "expo-localization",
-            [
+      [
         "expo-splash-screen",
-     {
-  "image": "./assets/images/app-logo-splash.png",
-  "imageWidth": 200,
-  "resizeMode": "contain",
-  "backgroundColor": "#69be45"
-}
+        {
+          "image": "./assets/images/app-logo-splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#69be45"
+        }
+      ],
+            [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          },
+                "ios": {
+        "useFrameworks": "static",
+           "forceStaticLinking": [
+        "RNFBApp",
+        "RNFBMessaging"
+      ]
+      }
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ce2aaec0-9305-46e8-927e-200cd15f8cd5"
+      }
+    },
+    "owner": "webiknows"
   }
 }
