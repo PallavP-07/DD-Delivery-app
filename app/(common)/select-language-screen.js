@@ -10,9 +10,9 @@ import i18n from "../../src/i18n";
 import { useTranslation } from "react-i18next";
 
 export const LANGUAGES = [
-  { label: "English (English)", value: "en" },
   { label: "मराठी (Marathi)", value: "mr" },
   { label: "हिन्दी (Hindi)", value: "hi" },
+  { label: "English (English)", value: "en" },
   { label: "தமிழ் (Tamil)", value: "ta" },
   { label: "ଓଡ଼ିଆ (Odia)", value: "or" },
 
@@ -26,7 +26,7 @@ export const LANGUAGES = [
 const SelectLanguageScreen = () => {
   const [language, setLanguage] = useState(null);
 
-  const {t} =useTranslation();
+  const { t } = useTranslation();
   const handleProceed = async () => {
     if (!language) return;
 
