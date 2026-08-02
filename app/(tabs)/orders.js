@@ -462,7 +462,15 @@ const Orders = () => {
                 isOnline={isOnline}
                 onToggle={async () => {
                   const next = !localOnline;
-
+                  if (next === false && activeOrders?.length > 0) {
+                    Toast.show({
+                      type: "info",
+                      text1: "Cannot go offline",
+                      text2:
+                        "You have active orders. Please complete them before going offline.",
+                    });
+                    return;
+                  }
                   // ONLINE
                   if (next) {
                     setShowDisclosure(true);
@@ -880,12 +888,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   listHeader: {},
-
-  activeTitle: {
-    fontSize: Typography.body,
-    fontFamily: fontStyle.bold,
-    color: Colors.textDark,
-  },
 
   status: {
     color: "#2E7D32",

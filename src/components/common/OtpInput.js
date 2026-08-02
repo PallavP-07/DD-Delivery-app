@@ -173,12 +173,20 @@ export const OtpInput = ({
               caretHidden={false}
               selectionColor={Colors.primary}
               textAlign="center"
-              maxLength={1}
+              maxLength={index === 0 ? length : 1}
               keyboardType="number-pad"
               textContentType={index === 0 ? "oneTimeCode" : "none"}
-              autoComplete={index === 0 ? "one-time-code" : "off"}
+              autoComplete={
+                index === 0
+                  ? Platform.OS === "android"
+                    ? "sms-otp"
+                    : "one-time-code"
+                  : "off"
+              }
               importantForAutofill={index === 0 ? "yes" : "no"}
               onChangeText={(text) => handleChange(text, index)}
+              onFocus={() => setFocusedIndex(index)}
+              onBlur={() => setFocusedIndex(-1)}
             />
           );
         })}

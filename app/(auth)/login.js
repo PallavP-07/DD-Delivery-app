@@ -25,11 +25,11 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Toast from "react-native-toast-message";
-// import FirebaseMessagingService from "../../src/service/pushNotificationService";
+import FirebaseMessagingService from "../../src/service/pushNotificationService";
 import { getDeviceId } from "../../src/utils/deviceStorage.";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { Keyboard } from "react-native";
-// import RNOtpVerify from "react-native-otp-verify";
+import RNOtpVerify from "react-native-otp-verify";
 
 import Animated, {
   useSharedValue,
@@ -57,7 +57,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     if (!isValid) return;
 
     try {
-      // await startListening();
+      await startListening();
       await sendOtp(phone.value);
 
       Toast.show({
@@ -79,25 +79,25 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
   /* ---------------- VERIFY OTP ---------------- */
 
-  // const startListening = async () => {
-  //   try {
-  //     RNOtpVerify.removeListener();
-  //     await RNOtpVerify.getOtp();
+  const startListening = async () => {
+    try {
+      RNOtpVerify.removeListener();
+      await RNOtpVerify.getOtp();
 
-  //     RNOtpVerify.addListener((message) => {
-  //       const match = message.match(/\d{6}/);
-  //       if (!match) return;
-  //       const code = match[0];
-  //       if (code) {
-  //         setOtp(code.split(""));
-  //         handleVerifyOtp(code);
-  //         RNOtpVerify.removeListener();
-  //       }
-  //     });
-  //   } catch (e) {
-  //     console.log(e);
-  //   }
-  // };
+      RNOtpVerify.addListener((message) => {
+        const match = message.match(/\d{6}/);
+        if (!match) return;
+        const code = match[0];
+        if (code) {
+          setOtp(code.split(""));
+          // handleVerifyOtp(code);
+          RNOtpVerify.removeListener();
+        }
+      });
+    } catch (e) {
+      console.log(e);
+    }
+  };
 
   const handleVerifyOtp = async (codeParam) => {
     const finalOtp = codeParam ?? otp.join("");
@@ -106,12 +106,12 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     const deviceId = await getDeviceId();
 
     try {
-      // const granted = await FirebaseMessagingService.requestUserPermission();
+      const granted = await FirebaseMessagingService.requestUserPermission();
       let fcmToken = "";
 
-      // if (granted) {
-      //   fcmToken = await FirebaseMessagingService.getFCMToken();
-      // }
+      if (granted) {
+        fcmToken = await FirebaseMessagingService.getFCMToken();
+      }
 
       const payload = {
         mobile_number: phone.value,
@@ -195,7 +195,7 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     if (!canResend) return;
 
     try {
-      // await startListening();
+      await startListening();
       await sendOtp(phone.value);
       setOtp(Array(6).fill(""));
       startOtpTimer();
@@ -212,11 +212,11 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
     }
   };
 
-  // useEffect(() => {
-  //   return () => {
-  //     RNOtpVerify.removeListener();
-  //   };
-  // }, []);
+  useEffect(() => {
+    return () => {
+      RNOtpVerify.removeListener();
+    };
+  }, []);
 
   return (
     <View style={styles.loginWrapper}>
@@ -257,7 +257,12 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
           </Text>
 
           <View style={{ width: "100%" }}>
-            <OtpInput length={6} value={otp} onChange={setOtp} />
+            <OtpInput
+              length={6}
+              value={otp}
+              onChange={setOtp}
+              onComplete={handleVerifyOtp}
+            />
           </View>
 
           <Text style={styles.resendText}>

@@ -22,6 +22,7 @@ import { Colors } from "../src/theme";
 import { usePendingOrderSound } from "../src/hooks/usePendingOrderSound";
 import { useAuthStore } from "../src/store/authStore";
 import "../src/utils/locationTask";
+import TrackingManager from "../src/service/trackingService";
 
 /* ---------- PERFORMANCE ---------- */
 
@@ -118,6 +119,7 @@ export default function RootLayout() {
           backgroundColor: Colors.lightBackground,
         }}
       >
+        <TrackingManager />
         <Slot />
         <Toast config={toastConfig} />
       </View>
