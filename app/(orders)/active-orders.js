@@ -60,6 +60,8 @@ const ActiveOrdersScreen = () => {
       ? vendorLocation // go to restaurant
       : customerLocation; // go to customer
 
+  const destinationType = order?.status === "on_way" ? "restaurant" : "home";
+
   if (!order) {
     return (
       <GradientScreen>
@@ -80,6 +82,7 @@ const ActiveOrdersScreen = () => {
             driverLocation={driverLocation}
             destination={destination}
             bottomSheetIndex={sheetIndex}
+            destinationType={destinationType}
           />
 
           <BottomSheet
