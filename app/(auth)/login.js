@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { FloatingInput } from "../../src/components/common/FloatingInput";
 import { OtpInput } from "../../src/components/common/OtpInput";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
@@ -9,10 +8,11 @@ import { Colors, fontStyle, Typography } from "../../src/theme";
 import { maskPhone } from "../../src/utils/maskPhoneNumber";
 import { Validators } from "../../src/utils/validator";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
+  AppState,
   Dimensions,
   Image,
   KeyboardAvoidingView,
@@ -36,20 +36,56 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from "react-native-reanimated";
-
 const OTP_TIMER = 60;
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
   const phone = useField();
   const [otp, setOtp] = useState(Array(6).fill(""));
   const [timer, setTimer] = useState(OTP_TIMER);
+  const [otpExpiry, setOtpExpiry] = useState(null);
   const [canResend, setCanResend] = useState(false);
+
+  const intervalRef = useRef(null);
   const [showConflictModal, setShowConflictModal] = useState(false);
   const [pendingPayload, setPendingPayload] = useState(null);
   const { sendOtp, authLoading, verifyOtp } = useAuthStore();
 
   const isPhoneValid = phone.value.length === 10;
   const isOtpComplete = otp.every((d) => d !== "");
+
+  const stopTimer = () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  };
+
+  const updateTimer = () => {
+    if (!otpExpiry) return;
+
+    const left = Math.max(0, Math.ceil((otpExpiry - Date.now()) / 1000));
+
+    setTimer(left);
+
+    if (left <= 0) {
+      stopTimer();
+      setCanResend(true);
+    }
+  };
+
+  const startOtpTimer = () => {
+    stopTimer();
+
+    const expiry = Date.now() + OTP_TIMER * 1000;
+
+    setOtpExpiry(expiry);
+    setCanResend(false);
+
+    const left = OTP_TIMER;
+    setTimer(left);
+
+    intervalRef.current = setInterval(updateTimer, 1000);
+  };
 
   /* ---------------- SEND OTP ---------------- */
   const handleSendOTP = async () => {
@@ -65,7 +101,6 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
         text1: "OTP Sent",
         text2: `OTP sent to ${maskPhone(phone.value)}`,
       });
-
       setStep("OTP");
       startOtpTimer();
     } catch (e) {
@@ -170,25 +205,26 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   };
   /* ---------------- TIMER (FIXED) ---------------- */
   useEffect(() => {
-    if (step !== "OTP") return;
-    const interval = setInterval(() => {
-      setTimer((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          setCanResend(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    if (!otpExpiry) return;
 
-    return () => clearInterval(interval);
-  }, [step]);
+    updateTimer();
 
-  const startOtpTimer = () => {
-    setTimer(OTP_TIMER);
-    setCanResend(false);
-  };
+    stopTimer();
+
+    intervalRef.current = setInterval(updateTimer, 1000);
+
+    return stopTimer;
+  }, [otpExpiry]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        updateTimer();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [otpExpiry]);
 
   /* ---------------- RESEND ---------------- */
   const handleResendOtp = async () => {
@@ -199,7 +235,6 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       await sendOtp(phone.value);
       setOtp(Array(6).fill(""));
       startOtpTimer();
-
       Toast.show({
         type: "info",
         text1: "OTP Resent",
@@ -214,10 +249,10 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
   useEffect(() => {
     return () => {
+      stopTimer();
       RNOtpVerify.removeListener();
     };
   }, []);
-
   return (
     <View style={styles.loginWrapper}>
       <Text style={styles.title}>{t("get_started")}</Text>
