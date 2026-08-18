@@ -29,7 +29,6 @@ import FirebaseMessagingService from "../../src/service/pushNotificationService"
 import { getDeviceId } from "../../src/utils/deviceStorage.";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { Keyboard } from "react-native";
-import RNOtpVerify from "react-native-otp-verify";
 
 import Animated, {
   useSharedValue,
@@ -52,6 +51,15 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
   const isPhoneValid = phone.value.length === 10;
   const isOtpComplete = otp.every((d) => d !== "");
+  let RNOtpVerify = null;
+
+  if (Platform.OS === "android") {
+    try {
+      RNOtpVerify = require("react-native-otp-verify").default;
+    } catch (error) {
+      console.log("react-native-otp-verify is not available:", error);
+    }
+  }
 
   const stopTimer = () => {
     if (intervalRef.current) {
@@ -115,22 +123,32 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   /* ---------------- VERIFY OTP ---------------- */
 
   const startListening = async () => {
+    // OTP auto-read is Android-only.
+    if (Platform.OS !== "android" || !RNOtpVerify) {
+      return;
+    }
+
     try {
       RNOtpVerify.removeListener();
+
       await RNOtpVerify.getOtp();
 
       RNOtpVerify.addListener((message) => {
-        const match = message.match(/\d{6}/);
+        const text =
+          typeof message === "string" ? message : message?.message || "";
+
+        const match = text.match(/\d{6}/);
+
         if (!match) return;
+
         const code = match[0];
-        if (code) {
-          setOtp(code.split(""));
-          // handleVerifyOtp(code);
-          RNOtpVerify.removeListener();
-        }
+
+        setOtp(code.split(""));
+
+        RNOtpVerify.removeListener();
       });
-    } catch (e) {
-      console.log(e);
+    } catch (error) {
+      console.log("OTP auto-read error:", error);
     }
   };
 
@@ -147,11 +165,11 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
       if (granted) {
         fcmToken = await FirebaseMessagingService.getFCMToken();
       }
-
+      console.log("FCM Token:", fcmToken);
       const payload = {
         mobile_number: phone.value,
         otp: finalOtp,
-        fcm_token: fcmToken || "fake-token-for-dev",
+        fcm_token: fcmToken || "null",
         isRegistered: true,
         device_id: deviceId,
         force_login: false,
@@ -250,7 +268,10 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
   useEffect(() => {
     return () => {
       stopTimer();
-      RNOtpVerify.removeListener();
+
+      if (Platform.OS === "android" && RNOtpVerify) {
+        RNOtpVerify.removeListener();
+      }
     };
   }, []);
   return (

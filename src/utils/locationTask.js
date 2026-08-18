@@ -4,31 +4,65 @@ import { syncLocation } from "../service/locationSync";
 
 export const LOCATION_TASK = "delivery-background-location";
 
+/* =========================================================
+   BACKGROUND LOCATION TASK
+
+   Responsibilities:
+   1. Receive background GPS updates
+   2. Take the newest location
+   3. Pass it to locationSync
+   4. Nothing else
+========================================================= */
+
 TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
-  if (error) {
-    console.log("TASK ERROR:", error);
-
-    return;
-  }
-
   try {
-    const { locations } = data;
+    /* -----------------------------------------
+         TASK ERROR
+      ----------------------------------------- */
 
-    if (!locations?.length) {
+    if (error) {
+      console.log("❌ BACKGROUND LOCATION TASK ERROR:", error);
+
       return;
     }
 
-    // latest location
-    const location = locations[locations.length - 1];
+    /* -----------------------------------------
+         VALIDATE DATA
+      ----------------------------------------- */
 
-    const coords = location.coords;
+    if (!data) {
+      console.log("⚠️ Background task received no data");
 
-    if (coords?.latitude == null || coords?.longitude == null) {
       return;
     }
+
+    const locations = data?.locations;
+
+    if (!Array.isArray(locations) || !locations.length) {
+      return;
+    }
+
+    /* -----------------------------------------
+         ALWAYS USE LATEST LOCATION
+      ----------------------------------------- */
+
+    const latestLocation = locations[locations.length - 1];
+
+    const coords = latestLocation?.coords;
+
+    if (!coords || coords.latitude == null || coords.longitude == null) {
+      console.log("⚠️ Invalid background coordinates");
+
+      return;
+    }
+
+    console.log("📍 BACKGROUND LOCATION RECEIVED:", {
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+    });
 
     await syncLocation(coords, "background");
-  } catch (e) {
-    console.log("LOCATION TASK ERROR:", e);
+  } catch (error) {
+    console.log("❌ LOCATION TASK EXCEPTION:", error);
   }
 });

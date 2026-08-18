@@ -11,6 +11,7 @@ import {
   Dimensions,
   AppState,
   FlatList,
+  Platform,
 } from "react-native";
 import * as Location from "expo-location";
 import { LinearGradient } from "expo-linear-gradient";
@@ -55,6 +56,7 @@ import LocationDisclosureModal from "../../src/components/location/LocationDiscl
 import ActiveOrderCard from "../../src/components/Orders/ActiveOrderCard";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { useLocationStore } from "../../src/store/locationStore";
+import { resetLocationSync } from "../../src/service/locationSync";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -83,20 +85,39 @@ const Orders = () => {
   const lastCheckRef = useRef(0);
   useEffect(() => {
     const syncOnlineState = async () => {
-      if (profile?.is_online === 1) {
-        const running = await isTrackingRunning();
+      if (profile?.is_online !== 1) {
+        setLocalOnline(false);
+        return;
+      }
 
-        if (!running) {
+      try {
+        const enabled = await ensureLocationEnabled();
+        const fg = await Location.getForegroundPermissionsAsync();
+
+        if (!enabled || !fg.granted) {
           await toggleOnlineStatus(false);
           setLocalOnline(false);
           return;
         }
 
-        setLocalOnline(true);
-        return;
-      }
+        // Restore foreground + optional background tracking
+        const result = await setTrackingState(true);
 
-      setLocalOnline(false);
+        if (!result?.success) {
+          console.log("❌ Unable to restore rider tracking");
+
+          await toggleOnlineStatus(false);
+          setLocalOnline(false);
+          return;
+        }
+
+        // Background permission missing does NOT make rider offline
+        setLocalOnline(true);
+      } catch (error) {
+        console.log("❌ ONLINE STATE RESTORE ERROR:", error);
+
+        setLocalOnline(false);
+      }
     };
 
     syncOnlineState();
@@ -229,68 +250,68 @@ const Orders = () => {
 
         lastCheckRef.current = now;
 
-        // GPS enabled
+        /* =========================
+         GPS SERVICES
+      ========================= */
+
         const enabled = await ensureLocationEnabled();
 
-        // permission
+        /* =========================
+         FOREGROUND PERMISSION
+      ========================= */
+
         const fg = await Location.getForegroundPermissionsAsync();
 
-        const bg = await Location.getBackgroundPermissionsAsync();
-
-        const granted = fg.granted && bg.granted;
+        /*
+         * IMPORTANT:
+         *
+         * Background permission is NOT required
+         * to stay online.
+         */
 
         setLocationEnabled(enabled);
-        setHasLocationAccess(granted);
+        setHasLocationAccess(fg.granted);
         setPermissionChecked(true);
 
-        if (isOnline && granted && enabled) {
+        /* =========================
+         IF RIDER IS ONLINE
+      ========================= */
+
+        if (isOnline && fg.granted && enabled) {
           const running = await isTrackingRunning();
 
           if (!running) {
-            console.log("⚠️ Tracking not running. Restarting...");
-            const restarted = await setTrackingState(true);
+            console.log("⚠️ Foreground tracking not running. Restarting...");
 
-            if (!restarted) {
+            const result = await setTrackingState(true);
+
+            if (!result?.success) {
+              console.log("❌ Unable to recover location tracking");
+
               await toggleOnlineStatus(false);
 
               setLocalOnline(false);
             }
           }
         }
-      } catch (e) {
-        console.log("Resume check error:", e);
+      } catch (error) {
+        console.log("❌ Resume location check error:", error);
       }
     };
 
     handleResume();
-    const sub = AppState.addEventListener("change", (state) => {
+
+    const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") {
         handleResume();
       }
     });
 
-    return () => sub.remove();
+    return () => {
+      subscription.remove();
+    };
   }, [isOnline]);
 
-  useEffect(() => {
-    if (!permissionChecked) return;
-    if (isOnline !== true || locationModal) {
-      return;
-    }
-    if (!hasLocationAccess || !locationEnabled) {
-      (async () => {
-        console.log("⚠️ Auto offline due to location issue");
-
-        setLocationModal(true);
-        try {
-          await toggleOnlineStatus(false);
-        } finally {
-          await setTrackingState(false);
-          setLocalOnline(false);
-        }
-      })();
-    }
-  }, [permissionChecked, isOnline, hasLocationAccess, locationEnabled]);
   useEffect(() => {
     if (!isOnline) {
       return;
@@ -300,110 +321,132 @@ const Orders = () => {
       ensureTrackingAlive(true);
     }, 30000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+    };
   }, [isOnline]);
-  // if (
-  //   isOnline &&
-  //   (!hasLocationAccess || !locationEnabled)
-  // ) {
-  //   setLocalOnline(false);
-
-  //   return (
-  //     <LocationBlocked
-  //       permissionBlocked={!hasLocationAccess}
-  //       gpsDisabled={!locationEnabled}
-  //     />
-  //   );
-  // }
 
   const continueLocationFlow = async () => {
     try {
       setShowDisclosure(false);
       setLoading(true);
 
+      /* =========================================
+       CHECK LOCATION PERMISSIONS
+    ========================================= */
+
       const permission = await checkAndRequestPermission();
-      console.log("PERMISSION RESULT:", JSON.stringify(permission, null, 2));
 
-      setHasLocationAccess(permission.granted);
+      console.log("📍 PERMISSION RESULT:", JSON.stringify(permission, null, 2));
 
-      // denied
-      if (!permission.granted) {
-        if (permission.blocked) {
-          Alert.alert(
-            "Permission Required",
-            "Please enable location permission from settings.",
-            [
-              {
-                text: "Cancel",
-                style: "cancel",
-              },
-              {
-                text: "Open Settings",
-                onPress: () => Linking.openSettings(),
-              },
-            ],
-          );
-        } else {
-          Alert.alert(
-            "Location Required",
-            "Location permission is required to receive delivery orders.",
-          );
-        }
+      /* =========================================
+       FOREGROUND PERMISSION
+       
+       THIS IS REQUIRED TO GO ONLINE
+    ========================================= */
+
+      if (!permission.foreground) {
+        setHasLocationAccess(false);
+
+        Alert.alert(
+          "Location Required",
+          "Please allow location access to receive delivery orders.",
+          [
+            {
+              text: "Cancel",
+              style: "cancel",
+            },
+            ...(permission?.foregroundPermission?.canAskAgain === false
+              ? [
+                  {
+                    text: "Open Settings",
+                    onPress: () => Linking.openSettings(),
+                  },
+                ]
+              : []),
+          ],
+        );
 
         return;
       }
 
+      setHasLocationAccess(true);
+
+      /* =========================================
+       GPS SERVICES
+    ========================================= */
+
       const enabled = await ensureLocationEnabled();
-      console.log("GPS ENABLED:", enabled);
+
+      console.log("📍 GPS ENABLED:", enabled);
+
       setLocationEnabled(enabled);
 
       if (!enabled) {
-        Alert.alert("Turn On Location", "Please enable GPS services.");
+        Alert.alert(
+          "Turn On Location",
+          "Please turn on Location Services to receive delivery orders.",
+        );
 
         return;
       }
-      const started = await setTrackingState(true);
 
-      if (!started) {
+      /* =========================================
+       START TRACKING
+       
+       IMPORTANT:
+       Background permission is NOT required.
+    ========================================= */
+
+      const tracking = await setTrackingState(true);
+
+      console.log("📍 TRACKING RESULT:", tracking);
+
+      if (!tracking?.success) {
         throw new Error("Unable to start location tracking");
       }
+
+      /* =========================================
+       GO ONLINE
+    ========================================= */
+
       await toggleOnlineStatus(true);
+
       setLocalOnline(true);
-    } catch (e) {
+
+      setPermissionChecked(true);
+
+      /* =========================================
+       BACKGROUND PERMISSION MISSING
+       
+       Don't block Online.
+    ========================================= */
+
+      if (tracking.backgroundMissing) {
+        setTimeout(async () => {
+          try {
+            const bg = await Location.getBackgroundPermissionsAsync();
+
+            if (!bg.granted) {
+              setLocationModal(true);
+            }
+          } catch (error) {
+            console.log("Background permission check error:", error);
+          }
+        }, 4000);
+      }
+    } catch (error) {
+      console.log("❌ GO ONLINE ERROR:", error);
+
       setLocalOnline(false);
-      Alert.alert("Something went wrong", "Unable to go online.");
+
+      Alert.alert("Something went wrong", "Unable to start location tracking.");
     } finally {
       setLoading(false);
       setPermissionChecked(true);
     }
   };
-  useEffect(() => {
-    if (!isOnline) return;
 
-    if (!currentLocation) return;
-
-    if (!activeOrders.length) return;
-
-    const interval = setInterval(() => {
-      activeOrders.forEach((order) => {
-        if (order.status === "picked_up") {
-          sendLocationUpdate(
-            order.orderId,
-            currentLocation.latitude,
-            currentLocation.longitude,
-          );
-          // sendLocationUpdate(order.orderId, "19.185549", "72.978430");
-        }
-      });
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [
-    isOnline,
-    currentLocation?.latitude,
-    currentLocation?.longitude,
-    activeOrders.length,
-  ]);
   if (loading) {
     return <AppLoader label="Loading..." />;
   }
@@ -481,13 +524,15 @@ const Orders = () => {
                   }
                   setChangingStatus(true);
                   // OFFLINE
+
                   try {
-                    try {
-                      await toggleOnlineStatus(false);
-                    } finally {
-                      await setTrackingState(false);
-                      setLocalOnline(false);
-                    }
+                    await toggleOnlineStatus(false);
+
+                    await setTrackingState(false);
+
+                    resetLocationSync();
+
+                    setLocalOnline(false);
                   } catch (e) {
                     console.log("OFFLINE ERROR:", e);
                   } finally {
@@ -651,20 +696,38 @@ const Orders = () => {
       />
       <ConfirmModal
         visible={locationModal}
-        title="Location Access Required"
-        description={
-          hasLocationAccess === false
-            ? "Location permission was removed. Please enable it from settings to continue receiving delivery orders."
-            : "Location services are turned off. Please enable GPS to continue deliveries."
-        }
+        title="Keep Location Active"
+        description="Allow background location so we can keep updating your location while the app is minimized during deliveries."
         image={require("../../assets/png/lost-location.png")}
-        confirmText="Open Settings"
-        cancelText="Stay Offline"
+        confirmText="Enable Location"
+        cancelText="Maybe Later"
         confirmColor="#4CAF50"
-        onConfirm={() => {
-          setLocationModal(false);
+        onConfirm={async () => {
+          try {
+            setLocationModal(false);
 
-          Linking.openSettings();
+            if (Platform.OS === "android") {
+              await Location.requestBackgroundPermissionsAsync();
+              return;
+            }
+
+            // iOS
+            const bg = await Location.requestBackgroundPermissionsAsync();
+
+            console.log("iOS background permission:", {
+              granted: bg.granted,
+              status: bg.status,
+              canAskAgain: bg.canAskAgain,
+            });
+
+            if (!bg.granted && !bg.canAskAgain) {
+              await Linking.openSettings();
+            }
+          } catch (error) {
+            console.log("❌ BACKGROUND PERMISSION ERROR:", error);
+
+            await Linking.openSettings();
+          }
         }}
         onCancel={() => {
           setLocationModal(false);

@@ -4,7 +4,6 @@ import * as SecureStore from "expo-secure-store";
 
 import AppLoader from "../src/components/common/AppLoader";
 import FirebaseMessagingService from "../src/service/pushNotificationService";
-import "../src/service/firebaseBackground";
 
 import { useAuthStore } from "../src/store/authStore";
 import { useAgentStore } from "../src/store/agentStore";
@@ -128,22 +127,37 @@ export default function Index() {
   }, [token, fetchAppStatus]);
 
   useEffect(() => {
-    if (!token || !profileFetched || !profile || fcmInitializedRef.current)
+    if (!token || !profileFetched || !profile || fcmInitializedRef.current) {
       return;
+    }
 
-    (async () => {
+    let mounted = true;
+
+    const initializeFCM = async () => {
       try {
         console.log("🚀 Initializing FCM...");
-        await FirebaseMessagingService.requestUserPermission();
-        await FirebaseMessagingService.init();
-        console.log("✅ FCM Ready");
-        fcmInitializedRef.current = true;
-      } catch (e) {
-        console.log("❌ FCM init failed:", e);
-      }
-    })();
-  }, [token, profileFetched, profile]);
 
+        const ready = await FirebaseMessagingService.init();
+
+        if (!mounted) return;
+
+        if (ready) {
+          console.log("✅ FCM Ready");
+          fcmInitializedRef.current = true;
+        } else {
+          console.log("⚠️ FCM unavailable");
+        }
+      } catch (error) {
+        console.log("❌ FCM init failed:", error);
+      }
+    };
+
+    initializeFCM();
+
+    return () => {
+      mounted = false;
+    };
+  }, [token, profileFetched, profile]);
   useEffect(() => {
     if (!token) {
       fcmInitializedRef.current = false;

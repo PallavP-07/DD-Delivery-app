@@ -5,8 +5,9 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  ScrollView,
+  Platform,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function LocationDisclosureModal({
   visible,
@@ -19,62 +20,102 @@ export default function LocationDisclosureModal({
       transparent
       animationType="fade"
       statusBarTranslucent
+      onRequestClose={onClose}
     >
       <View style={styles.overlay}>
         <View style={styles.container}>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {/* TITLE */}
-            <Text style={styles.title}>Allow Location Access</Text>
+          {/* ================= LOCATION ICON ================= */}
 
-            {/* SUBTITLE */}
-            <Text style={styles.description}>
-              Dear Delivery collects and uses your precise location data to:
-            </Text>
+          <View style={styles.iconCircle}>
+            <Ionicons name="location" size={28} color="#16A34A" />
+          </View>
 
-            {/* BULLETS */}
-            <View style={styles.bulletContainer}>
-              <Text style={styles.bullet}>
-                • Track your live delivery location
-              </Text>
+          {/* ================= TITLE ================= */}
 
-              <Text style={styles.bullet}>• Assign nearby delivery orders</Text>
+          <Text style={styles.title}>Turn On Live Location</Text>
 
-              <Text style={styles.bullet}>
-                • Provide navigation during deliveries
-              </Text>
+          {/* ================= DESCRIPTION ================= */}
 
-              <Text style={styles.bullet}>
-                • Update delivery and rider status in real time
+          <Text style={styles.description}>
+            Your location helps us assign nearby delivery orders and keep
+            customers updated during your delivery.
+          </Text>
+
+          {/* ================= INFO ================= */}
+
+          <View style={styles.infoBox}>
+            <View style={styles.infoRow}>
+              <Ionicons name="navigate-outline" size={19} color="#16A34A" />
+
+              <Text style={styles.infoText}>Find delivery orders near you</Text>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Ionicons name="map-outline" size={19} color="#16A34A" />
+
+              <Text style={styles.infoText}>
+                Share your live delivery location
               </Text>
             </View>
 
-            {/* IMPORTANT NOTE */}
-            <View style={styles.noteBox}>
-              <Text style={styles.noteText}>
-                Location data may be collected while you are online for
-                delivery, including when the app is minimized or running in the
-                background.
-              </Text>
+            <View style={styles.infoRow}>
+              <Ionicons
+                name="phone-portrait-outline"
+                size={19}
+                color="#16A34A"
+              />
 
-              <Text style={styles.noteText2}>
-                If location permission is denied, you will not be able to go
-                online or receive delivery orders.
+              <Text style={styles.infoText}>
+                Keep tracking while the app is in the background
               </Text>
             </View>
+          </View>
 
-            {/* BUTTONS */}
-            <TouchableOpacity
-              style={styles.allowBtn}
-              activeOpacity={0.85}
-              onPress={onContinue}
-            >
-              <Text style={styles.allowText}>Allow Location Access</Text>
-            </TouchableOpacity>
+          {/* ================= IOS INFO ================= */}
 
-            <TouchableOpacity onPress={onClose} style={styles.cancelBtn}>
-              <Text style={styles.cancelText}>Not Now</Text>
-            </TouchableOpacity>
-          </ScrollView>
+          {Platform.OS === "ios" && (
+            <View style={styles.iosBox}>
+              <Ionicons
+                name="information-circle-outline"
+                size={18}
+                color="#2563EB"
+              />
+
+              <Text style={styles.iosText}>
+                On iPhone, you may need to allow{" "}
+                <Text style={styles.iosBold}>Always</Text> location access to
+                stay online when the app is running in the background.
+              </Text>
+            </View>
+          )}
+
+          {/* ================= REQUIRED ================= */}
+
+          <Text style={styles.requiredText}>
+            Location access is required to go online.
+          </Text>
+
+          {/* ================= PRIMARY BUTTON ================= */}
+
+          <TouchableOpacity
+            style={styles.continueButton}
+            activeOpacity={0.85}
+            onPress={onContinue}
+          >
+            <Text style={styles.continueText}>Continue</Text>
+
+            <Ionicons name="arrow-forward" size={19} color="#FFFFFF" />
+          </TouchableOpacity>
+
+          {/* ================= SECONDARY BUTTON ================= */}
+
+          <TouchableOpacity
+            style={styles.notNowButton}
+            activeOpacity={0.7}
+            onPress={onClose}
+          >
+            <Text style={styles.notNowText}>Not Now</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </Modal>
@@ -82,103 +123,257 @@ export default function LocationDisclosureModal({
 }
 
 const styles = StyleSheet.create({
+  /* =========================================================
+     OVERLAY
+  ========================================================= */
+
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 20,
   },
+
+  /* =========================================================
+     CONTAINER
+  ========================================================= */
 
   container: {
     width: "100%",
-    backgroundColor: "#fff",
+    maxWidth: 420,
+
+    backgroundColor: "#FFFFFF",
+
     borderRadius: 24,
-    padding: 24,
+
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 15,
 
     shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 18,
     shadowOffset: {
       width: 0,
       height: 8,
     },
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
 
-    elevation: 10,
+    elevation: 12,
   },
+
+  /* =========================================================
+     LOCATION ICON
+  ========================================================= */
+
+  iconCircle: {
+    width: 58,
+    height: 58,
+
+    borderRadius: 29,
+
+    backgroundColor: "#EAF7E6",
+
+    alignSelf: "center",
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    marginBottom: 13,
+  },
+
+  /* =========================================================
+     TITLE
+  ========================================================= */
 
   title: {
-    fontSize: 24,
+    fontSize: 21,
+    lineHeight: 27,
+
     fontWeight: "700",
+
     color: "#111827",
-    marginBottom: 16,
+
     textAlign: "center",
+
+    marginBottom: 7,
   },
+
+  /* =========================================================
+     DESCRIPTION
+  ========================================================= */
 
   description: {
-    fontSize: 15,
-    color: "#374151",
-    lineHeight: 24,
-    marginBottom: 18,
-    textAlign: "center",
-  },
-
-  bulletContainer: {
-    marginBottom: 18,
-  },
-
-  bullet: {
-    fontSize: 15,
-    color: "#111827",
-    lineHeight: 24,
-    marginBottom: 10,
-  },
-
-  noteBox: {
-    backgroundColor: "#F9FAFB",
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-
-  noteText: {
-    fontSize: 13,
-    color: "#4B5563",
-    lineHeight: 22,
-  },
-
-  noteText2: {
-    fontSize: 13,
-    color: "#DC2626",
-    lineHeight: 22,
-    marginTop: 10,
-    fontWeight: "600",
-  },
-
-  allowBtn: {
-    marginTop: 24,
-    backgroundColor: "#16A34A",
-    paddingVertical: 15,
-    borderRadius: 16,
-    alignItems: "center",
-  },
-
-  allowText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-
-  cancelBtn: {
-    marginTop: 14,
-    alignItems: "center",
-    paddingVertical: 8,
-  },
-
-  cancelText: {
-    color: "#6B7280",
     fontSize: 14,
+    lineHeight: 20,
+
+    color: "#6B7280",
+
+    textAlign: "center",
+
+    marginHorizontal: 5,
+
+    marginBottom: 16,
+  },
+
+  /* =========================================================
+     INFO BOX
+  ========================================================= */
+
+  infoBox: {
+    backgroundColor: "#F7FAF5",
+
+    borderRadius: 14,
+
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+
+    borderWidth: 1,
+    borderColor: "#E3EDDF",
+
+    gap: 10,
+  },
+
+  /* =========================================================
+     INFO ROW
+  ========================================================= */
+
+  infoRow: {
+    flexDirection: "row",
+
+    alignItems: "center",
+
+    minHeight: 21,
+  },
+
+  infoText: {
+    flex: 1,
+
+    marginLeft: 10,
+
+    fontSize: 13.5,
+    lineHeight: 19,
+
+    color: "#374151",
+
     fontWeight: "500",
+  },
+
+  /* =========================================================
+     IOS INFO
+  ========================================================= */
+
+  iosBox: {
+    flexDirection: "row",
+
+    alignItems: "flex-start",
+
+    backgroundColor: "#EFF6FF",
+
+    borderRadius: 12,
+
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+
+    marginTop: 11,
+
+    borderWidth: 1,
+    borderColor: "#DBEAFE",
+  },
+
+  iosText: {
+    flex: 1,
+
+    marginLeft: 8,
+
+    fontSize: 12.5,
+    lineHeight: 18,
+
+    color: "#475569",
+  },
+
+  iosBold: {
+    fontWeight: "700",
+    color: "#1E40AF",
+  },
+
+  /* =========================================================
+     REQUIRED
+  ========================================================= */
+
+  requiredText: {
+    fontSize: 12,
+
+    lineHeight: 17,
+
+    color: "#B45309",
+
+    textAlign: "center",
+
+    fontWeight: "600",
+
+    marginTop: 12,
+    marginBottom: 11,
+  },
+
+  /* =========================================================
+     CONTINUE BUTTON
+  ========================================================= */
+
+  continueButton: {
+    height: 49,
+
+    borderRadius: 14,
+
+    backgroundColor: "#16A34A",
+
+    flexDirection: "row",
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    paddingHorizontal: 20,
+
+    shadowColor: "#16A34A",
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.18,
+    shadowRadius: 7,
+
+    elevation: 3,
+  },
+
+  continueText: {
+    color: "#FFFFFF",
+
+    fontSize: 15.5,
+
+    fontWeight: "700",
+
+    marginRight: 8,
+  },
+
+  /* =========================================================
+     NOT NOW
+  ========================================================= */
+
+  notNowButton: {
+    height: 38,
+
+    alignItems: "center",
+    justifyContent: "center",
+
+    marginTop: 3,
+  },
+
+  notNowText: {
+    color: "#6B7280",
+
+    fontSize: 13.5,
+
+    fontWeight: "600",
   },
 });

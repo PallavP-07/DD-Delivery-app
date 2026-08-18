@@ -23,7 +23,7 @@ export default function OrdersBottomSheet() {
   const isIncomingOrder = useDeliveryStore((s) => s.isIncomingOrder);
   /* ================= SHEET CONTROL ================= */
 
-  const snapPoints = useMemo(() => ["5%", "25%", "80%"], []);
+  const snapPoints = useMemo(() => ["8%", "25%", "80%"], []);
 
   /* ================= BACKDROP ================= */
   useEffect(() => {

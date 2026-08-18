@@ -6,31 +6,54 @@ const MIN_TIME = 15000;
 let sending = false;
 let lastSentTime = 0;
 
-// keep latest location while API call is running
-let pendingCoords = null;
+/* =========================================================
+   CHECK SERVER UPDATE
+========================================================= */
 
 export const shouldSendLocation = () => {
   return Date.now() - lastSentTime >= MIN_TIME;
 };
 
-const sendLocationToServer = async (coords, source) => {
-  const { profile, updateCurrentLocation } = useAgentStore.getState();
+/* =========================================================
+   SEND LOCATION
+========================================================= */
 
-  const isOnline = profile?.is_online === 1;
+const sendLocationToServer = async (coords, source = "foreground") => {
+  try {
+    const { profile, updateCurrentLocation } = useAgentStore.getState();
 
-  if (!isOnline) {
-    return;
+    if (profile?.is_online !== 1) {
+      console.log("ℹ️ Rider offline - location not sent");
+      return false;
+    }
+
+    if (coords?.latitude == null || coords?.longitude == null) {
+      return false;
+    }
+
+    await updateCurrentLocation({
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+    });
+
+    lastSentTime = Date.now();
+
+    console.log(`📡 ${source.toUpperCase()} LOCATION SENT`, {
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+    });
+
+    return true;
+  } catch (error) {
+    console.log(`❌ ${source.toUpperCase()} LOCATION SEND ERROR:`, error);
+
+    return false;
   }
-
-  await updateCurrentLocation({
-    latitude: coords.latitude,
-    longitude: coords.longitude,
-  });
-
-  lastSentTime = Date.now();
-
-  console.log(`📡 ${source.toUpperCase()} LOCATION SENT`);
 };
+
+/* =========================================================
+   MAIN LOCATION SYNC
+========================================================= */
 
 export const syncLocation = async (coords, source = "foreground") => {
   try {
@@ -38,17 +61,27 @@ export const syncLocation = async (coords, source = "foreground") => {
       return;
     }
 
-    // always update local state
+    /* Always update local location */
+
     useLocationStore.getState().setCurrentLocation(coords);
 
-    // throttle
+    /* Rider must be online */
+
+    const profile = useAgentStore.getState().profile;
+
+    if (profile?.is_online !== 1) {
+      return;
+    }
+
+    /* 15 second throttle */
+
     if (!shouldSendLocation()) {
       return;
     }
 
-    // if already sending, keep latest location
+    /* Prevent duplicate API requests */
+
     if (sending) {
-      pendingCoords = coords;
       return;
     }
 
@@ -56,25 +89,36 @@ export const syncLocation = async (coords, source = "foreground") => {
 
     try {
       await sendLocationToServer(coords, source);
-    } catch (e) {
-      console.log(`${source} send error:`, e);
+    } finally {
+      sending = false;
     }
+  } catch (error) {
+    console.log("❌ LOCATION SYNC ERROR:", error);
 
-    // send latest queued location if available
-    if (pendingCoords) {
-      const latest = pendingCoords;
-
-      pendingCoords = null;
-
-      try {
-        await sendLocationToServer(latest, "queued");
-      } catch (e) {
-        console.log("queued send error:", e);
-      }
-    }
-  } catch (e) {
-    console.log(`${source} sync error:`, e);
-  } finally {
     sending = false;
   }
+};
+
+/* =========================================================
+   RESET
+========================================================= */
+
+export const resetLocationSync = () => {
+  sending = false;
+  lastSentTime = 0;
+
+  console.log("🔄 Location sync reset");
+};
+
+/* =========================================================
+   DEBUG STATUS
+========================================================= */
+
+export const getLocationSyncStatus = () => {
+  return {
+    sending,
+    lastSentTime,
+    secondsSinceLastSend:
+      lastSentTime > 0 ? Math.floor((Date.now() - lastSentTime) / 1000) : null,
+  };
 };

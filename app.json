@@ -15,7 +15,12 @@
       "infoPlist": {
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Allow location for delivery tracking",
         "NSLocationWhenInUseUsageDescription": "Allow location access",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Allow camera access for scanning QR codes",
+        "LSApplicationQueriesSchemes": [
+          "comgooglemaps"
+        ]
+
       }
     },
     "android": {
@@ -55,6 +60,8 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging",
       [
         "expo-image-picker",
         {
@@ -65,7 +72,8 @@
         "expo-location",
         {
           "locationAlwaysAndWhenInUsePermission": "Allow Dear Delivery to access your location for live order tracking and nearby delivery assignment.",
-          "isAndroidBackgroundLocationEnabled": true
+          "isAndroidBackgroundLocationEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
       ],
       "expo-font",
@@ -73,10 +81,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/app-logo-splash.png",
-          "imageWidth": 200,
+          "image": "./assets/images/app-new-logo.png",
+          "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#a4fc7e"
+          "backgroundColor": "#cdffb7"
         }
       ],
             [
