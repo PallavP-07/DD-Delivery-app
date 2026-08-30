@@ -15,10 +15,7 @@ import {
 } from "react-native";
 import * as Location from "expo-location";
 import { LinearGradient } from "expo-linear-gradient";
-import {
-  sendLocationUpdate,
-  useDeliverySocket,
-} from "../../src/service/socket";
+import { useDeliverySocket } from "../../src/service/socket";
 import {
   Colors,
   fontStyle,

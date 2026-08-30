@@ -16,6 +16,7 @@ import {
   Dimensions,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -26,7 +27,7 @@ import {
 } from "react-native";
 import Toast from "react-native-toast-message";
 import FirebaseMessagingService from "../../src/service/pushNotificationService";
-import { getDeviceId } from "../../src/utils/deviceStorage.";
+import { getDeviceId } from "../../src/utils/deviceStorage";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { Keyboard } from "react-native";
 
@@ -36,6 +37,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 const OTP_TIMER = 60;
+
+const agreementText = "By continuing, I agree to ";
+const termsText = "Terms & Conditions";
+const privacyText = "Privacy Policy";
+
+const TERMS_URL = "https://deardabba.com/rider-terms-and-conditions";
+const PRIVACY_URL = "https://deardabba.com/rider-privacy-policy";
 const OtpBasedLoginForm = ({ step, setStep }) => {
   const { t } = useTranslation();
   const phone = useField();
@@ -51,6 +59,21 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
 
   const isPhoneValid = phone.value.length === 10;
   const isOtpComplete = otp.every((d) => d !== "");
+
+  const openExternalLink = async (url) => {
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+      } else {
+        Alert.alert("Unable to open link", "Please try again later.");
+      }
+    } catch (error) {
+      console.error("Failed to open URL:", error);
+      Alert.alert("Unable to open link", "Please try again later.");
+    }
+  };
+
   let RNOtpVerify = null;
 
   if (Platform.OS === "android") {
@@ -346,14 +369,27 @@ const OtpBasedLoginForm = ({ step, setStep }) => {
               onPress={() => setStep("PHONE")}
             />
           </View>
-          <Text style={styles.bottomText}>
-            {t("agree_terms")}
+          <View style={styles.termsContainer}>
+            <Text style={styles.termsText}>{agreementText} </Text>
+
             <TouchableOpacity
-              onPress={() => router.push("/(auth)/termCondition")}
+              activeOpacity={0.7}
+              onPress={() => openExternalLink(TERMS_URL)}
             >
-              <Text style={styles.termCondi}>{t("terms_conditions")}</Text>
+              <Text style={styles.termLink}>{termsText}</Text>
             </TouchableOpacity>
-          </Text>
+
+            <Text style={styles.termsText}> and </Text>
+
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => openExternalLink(PRIVACY_URL)}
+            >
+              <Text style={styles.termLink}>{privacyText}</Text>
+            </TouchableOpacity>
+
+            <Text style={styles.termsText}>.</Text>
+          </View>
         </>
       )}
 
@@ -532,5 +568,26 @@ const styles = StyleSheet.create({
   resendBtn: {
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
+  },
+
+  termsContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 16,
+    paddingHorizontal: 10,
+  },
+  termsText: {
+    fontSize: Typography.small,
+    color: Colors.gray600,
+    fontFamily: fontStyle.regular,
+    textAlign: "center",
+  },
+  termLink: {
+    fontSize: Typography.small,
+    color: Colors.primary,
+    fontFamily: fontStyle.semiBold,
+    textDecorationLine: "underline",
   },
 });

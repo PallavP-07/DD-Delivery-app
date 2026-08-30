@@ -23,6 +23,8 @@ import { usePendingOrderSound } from "../src/hooks/usePendingOrderSound";
 import { useAuthStore } from "../src/store/authStore";
 import "../src/utils/locationTask";
 import TrackingManager from "../src/service/trackingService";
+import { useAppUpdate } from "../src/hooks/useAppUpdate";
+import AppUpdateModal from "../src/components/common/AppUpdateModal";
 
 /* ---------- PERFORMANCE ---------- */
 
@@ -35,7 +37,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const hydrateAuth = useAuthStore((s) => s.hydrate);
-
+  const { updateInfo, closeUpdate } = useAppUpdate();
   const [isConnected, setIsConnected] = useState(true);
 
   const [appReady, setAppReady] = useState(false);
@@ -122,6 +124,14 @@ export default function RootLayout() {
         <TrackingManager />
         <Slot />
         <Toast config={toastConfig} />
+        {updateInfo && (
+          <AppUpdateModal
+            visible={true}
+            forceUpdate={updateInfo.forceUpdate}
+            appUrl={updateInfo.appUrl}
+            onClose={closeUpdate}
+          />
+        )}
       </View>
     </GestureHandlerRootView>
   );
