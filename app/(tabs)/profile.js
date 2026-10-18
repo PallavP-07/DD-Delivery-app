@@ -45,6 +45,7 @@ const ProfileScreen = () => {
   const { toggleOnlineStatus } = useAgentStore();
   const { getProfile, profile, loading } = useAgentStore();
   const BASE_URL = "https://dd-backend.webiknows.cloud/";
+  const { documents: { person_image: profileImage } = {} } = profile || {};
   useEffect(() => {
     getProfile();
   }, []);
@@ -168,7 +169,7 @@ const ProfileScreen = () => {
             {profile?.documents?.person_image ? (
               <Image
                 source={{
-                  uri: `${BASE_URL}${profile?.documents?.person_image}`,
+                  uri: `${process.env.EXPO_PUBLIC_API_URL}/${profileImage?.replace(/\\/g, "/")}`,
                 }}
                 style={styles.avatar}
               />

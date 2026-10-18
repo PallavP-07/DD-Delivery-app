@@ -5,9 +5,11 @@ import BottomSheet, {
   BottomSheetBackdrop,
 } from "@gorhom/bottom-sheet";
 
-import { Colors } from "../../theme";
+import { Colors, fontStyle } from "../../theme";
 import { useDeliveryStore } from "../../store/orderStore";
 import OrderCard from "../Orders/OrderCard"; // ✅ use your real card
+import { Ionicons } from "@expo/vector-icons";
+import LottieView from "lottie-react-native";
 
 export default function OrdersBottomSheet() {
   const bottomSheetRef = useRef(null);
@@ -70,12 +72,41 @@ export default function OrdersBottomSheet() {
         data={pendingOrders}
         extraData={pendingOrders}
         keyExtractor={(item) => String(item.orderId)}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <OrderCard order={item} /> // ✅ REAL CARD
-        )}
+        contentContainerStyle={[
+          styles.list,
+          pendingOrders.length === 0 && styles.emptyListContainer,
+        ]}
+        renderItem={({ item }) => <OrderCard order={item} />}
         ListEmptyComponent={
-          <Text style={styles.empty}>No New Delivery Request</Text>
+          <View style={styles.emptyState}>
+            <View style={styles.emptyAnimationContainer}>
+              <LottieView
+                source={require("../../../assets/lotti-files/online-boy.json")}
+                autoPlay
+                loop
+                resizeMode="contain"
+                style={styles.emptyAnimation}
+              />
+            </View>
+
+            <Text style={styles.emptyTitle}>All caught up!</Text>
+
+            <Text style={styles.emptyDescription}>
+              No delivery requests just yet. Stay online and we'll let you know
+              as soon as a new order comes your way.
+            </Text>
+
+            <View style={styles.waitingHint}>
+              <Ionicons
+                name="notifications-outline"
+                size={17}
+                color={Colors.primary}
+              />
+              <Text style={styles.waitingHintText}>
+                New requests will appear here
+              </Text>
+            </View>
+          </View>
         }
       />
     </BottomSheet>
@@ -88,15 +119,16 @@ const styles = StyleSheet.create({
   bg: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.textLight,
     borderColor: Colors.green500,
     borderWidth: 1.8,
   },
 
   handle: {
     backgroundColor: Colors.darkGreen,
-    width: 50,
+    width: 40,
     marginTop: 5,
+    height: 4,
   },
 
   header: {
@@ -106,7 +138,8 @@ const styles = StyleSheet.create({
 
   title: {
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
   },
 
   list: {
@@ -117,5 +150,90 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 20,
     color: "#999",
+  },
+
+  emptyListContainer: {
+    flexGrow: 1,
+    justifyContent: "center",
+  },
+
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 28,
+  },
+
+  emptyAnimationContainer: {
+    width: 200,
+    height: 200,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+
+  emptyAnimation: {
+    width: 200,
+    height: 200,
+  },
+
+  onlineBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#EAF8EF",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginTop: 4,
+    marginBottom: 14,
+    gap: 7,
+  },
+
+  onlineDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#22A45A",
+  },
+
+  onlineBadgeText: {
+    fontSize: 10,
+    fontFamily: fontStyle.semiBold,
+    letterSpacing: 1,
+    color: "#188447",
+  },
+
+  emptyTitle: {
+    fontSize: 21,
+    fontFamily: fontStyle.semiBold,
+    color: Colors.textDark,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+
+  emptyDescription: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: "#777",
+    textAlign: "center",
+    maxWidth: 300,
+  },
+
+  waitingHint: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: "#F4F8F5",
+  },
+
+  waitingHintText: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: Colors.primary,
   },
 });

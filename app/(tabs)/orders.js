@@ -78,7 +78,7 @@ const Orders = () => {
   const [localOnline, setLocalOnline] = useState(null);
   const [showDisclosure, setShowDisclosure] = useState(false);
   const [locationModal, setLocationModal] = useState(false);
-
+  const { documents: { person_image: profileImage } = {} } = profile || {};
   const lastCheckRef = useRef(0);
   useEffect(() => {
     const syncOnlineState = async () => {
@@ -259,20 +259,9 @@ const Orders = () => {
 
         const fg = await Location.getForegroundPermissionsAsync();
 
-        /*
-         * IMPORTANT:
-         *
-         * Background permission is NOT required
-         * to stay online.
-         */
-
         setLocationEnabled(enabled);
         setHasLocationAccess(fg.granted);
         setPermissionChecked(true);
-
-        /* =========================
-         IF RIDER IS ONLINE
-      ========================= */
 
         if (isOnline && fg.granted && enabled) {
           const running = await isTrackingRunning();
@@ -328,19 +317,9 @@ const Orders = () => {
       setShowDisclosure(false);
       setLoading(true);
 
-      /* =========================================
-       CHECK LOCATION PERMISSIONS
-    ========================================= */
-
       const permission = await checkAndRequestPermission();
 
       console.log("📍 PERMISSION RESULT:", JSON.stringify(permission, null, 2));
-
-      /* =========================================
-       FOREGROUND PERMISSION
-       
-       THIS IS REQUIRED TO GO ONLINE
-    ========================================= */
 
       if (!permission.foreground) {
         setHasLocationAccess(false);
@@ -479,64 +458,80 @@ const Orders = () => {
             <View style={styles.userRow}>
               <View style={styles.userInfo}>
                 <Image
-                  source={{ uri: "https://i.pravatar.cc/300/" }}
+                  source={{
+                    uri: `${process.env.EXPO_PUBLIC_API_URL}/${profileImage?.replace(/\\/g, "/")}`,
+                  }}
                   style={styles.avatar}
                 />
                 <View>
                   <Text style={styles.name}>
                     {profile?.personal_info?.full_name || "User"}
                   </Text>
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: "#eee",
+                      fontFamily: fontStyle.regular,
+                    }}
+                  >
+                    Partner ID: {profile?.id || "0000"}
+                  </Text>
                   <Text style={styles.sub}>
                     {orderHistory?.length || 0} Total Delivered
                   </Text>
                 </View>
               </View>
-
-              <TouchableOpacity style={styles.sos} onPress={handleSOS}>
-                <Text style={styles.sosText}>SOS</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.switchWrapper}>
-              <OnlineToggle
-                isOnline={isOnline}
-                onToggle={async () => {
-                  const next = !localOnline;
-                  if (next === false && activeOrders?.length > 0) {
-                    Toast.show({
-                      type: "info",
-                      text1: "Cannot go offline",
-                      text2:
-                        "You have active orders. Please complete them before going offline.",
-                    });
-                    return;
-                  }
-                  // ONLINE
-                  if (next) {
-                    setShowDisclosure(true);
-                    return;
-                  }
-                  if (changingStatus) {
-                    return;
-                  }
-                  setChangingStatus(true);
-                  // OFFLINE
-
-                  try {
-                    await toggleOnlineStatus(false);
-
-                    await setTrackingState(false);
-
-                    resetLocationSync();
-
-                    setLocalOnline(false);
-                  } catch (e) {
-                    console.log("OFFLINE ERROR:", e);
-                  } finally {
-                    setChangingStatus(false);
-                  }
+              <View
+                style={{
+                  alignItems: "flex-end",
+                  gap: 12,
                 }}
-              />
+              >
+                <TouchableOpacity style={styles.sos} onPress={handleSOS}>
+                  <Text style={styles.sosText}>SOS</Text>
+                </TouchableOpacity>
+                <View style={styles.switchWrapper}>
+                  <OnlineToggle
+                    isOnline={isOnline}
+                    onToggle={async () => {
+                      const next = !localOnline;
+                      if (next === false && activeOrders?.length > 0) {
+                        Toast.show({
+                          type: "info",
+                          text1: "Cannot go offline",
+                          text2:
+                            "You have active orders. Please complete them before going offline.",
+                        });
+                        return;
+                      }
+                      // ONLINE
+                      if (next) {
+                        setShowDisclosure(true);
+                        return;
+                      }
+                      if (changingStatus) {
+                        return;
+                      }
+                      setChangingStatus(true);
+                      // OFFLINE
+
+                      try {
+                        await toggleOnlineStatus(false);
+
+                        await setTrackingState(false);
+
+                        resetLocationSync();
+
+                        setLocalOnline(false);
+                      } catch (e) {
+                        console.log("OFFLINE ERROR:", e);
+                      } finally {
+                        setChangingStatus(false);
+                      }
+                    }}
+                  />
+                </View>
+              </View>
             </View>
           </LinearGradient>
           {isInsuranceRequired && !isInsuranceFilled && showBanner && (
@@ -746,11 +741,19 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    paddingTop: 20,
+    paddingTop: 16,
     paddingHorizontal: 16,
     paddingBottom: 20,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
 
   userRow: {
@@ -761,7 +764,7 @@ const styles = StyleSheet.create({
 
   userInfo: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 10,
   },
 
@@ -769,25 +772,31 @@ const styles = StyleSheet.create({
     width: isTablet ? 60 : 48,
     height: isTablet ? 60 : 48,
     borderRadius: 50,
+    borderWidth: 2,
+    borderColor: "#438d2c",
   },
 
   name: {
     fontSize: isTablet ? 20 : Typography.body,
     color: "#fff",
     fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
   sub: {
     fontSize: Typography.small,
     color: "#eee",
     fontFamily: fontStyle.regular,
+    includeFontPadding: false,
   },
 
   sos: {
     backgroundColor: "#ff3b30",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 6,
+    width: 60,
+    alignItems: "center",
   },
   lottie: {
     width: 220,
@@ -798,6 +807,8 @@ const styles = StyleSheet.create({
   sosText: {
     color: "#fff",
     fontSize: 12,
+    fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
   switchWrapper: {
@@ -810,6 +821,8 @@ const styles = StyleSheet.create({
   statusText: {
     marginLeft: 8,
     color: "#fff",
+    fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
   scroll: {

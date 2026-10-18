@@ -14,11 +14,16 @@ import * as SecureStore from "expo-secure-store";
 import Toast from "react-native-toast-message";
 import i18n from "../../src/i18n";
 
-import { Colors, Spacing, Typography, fontStyle } from "../../src/theme";
+import { Colors, fontStyle } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { router } from "expo-router";
 import { useAgentStore } from "../../src/store/agentStore";
+import {
+  getNotificationStatus,
+  updateNotificationStatus,
+} from "../../src/api/agentApi";
+import ConfirmModal from "../../src/components/ui/ConfirmModel";
 
 const LANGUAGES = [
   { label: "English", native: "English", value: "en" },
@@ -41,12 +46,40 @@ const AppSetting = () => {
   const [languageOpen, setLanguageOpen] = useState(false);
 
   const [mute, setMute] = useState(false);
+  const [showMuteModal, setShowMuteModal] = useState(false);
+  const [updatingMute, setUpdatingMute] = useState(false);
   const [language, setLanguage] = useState("en");
   const { getProfile, profile } = useAgentStore();
 
   useEffect(() => {
     getProfile();
   }, []);
+
+  useEffect(() => {
+    loadNotificationStatus();
+  }, []);
+
+  const loadNotificationStatus = async () => {
+    try {
+      const response = await getNotificationStatus();
+      console.log("Notification status response:", response);
+
+      const result = response?.data?.data ?? response?.data;
+
+      setMute(Number(result?.is_notification_mute) === 1);
+    } catch (error) {
+      console.error(
+        "Failed to fetch notification status:",
+        error?.response?.data || error?.message,
+      );
+
+      Toast.show({
+        type: "error",
+        text1: "Error",
+        text2: "Unable to load notification settings.",
+      });
+    }
+  };
   useEffect(() => {
     const loadLanguage = async () => {
       const saved = await SecureStore.getItemAsync("LANGUAGE");
@@ -100,6 +133,62 @@ const AppSetting = () => {
     return `•••• ${acc.slice(-4)}`;
   };
 
+  const handleMuteToggle = (value) => {
+    if (updatingMute) return;
+
+    if (value) {
+      // Ask for confirmation only when enabling mute.
+      setShowMuteModal(true);
+    } else {
+      // Unmuting does not need confirmation.
+      handleUpdateMute(false);
+    }
+  };
+
+  const handleConfirmMute = async () => {
+    setShowMuteModal(false);
+    await handleUpdateMute(true);
+  };
+
+  const handleUpdateMute = async (shouldMute) => {
+    if (updatingMute) return;
+
+    const previousMute = mute;
+
+    try {
+      setUpdatingMute(true);
+
+      const response = await updateNotificationStatus({
+        is_notification_mute: shouldMute ? 1 : 0,
+      });
+
+      // Update the UI after the API succeeds.
+      setMute(shouldMute);
+
+      Toast.show({
+        type: "success",
+        text1: "Success",
+        text2: shouldMute
+          ? "Notifications muted successfully."
+          : "Notifications enabled successfully.",
+      });
+    } catch (error) {
+      setMute(previousMute);
+
+      console.error(
+        "Failed to update notification status:",
+        error?.response?.data || error?.message,
+      );
+
+      Toast.show({
+        type: "error",
+        text1: "Update Failed",
+        text2: "Unable to update notification settings. Please try again.",
+      });
+    } finally {
+      setUpdatingMute(false);
+    }
+  };
   return (
     <GradientScreen>
       <CommonHeader title={"Settings"} onBackPress={() => router.back()} />
@@ -236,13 +325,37 @@ const AppSetting = () => {
           )}
         </View>
 
-        {/* MUTE */}
+        {/* MUTE NOTIFICATIONS */}
         <View style={styles.section}>
           <View style={styles.switchRow}>
             <Text style={styles.title}>{t("mute_notifications")}</Text>
-            <Switch value={mute} onValueChange={setMute} />
+
+            {updatingMute ? (
+              <ActivityIndicator size="small" color={Colors.primary} />
+            ) : (
+              <Switch
+                value={mute}
+                onValueChange={handleMuteToggle}
+                disabled={updatingMute}
+                trackColor={{
+                  false: "#D1D5DB",
+                  true: Colors.primary,
+                }}
+              />
+            )}
           </View>
         </View>
+
+        <ConfirmModal
+          visible={showMuteModal}
+          image={require("../../assets/png/mute-notification.png")}
+          title="Mute Notifications?"
+          description="Are you sure you want to mute notifications? You may stop receiving important updates."
+          confirmText="Yes, Mute"
+          cancelText="Cancel"
+          onConfirm={handleConfirmMute}
+          onCancel={() => setShowMuteModal(false)}
+        />
       </ScrollView>
     </GradientScreen>
   );

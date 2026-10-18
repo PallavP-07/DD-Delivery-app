@@ -170,7 +170,7 @@ const GigsScreen = () => {
 
       <View style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 80 }}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: "100%",
     paddingHorizontal: 16,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.textLight,
   },
 
   bookBtn: {

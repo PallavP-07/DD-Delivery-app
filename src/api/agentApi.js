@@ -33,3 +33,12 @@ export const agentApi = {
 export const getAppVersion = async () => {
   return await api.get(ENDPOINTS.GET_APP_VERSION);
 };
+
+export const getNotificationStatus = async () => {
+  return await api.get(ENDPOINTS.GET_NOTIFICATION_STATUS);
+};
+
+export const updateNotificationStatus = async (data) => {
+  console.log("updateNotificationStatus data", data);
+  return await api.patch(ENDPOINTS.UPDATE_NOTIFICATION_STATUS, data);
+};

@@ -92,4 +92,6 @@ export const ENDPOINTS = {
     CLAIM_INCENTIVE: `${BASE}/incentives/claim`,
   },
   GET_APP_VERSION: "/api/app-versions?app_for=rider",
+  GET_NOTIFICATION_STATUS: `/api/notification/mute-status/delivery`,
+  UPDATE_NOTIFICATION_STATUS: `/api/notification/mute/delivery`,
 };
