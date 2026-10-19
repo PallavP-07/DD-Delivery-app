@@ -2,9 +2,9 @@
   "expo": {
     "name": "Rider App",
     "slug": "rider-app",
-    "version": "1.0.14",
+    "version": "1.0.15",
     "orientation": "portrait",
-    "icon": "./assets/images/dark_orange_enhanced.png",
+    "icon": "./assets/images/dd_rider.png",
     "scheme": "riderapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -13,10 +13,7 @@
       "bundleIdentifier": "com.dd.apprider",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Allow location for delivery tracking",
-        "NSLocationWhenInUseUsageDescription": "Allow location access",
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "Allow camera access for scanning QR codes",
         "LSApplicationQueriesSchemes": [
           "comgooglemaps"
         ]
@@ -62,20 +59,24 @@
       "expo-secure-store",
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
-      [
-        "expo-image-picker",
-        {
-          "cameraPermission": "Allow Rider App to access your camera"
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationAlwaysAndWhenInUsePermission": "Allow Dear Delivery to access your location for live order tracking and nearby delivery assignment.",
-          "isAndroidBackgroundLocationEnabled": true,
-          "isIosBackgroundLocationEnabled": true
-        }
-      ],
+  [
+  "expo-image-picker",
+  {
+    "photosPermission": "Allow $(PRODUCT_NAME) to access your photos so you can select and upload delivery-related images.",
+    "cameraPermission": "Allow $(PRODUCT_NAME) to use your camera to scan QR codes and capture delivery-related photos."
+  }
+],
+   [
+    "expo-location",
+    {
+      "locationWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location to provide live delivery tracking and update your location while you are completing a delivery.",
+
+      "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location for live delivery tracking while you are completing a delivery, including when the app is running in the background.",
+
+      "isAndroidBackgroundLocationEnabled": true,
+      "isIosBackgroundLocationEnabled": true
+    }
+  ],
       "expo-font",
       "expo-localization",
       [
