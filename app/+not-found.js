@@ -2,6 +2,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import GradientScreen from "../src/components/layout/ScreenLayout";
 import { useTranslation } from "react-i18next";
+import { Colors } from "../src/theme";
 
 export default function NotFoundScreen() {
   const router = useRouter();
@@ -42,7 +43,7 @@ export default function NotFoundScreen() {
           onPress={() => router.replace("/")}
           style={{
             marginTop: 20,
-            backgroundColor: "#2563EB",
+            backgroundColor: Colors.primary,
             paddingHorizontal: 18,
             paddingVertical: 12,
             borderRadius: 12,

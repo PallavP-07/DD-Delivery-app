@@ -25,6 +25,7 @@ import "../src/utils/locationTask";
 import TrackingManager from "../src/service/trackingService";
 import { useAppUpdate } from "../src/hooks/useAppUpdate";
 import AppUpdateModal from "../src/components/common/AppUpdateModal";
+import { useAgentStore } from "../src/store/agentStore";
 
 /* ---------- PERFORMANCE ---------- */
 
@@ -43,6 +44,15 @@ export default function RootLayout() {
   const [appReady, setAppReady] = useState(false);
 
   const [showCustomSplash, setShowCustomSplash] = useState(true);
+
+  const token = useAuthStore((s) => s.token);
+  const clearAgentData = useAgentStore((s) => s.clearAgentData);
+
+  useEffect(() => {
+    if (!token) {
+      clearAgentData();
+    }
+  }, [token, clearAgentData]);
 
   /* ---------- FONTS ---------- */
 
@@ -70,12 +80,13 @@ export default function RootLayout() {
   /* ---------- APP BOOT ---------- */
 
   useEffect(() => {
-    const prepare = async () => {
+    let active = true;
+
+    async function prepare() {
+      if (!fontsLoaded) return;
+
       try {
-        if (!fontsLoaded) return;
-
         await hydrateAuth?.();
-
         await initI18n();
 
         const firstLaunch = await SecureStore.getItemAsync("FIRST_LAUNCH");
@@ -83,20 +94,24 @@ export default function RootLayout() {
         if (!firstLaunch) {
           await SecureStore.setItemAsync("FIRST_LAUNCH", "DONE");
         }
-
-        /* HIDE EXPO SPLASH IMMEDIATELY */
-        setAppReady(true);
-
-        setTimeout(async () => {
-          await SplashScreen.hideAsync();
-        }, 50);
-      } catch (e) {
-        console.log(e);
+      } catch (error) {
+        console.log("App startup error:", error);
+      } finally {
+        if (active) {
+          setAppReady(true);
+          SplashScreen.hideAsync().catch((error) => {
+            console.log("Splash hide error:", error);
+          });
+        }
       }
-    };
+    }
 
     prepare();
-  }, [fontsLoaded]);
+
+    return () => {
+      active = false;
+    };
+  }, [fontsLoaded, hydrateAuth]);
 
   /* ---------- WAIT ---------- */
 

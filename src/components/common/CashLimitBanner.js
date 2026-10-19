@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Colors, fontStyle, Radius } from "../../theme";
 
 const CashLimitBanner = ({ current = 0, max = 2000, onPress }) => {
   const percent = max > 0 ? current / max : 0;
@@ -48,7 +49,7 @@ const CashLimitBanner = ({ current = 0, max = 2000, onPress }) => {
     >
       {/* ICON */}
       <View style={[styles.iconBox, { backgroundColor: text + "20" }]}>
-        <Ionicons name={icon} size={18} color={text} />
+        <Ionicons name={icon} size={14} color={text} />
       </View>
 
       {/* CONTENT */}
@@ -58,9 +59,7 @@ const CashLimitBanner = ({ current = 0, max = 2000, onPress }) => {
           <Text style={styles.max}> / ₹{formatAmount(max)}</Text>
         </Text>
 
-        <Text style={[styles.message, { color: text }]}>
-          {message}
-        </Text>
+        <Text style={[styles.message, { color: text }]}>{message}</Text>
 
         {/* PROGRESS */}
         <View style={styles.progressBg}>
@@ -78,8 +77,8 @@ const CashLimitBanner = ({ current = 0, max = 2000, onPress }) => {
 
       {/* CTA */}
       <View style={styles.cta}>
-        <Text style={[styles.ctaText, { color: text }]}>{cta}</Text>
-        <Ionicons name="chevron-forward" size={16} color={text} />
+        {/* <Text style={[styles.ctaText, { color: text }]}>{cta}</Text> */}
+        <Ionicons name="chevron-forward" size={24} color={text} />
       </View>
     </TouchableOpacity>
   );
@@ -100,38 +99,42 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 14,
-    borderRadius: 16,
+    padding: 12,
+    borderRadius: Radius.lg,
+    elevation: 2,
   },
 
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 24,
+    height: 24,
+    borderRadius: Radius.round,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
   },
 
   amount: {
-    fontSize: 14,
-    fontWeight: "700",
+    fontSize: 12,
+    fontFamily: fontStyle.medium,
+    includeFontPadding: false,
   },
 
   max: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: "#6B7280",
+    fontSize: 12,
+
+    fontFamily: fontStyle.medium,
+    includeFontPadding: false,
+    color: Colors.gray600,
   },
 
   message: {
-    fontSize: 12,
+    fontSize: 11,
     marginTop: 2,
     opacity: 0.9,
   },
 
   progressBg: {
-    height: 4,
+    height: 3,
     backgroundColor: "#E5E7EB",
     borderRadius: 10,
     marginTop: 6,

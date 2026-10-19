@@ -218,12 +218,12 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#F9FAFB",
-    borderRadius: 16,
+    backgroundColor: Colors.textLight,
+    borderRadius: 12,
     padding: 16,
     marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderWidth: 0.8,
+    borderColor: Colors.gray200,
   },
 
   rowBetween: {
@@ -234,49 +234,58 @@ const styles = StyleSheet.create({
   addressTitle: {
     fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
   time: {
-    fontSize: Typography.small,
+    fontSize: Typography.tiny,
     color: Colors.darkGreen,
+    includeFontPadding: false,
   },
 
   address: {
     marginTop: 4,
-    fontSize: Typography.small,
-    color: "#6B7280",
+    fontSize: Typography.tiny,
+    color: Colors.gray500,
+    includeFontPadding: false,
   },
 
   divider: {
     height: 1,
     marginVertical: 10,
-    borderWidth: 1,
-    borderColor: Colors.gray300,
+    borderWidth: 0.8,
+    borderColor: Colors.gray200,
     borderStyle: "dashed",
   },
 
   name: {
-    fontSize: Typography.body,
+    fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
+
+    lineHeight: 18,
   },
 
   items: {
-    fontSize: Typography.small,
-    color: "#6B7280",
+    fontSize: Typography.tiny,
+    color: Colors.gray500,
+    marginTop: 4,
+    includeFontPadding: false,
   },
 
   orderId: {
     fontSize: Typography.small,
-    color: "#6B7280",
+    color: Colors.gray700,
+    fontFamily: fontStyle.medium,
+    includeFontPadding: false,
   },
 
   amount: {
-    fontSize: Typography.body,
-    fontFamily: fontStyle.bold,
+    fontSize: Typography.small,
+    fontFamily: fontStyle.semiBold,
     color: Colors.primary,
+    includeFontPadding: false,
   },
 
-  /* skeleton */
   skeletonLine: {
     height: 12,
     backgroundColor: "#E5E7EB",

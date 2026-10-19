@@ -19,6 +19,9 @@ export const useAuthStore = create((set, get) => ({
   currentScreen: null,
   onboardingSteps: {},
   uiFlags: {},
+  appStatusFetched: false,
+  appStatusLoading: false,
+  appStatusError: null,
 
   /* ================= AUTH READY ================= */
   isAuthReady: () => {
@@ -39,6 +42,13 @@ export const useAuthStore = create((set, get) => ({
           user: null,
           hydrated: true,
           profileFetched: true,
+          appStatus: null,
+          currentScreen: null,
+          onboardingSteps: {},
+          uiFlags: {},
+          appStatusFetched: false,
+          appStatusLoading: false,
+          appStatusError: null,
         });
         return;
       }
@@ -47,6 +57,9 @@ export const useAuthStore = create((set, get) => ({
         token,
         hydrated: true,
         profileFetched: false,
+        appStatusFetched: false,
+        appStatusLoading: false,
+        appStatusError: null,
       });
     } catch (e) {
       console.log("Hydrate error:", e);
@@ -61,7 +74,13 @@ export const useAuthStore = create((set, get) => ({
   },
 
   /* ================= FETCH APP STATUS ================= */
+
   fetchAppStatus: async () => {
+    set({
+      appStatusLoading: true,
+      appStatusError: null,
+    });
+
     try {
       const res = await authApi.getStatusOfOnboard();
       const data = res?.data ?? res;
@@ -73,6 +92,9 @@ export const useAuthStore = create((set, get) => ({
         onboardingSteps: data?.onboarding?.steps || {},
         uiFlags: data?.ui_flags || {},
         profileFetched: true,
+        appStatusFetched: true,
+        appStatusLoading: false,
+        appStatusError: null,
       });
 
       return data;
@@ -88,16 +110,15 @@ export const useAuthStore = create((set, get) => ({
         String(message).toLowerCase().includes("session expired")
       ) {
         await get().logout();
-        throw new Error("Session expired");
+        throw new Error("SESSION_EXPIRED");
       }
 
+      // Keep the request retryable.
       set({
-        appStatus: null,
-        user: null,
-        currentScreen: null,
-        onboardingSteps: {},
-        uiFlags: {},
-        profileFetched: true,
+        appStatusFetched: false,
+        appStatusLoading: false,
+        appStatusError: message,
+        profileFetched: false,
       });
 
       return { error: true, message };
@@ -196,6 +217,9 @@ export const useAuthStore = create((set, get) => ({
 
       hydrated: true,
       profileFetched: false,
+      appStatusFetched: false,
+      appStatusLoading: false,
+      appStatusError: null,
 
       appStatus: null,
       currentScreen: null,

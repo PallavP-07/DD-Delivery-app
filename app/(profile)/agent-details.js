@@ -1,12 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
   Image,
   ScrollView,
   TouchableOpacity,
+  Pressable,
+  Modal,
   StyleSheet,
   ActivityIndicator,
+  StatusBar,
+  RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -14,22 +18,26 @@ import { router } from "expo-router";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useAgentStore } from "../../src/store/agentStore";
-import { Colors } from "../../src/theme";
+import { Colors, Radius } from "../../src/theme";
 
 /* ---------------- HELPERS ---------------- */
 
 const showValue = (value) => {
-  if (value === null || value === undefined) return null;
+  if (value === null || value === undefined || value === "") return null;
 
-  const text = String(value).trim();
-  return text ? text : null;
+  if (typeof value === "string" && !value.trim()) return null;
+
+  return String(value).trim();
 };
+
+const displayValue = (value, fallback = "Not provided") =>
+  showValue(value) || fallback;
+
+const getStatus = (value) => value === true || Number(value) === 1;
 
 const formatDate = (value) => {
   if (!value) return null;
 
-  // Preserve the date represented in the ISO string rather than
-  // shifting a date-only value across time zones.
   const match =
     typeof value === "string" ? value.match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
 
@@ -49,78 +57,109 @@ const formatDate = (value) => {
   });
 };
 
-const getStatus = (value) => value === true || Number(value) === 1;
+const formatLabel = (value) => {
+  if (!value) return "";
+
+  return String(value)
+    .replace(/[_-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const formatList = (value) => {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) =>
+        typeof item === "object" && item !== null ? item.name : item,
+      )
+      .filter((item) => showValue(item))
+      .join(", ");
+  }
+
+  return showValue(value);
+};
 
 const getProfileImageUri = (path) => {
   if (!path || typeof path !== "string") return null;
 
-  const normalized = path.replace(/\\/g, "/");
+  const normalized = path.trim().replace(/\\/g, "/");
 
   if (/^https?:\/\//i.test(normalized)) return normalized;
 
   const apiUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
+
   if (!apiUrl) return null;
 
   const serverUrl = apiUrl.replace(/\/api$/i, "");
+
   return `${serverUrl}/${normalized.replace(/^\/+/, "")}`;
 };
 
 const buildAddress = (address = {}) => {
-  const building = showValue(address.building_complex_name);
-  const room = showValue(address.room);
-  const floor = showValue(address.floor);
-  const landmark = showValue(address.landmark);
-  const pincode = showValue(address.pin_code);
-
   const parts = [
-    building,
-    room ? `Room ${room}` : null,
-    floor ? `${floor} Floor` : null,
-    landmark,
+    showValue(address.building_complex_name),
+    address.room ? `Room ${address.room}` : null,
+    address.floor ? `${formatLabel(address.floor)} Floor` : null,
+    showValue(address.landmark),
+    showValue(address.city),
+    showValue(address.pin_code),
   ].filter(Boolean);
-
-  if (pincode) parts.push(pincode);
 
   return [...new Set(parts)].join(", ");
 };
 
+const maskAccount = (value) => {
+  const account = showValue(value);
+
+  if (!account) return null;
+
+  if (account.length <= 4) return "••••";
+
+  return `•••• ${account.slice(-4)}`;
+};
+
 /* ---------------- SMALL COMPONENTS ---------------- */
 
-const StatusBadge = ({ text, success }) => (
-  <View
-    style={[
-      styles.statusBadge,
-      success ? styles.successBadge : styles.pendingBadge,
-    ]}
-  >
+const StatusBadge = ({
+  value,
+  successLabel = "Verified",
+  pendingLabel = "Pending",
+}) => {
+  const success = getStatus(value);
+
+  return (
     <View
       style={[
-        styles.statusDot,
-        { backgroundColor: success ? "#16A34A" : "#D97706" },
+        styles.badge,
+        success ? styles.badgeSuccess : styles.badgePending,
       ]}
-    />
-    <Text
-      style={[styles.statusText, { color: success ? "#15803D" : "#B45309" }]}
     >
-      {text}
-    </Text>
-  </View>
-);
+      <View
+        style={[
+          styles.badgeDot,
+          { backgroundColor: success ? "#15803D" : "#D97706" },
+        ]}
+      />
+      <Text
+        style={[styles.badgeText, { color: success ? "#15803D" : "#B45309" }]}
+      >
+        {success ? successLabel : pendingLabel}
+      </Text>
+    </View>
+  );
+};
 
-const InfoItem = ({ label, value, icon }) => (
+const InfoItem = ({ label, value, fallback = "Not provided" }) => (
   <View style={styles.infoItem}>
-    {icon ? (
-      <Ionicons name={icon} size={15} color="#84918A" style={styles.infoIcon} />
-    ) : null}
-
     <Text style={styles.infoLabel}>{label}</Text>
-    <Text style={styles.infoValue} numberOfLines={3} selectable>
-      {showValue(value) || "Not provided"}
+    <Text style={styles.infoValue} selectable>
+      {displayValue(value, fallback)}
     </Text>
   </View>
 );
 
-const Section = ({ title, icon, isOpen, onPress, children }) => (
+const Section = ({ title, subtitle, isOpen, onPress, children, rightText }) => (
   <View style={styles.section}>
     <TouchableOpacity
       style={styles.sectionHeader}
@@ -129,31 +168,66 @@ const Section = ({ title, icon, isOpen, onPress, children }) => (
       accessibilityRole="button"
       accessibilityState={{ expanded: isOpen }}
     >
-      <View style={styles.sectionIcon}>
-        <Ionicons name={icon} size={19} color={Colors.primary} />
+      <View style={styles.sectionHeading}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {subtitle ? (
+          <Text style={styles.sectionSubtitle}>{subtitle}</Text>
+        ) : null}
       </View>
 
-      <Text style={styles.sectionTitle}>{title}</Text>
+      {rightText ? (
+        <Text style={styles.sectionRightText}>{rightText}</Text>
+      ) : null}
 
-      <View style={styles.chevron}>
-        <Ionicons
-          name={isOpen ? "chevron-up" : "chevron-down"}
-          size={18}
-          color="#64748B"
-        />
-      </View>
+      <Ionicons
+        name={isOpen ? "chevron-up" : "chevron-down"}
+        size={18}
+        color="#64748B"
+      />
     </TouchableOpacity>
 
     {isOpen && <View style={styles.sectionBody}>{children}</View>}
   </View>
 );
 
-const EmptyState = ({ text }) => (
-  <View style={styles.emptyState}>
-    <Ionicons name="information-circle-outline" size={20} color="#94A3B8" />
-    <Text style={styles.emptyText}>{text}</Text>
-  </View>
+const EmptyState = ({ text = "No information available" }) => (
+  <Text style={styles.emptyText}>{text}</Text>
 );
+
+const DocumentRow = ({ label, path, onPreview }) => {
+  const uploaded = Boolean(showValue(path));
+
+  return (
+    <View style={styles.documentRow}>
+      <View style={styles.documentMain}>
+        <Text style={styles.documentName}>{label}</Text>
+        <Text
+          style={[
+            styles.documentStatus,
+            { color: uploaded ? "#15803D" : "#94A3B8" },
+          ]}
+        >
+          {uploaded ? "Uploaded" : "Not uploaded"}
+        </Text>
+      </View>
+
+      {uploaded ? (
+        <TouchableOpacity
+          style={styles.previewButton}
+          onPress={() => onPreview(label, path)}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={`Preview ${label}`}
+        >
+          <Ionicons name="eye-outline" size={16} color={Colors.primary} />
+          <Text style={styles.previewText}>Preview</Text>
+        </TouchableOpacity>
+      ) : (
+        <Text style={styles.notAvailable}>—</Text>
+      )}
+    </View>
+  );
+};
 
 /* ---------------- MAIN SCREEN ---------------- */
 
@@ -162,30 +236,42 @@ const AgentDetailScreen = () => {
 
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(!profile);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
+  const loadProfile = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
 
-    const load = async () => {
+      setLoadError(false);
+
       try {
-        setLoadError(false);
         await getProfile();
       } catch (error) {
-        console.error("Failed to load profile:", error);
-        if (mounted) setLoadError(true);
+        console.error("Failed to load agent profile:", error);
+        setLoadError(true);
       } finally {
-        if (mounted) setLoading(false);
+        setLoading(false);
+        setRefreshing(false);
       }
-    };
+    },
+    [getProfile],
+  );
 
-    load();
-
-    return () => {
-      mounted = false;
-    };
-  }, [getProfile]);
+  useEffect(() => {
+    if (!profile) {
+      loadProfile();
+    } else {
+      setLoading(false);
+    }
+  }, [profile, loadProfile]);
 
   const toggleSection = (index) => {
     setActive((current) => (current === index ? null : index));
@@ -195,53 +281,68 @@ const AgentDetailScreen = () => {
   const address = profile?.address || {};
   const documents = profile?.documents || {};
   const vehicle = profile?.vehicle || {};
-  const kit = Array.isArray(profile?.kit) ? profile.kit : [];
+  const insurance = profile?.health_insurance || {};
+  const payment = profile?.payment || {};
 
-  const imageUri = getProfileImageUri(documents.person_image);
+  const kit = Array.isArray(profile?.kit) ? profile.kit : [];
+  const contacts = Array.isArray(profile?.emergency_contacts)
+    ? profile.emergency_contacts
+    : [];
+  const onboardingSteps = Array.isArray(profile?.onboarding_steps)
+    ? profile.onboarding_steps
+    : [];
+
+  const imageUri = useMemo(
+    () => getProfileImageUri(documents.person_image),
+    [documents.person_image],
+  );
+
   const name = showValue(personal.full_name) || "Agent Profile";
   const phone =
-    showValue(personal.mobile_no) || showValue(profile?.mobile_number);
+    showValue(personal.mobile_no) ||
+    showValue(personal.whatsApp_number) ||
+    showValue(profile?.mobile_number);
 
   const addressText = buildAddress(address);
-  const agentVerified = getStatus(profile?.is_verified);
-  const docsVerified = getStatus(documents.docs_verified);
 
-  const personalItems = [
-    {
-      label: "Date of birth",
-      value: formatDate(personal.DOB),
-      icon: "calendar-outline",
-    },
-    {
-      label: "Age",
-      value: personal.age ? `${personal.age} years` : null,
-      icon: "hourglass-outline",
-    },
-    {
-      label: "Gender",
-      value: personal.gender,
-      icon: "person-outline",
-    },
-    {
-      label: "City",
-      value: personal.city,
-      icon: "location-outline",
-    },
-    {
-      label: "Email",
-      value: personal.email,
-      icon: "mail-outline",
-    },
-    {
-      label: "Delivery type",
-      value: personal.delivery_type
-        ?.split(",")
-        .map((item) => item.trim())
-        .filter(Boolean)
-        .join(" · "),
-      icon: "briefcase-outline",
-    },
-  ];
+  const assignedKit = kit.filter((item) => getStatus(item.selected)).length;
+
+  const completedSteps = onboardingSteps.filter((step) =>
+    getStatus(step.is_completed),
+  ).length;
+
+  const totalStars = onboardingSteps.reduce(
+    (total, step) => total + (Number(step.stars_earned) || 0),
+    0,
+  );
+
+  const totalDocuments = [
+    documents.aadhaar_front,
+    documents.aadhaar_back,
+    documents.pan_card,
+    documents.driving_licence,
+    documents.person_image,
+  ].filter((item) => showValue(item)).length;
+
+  const openPreview = (label, path) => {
+    const uri = getProfileImageUri(path);
+
+    if (!uri) {
+      setPreviewFailed(true);
+      setPreview({ label, uri: null });
+      return;
+    }
+
+    setPreviewFailed(false);
+    setPreview({ label, uri });
+  };
+
+  const closePreview = () => {
+    setPreview(null);
+    setPreviewFailed(false);
+  };
+
+  /* ---------------- LOADING ---------------- */
 
   if (loading && !profile) {
     return (
@@ -249,40 +350,30 @@ const AgentDetailScreen = () => {
         <CommonHeader title="My Profile" onBackPress={() => router.back()} />
         <View style={styles.centerState}>
           <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.mutedText}>Loading your profile...</Text>
+          <Text style={styles.mutedText}>Loading profile...</Text>
         </View>
       </GradientScreen>
     );
   }
+
+  /* ---------------- ERROR / EMPTY ---------------- */
 
   if (!profile) {
     return (
       <GradientScreen>
         <CommonHeader title="My Profile" onBackPress={() => router.back()} />
         <View style={styles.centerState}>
-          <View style={styles.emptyAvatar}>
-            <Ionicons name="person-outline" size={32} color={Colors.primary} />
-          </View>
           <Text style={styles.errorTitle}>
-            {loadError ? "Couldn't load profile" : "Profile unavailable"}
+            {loadError ? "Couldn't load your profile" : "Profile unavailable"}
           </Text>
           <Text style={styles.mutedText}>
-            Check your connection and try again.
+            Please check your connection and try again.
           </Text>
+
           <TouchableOpacity
             style={styles.retryButton}
-            onPress={async () => {
-              setLoading(true);
-              setLoadError(false);
-              try {
-                await getProfile();
-              } catch (error) {
-                console.error("Profile retry failed:", error);
-                setLoadError(true);
-              } finally {
-                setLoading(false);
-              }
-            }}
+            onPress={() => loadProfile()}
+            activeOpacity={0.8}
           >
             <Text style={styles.retryText}>Try again</Text>
           </TouchableOpacity>
@@ -290,6 +381,8 @@ const AgentDetailScreen = () => {
       </GradientScreen>
     );
   }
+
+  /* ---------------- PROFILE ---------------- */
 
   return (
     <GradientScreen>
@@ -299,8 +392,16 @@ const AgentDetailScreen = () => {
         style={styles.scroll}
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadProfile(true)}
+            tintColor={Colors.primary}
+          />
+        }
       >
         {/* PROFILE SUMMARY */}
+
         <View style={styles.profileCard}>
           <View style={styles.avatar}>
             {imageUri && !imageFailed ? (
@@ -310,7 +411,9 @@ const AgentDetailScreen = () => {
                 onError={() => setImageFailed(true)}
               />
             ) : (
-              <Ionicons name="person" size={34} color={Colors.primary} />
+              <Text style={styles.avatarInitial}>
+                {name.charAt(0).toUpperCase()}
+              </Text>
             )}
           </View>
 
@@ -319,80 +422,135 @@ const AgentDetailScreen = () => {
               {name}
             </Text>
 
-            <Text style={styles.mobile}>
-              {phone || "Phone number not provided"}
-            </Text>
+            {phone ? (
+              <Text style={styles.phone} numberOfLines={1}>
+                {phone}
+              </Text>
+            ) : null}
 
             <View style={styles.badgeRow}>
               <StatusBadge
-                text={agentVerified ? "Verified agent" : "Verification pending"}
-                success={agentVerified}
+                value={profile.is_verified}
+                successLabel="Verified partner"
+                pendingLabel="Verification pending"
               />
+            </View>
+
+            <View style={styles.partnerIdRow}>
+              <Text style={styles.partnerIdLabel}>Partner ID</Text>
+              <Text style={styles.partnerIdValue}>
+                {displayValue(profile.id, "—")}
+              </Text>
             </View>
           </View>
         </View>
 
+        {/* QUICK OVERVIEW */}
+
+        <View style={styles.overviewCard}>
+          <View style={styles.overviewItem}>
+            <Text style={styles.overviewValue}>
+              {completedSteps}/{onboardingSteps.length}
+            </Text>
+            <Text style={styles.overviewLabel}>Steps completed</Text>
+          </View>
+
+          <View style={styles.overviewDivider} />
+
+          <View style={styles.overviewItem}>
+            <Text style={styles.overviewValue}>{totalDocuments}/5</Text>
+            <Text style={styles.overviewLabel}>Documents uploaded</Text>
+          </View>
+
+          <View style={styles.overviewDivider} />
+
+          <View style={styles.overviewItem}>
+            <Text style={styles.overviewValue}>{totalStars}</Text>
+            <Text style={styles.overviewLabel}>Stars earned</Text>
+          </View>
+        </View>
+
         {/* PERSONAL DETAILS */}
+
         <Section
           title="Personal details"
-          icon="person-outline"
+          subtitle="Basic information"
           isOpen={active === 0}
           onPress={() => toggleSection(0)}
         >
           <View style={styles.infoGrid}>
-            {personalItems.map((item) => (
-              <InfoItem
-                key={item.label}
-                label={item.label}
-                value={item.value}
-                icon={item.icon}
-              />
-            ))}
+            <InfoItem label="Full name" value={personal.full_name} />
+            <InfoItem label="Date of birth" value={formatDate(personal.DOB)} />
+            <InfoItem
+              label="Age"
+              value={personal.age ? `${personal.age} years` : null}
+            />
+            <InfoItem label="Gender" value={personal.gender} />
+            <InfoItem
+              label="Mobile number"
+              value={personal.mobile_no || profile.mobile_number}
+            />
+            <InfoItem
+              label="WhatsApp number"
+              value={personal.whatsApp_number}
+            />
+            <InfoItem label="Email" value={personal.email} />
+            <InfoItem label="City" value={personal.city || address.city} />
+            <InfoItem
+              label="Delivery type"
+              value={personal.delivery_type
+                ?.split(",")
+                .map((item) => item.trim())
+                .filter(Boolean)
+                .join(" · ")}
+            />
+            <InfoItem
+              label="Preferred areas"
+              value={formatList(profile.preferred_areas)}
+            />
           </View>
         </Section>
 
         {/* ADDRESS */}
+
         <Section
           title="Address"
-          icon="location-outline"
+          subtitle="Registered location"
           isOpen={active === 1}
           onPress={() => toggleSection(1)}
         >
           {addressText ? (
-            <View style={styles.addressCard}>
-              <View style={styles.addressPin}>
-                <Ionicons name="location" size={21} color={Colors.primary} />
-              </View>
+            <>
+              <Text style={styles.addressText}>{addressText}</Text>
 
-              <View style={styles.addressContent}>
-                <Text style={styles.addressHeading}>Registered address</Text>
-                <Text style={styles.addressText}>{addressText}</Text>
-              </View>
-            </View>
+              {showValue(address.latitude) && showValue(address.longitude) ? (
+                <Text style={styles.coordinateText}>
+                  Coordinates: {address.latitude}, {address.longitude}
+                </Text>
+              ) : null}
+            </>
           ) : (
-            <EmptyState text="No address added yet" />
+            <EmptyState text="No registered address available." />
           )}
         </Section>
 
         {/* DOCUMENTS */}
+
         <Section
           title="Documents"
-          icon="document-text-outline"
+          subtitle="Tap Preview to view an uploaded image"
           isOpen={active === 2}
           onPress={() => toggleSection(2)}
+          rightText={`${totalDocuments}/5`}
         >
-          <View style={styles.documentStatus}>
-            <View style={styles.documentStatusText}>
-              <Text style={styles.strongText}>Document verification</Text>
-              <Text style={styles.smallMutedText}>Overall review status</Text>
-            </View>
+          <View style={styles.documentStatusHeader}>
+            <Text style={styles.strongText}>Document verification</Text>
             <StatusBadge
-              text={docsVerified ? "Verified" : "Pending"}
-              success={docsVerified}
+              value={documents.docs_verified}
+              successLabel="Verified"
+              pendingLabel="Pending"
             />
           </View>
-
-          <View style={styles.separator} />
 
           {[
             ["Aadhaar front", documents.aadhaar_front],
@@ -401,45 +559,45 @@ const AgentDetailScreen = () => {
             ["Driving licence", documents.driving_licence],
             ["Profile photo", documents.person_image],
           ].map(([label, path]) => (
-            <View key={label} style={styles.documentRow}>
-              <View style={styles.documentLeft}>
-                <Ionicons name="document-outline" size={18} color="#84918A" />
-                <Text style={styles.documentLabel}>{label}</Text>
-              </View>
-
-              <View style={styles.uploadStatus}>
-                <Ionicons
-                  name={path ? "checkmark-circle" : "ellipse-outline"}
-                  size={16}
-                  color={path ? "#16A34A" : "#94A3B8"}
-                />
-                <Text
-                  style={[styles.uploadText, !path && styles.notUploadedText]}
-                >
-                  {path ? "Uploaded" : "Not uploaded"}
-                </Text>
-              </View>
-            </View>
+            <DocumentRow
+              key={label}
+              label={label}
+              path={path}
+              onPreview={openPreview}
+            />
           ))}
+
+          <Text style={styles.noteText}>
+            Documents are shown only when their file paths are available.
+            Preview requires a valid, accessible image URL.
+          </Text>
         </Section>
 
         {/* VEHICLE */}
+
         <Section
           title="Vehicle details"
-          icon="car-outline"
+          subtitle="Vehicle and registration"
           isOpen={active === 3}
           onPress={() => toggleSection(3)}
+          rightText={
+            getStatus(vehicle.vehicle_verified) ? "Verified" : "Pending"
+          }
         >
           {Object.values(vehicle).every(
             (value) => value == null || value === "",
           ) ? (
-            <EmptyState text="No vehicle details added yet" />
+            <EmptyState text="No vehicle details added." />
           ) : (
             <>
               <View style={styles.infoGrid}>
                 <InfoItem label="Vehicle type" value={vehicle.vehicle_type} />
                 <InfoItem label="Model" value={vehicle.model} />
                 <InfoItem label="Color" value={vehicle.color} />
+                <InfoItem
+                  label="Manufacture year"
+                  value={vehicle.manufacture_year}
+                />
                 <InfoItem
                   label="Licence plate"
                   value={vehicle.licence_plate_number}
@@ -448,84 +606,297 @@ const AgentDetailScreen = () => {
                   label="Registration number"
                   value={vehicle.registration_num}
                 />
+                <InfoItem label="Owner name" value={vehicle.owner_name} />
                 <InfoItem
-                  label="Manufacture year"
-                  value={vehicle.manufacture_year}
+                  label="Insurance details"
+                  value={vehicle.vehicle_insurance_details}
                 />
               </View>
 
-              <View style={styles.separator} />
-
-              <View style={styles.documentStatus}>
+              <View style={styles.inlineStatus}>
                 <Text style={styles.strongText}>Vehicle verification</Text>
-                <StatusBadge
-                  text={
-                    getStatus(vehicle.vehicle_verified) ? "Verified" : "Pending"
-                  }
-                  success={getStatus(vehicle.vehicle_verified)}
-                />
+                <StatusBadge value={vehicle.vehicle_verified} />
               </View>
             </>
           )}
         </Section>
 
         {/* DELIVERY KIT */}
+
         <Section
           title="Delivery kit"
-          icon="cube-outline"
+          subtitle="Assigned equipment"
           isOpen={active === 4}
           onPress={() => toggleSection(4)}
+          rightText={`${assignedKit}/${kit.length}`}
         >
           {kit.length === 0 ? (
-            <EmptyState text="No delivery kit assigned yet" />
+            <EmptyState text="No delivery kit assigned." />
           ) : (
-            <View style={styles.kitList}>
-              {kit.map((item, index) => {
-                const assigned = getStatus(item.selected);
-                const type = (showValue(item.type) || "Kit item")
-                  .replace(/_/g, " ")
-                  .replace(/\b\w/g, (char) => char.toUpperCase());
+            kit.map((item, index) => {
+              const assigned = getStatus(item.selected);
 
-                return (
-                  <View
-                    key={item.id ?? `${item.type}-${index}`}
-                    style={styles.kitItem}
-                  >
-                    <View style={styles.kitIcon}>
-                      <Ionicons
-                        name="cube-outline"
-                        size={20}
-                        color={Colors.primary}
-                      />
-                    </View>
-
-                    <View style={styles.kitInfo}>
-                      <Text style={styles.kitName}>{type}</Text>
-                      <Text style={styles.kitSize}>
-                        Size: {showValue(item.size) || "Not applicable"}
-                      </Text>
-                    </View>
-
-                    <StatusBadge
-                      text={assigned ? "Assigned" : "Not assigned"}
-                      success={assigned}
-                    />
+              return (
+                <View
+                  key={item.id ?? `${item.type}-${index}`}
+                  style={styles.kitItem}
+                >
+                  <View style={styles.kitInfo}>
+                    <Text style={styles.kitName}>
+                      {formatLabel(item.type) || "Kit item"}
+                    </Text>
+                    <Text style={styles.kitSize}>
+                      Size: {displayValue(item.size, "Not applicable")}
+                    </Text>
                   </View>
-                );
-              })}
-            </View>
+
+                  <StatusBadge
+                    value={assigned}
+                    successLabel="Assigned"
+                    pendingLabel="Not assigned"
+                  />
+                </View>
+              );
+            })
           )}
         </Section>
 
-        {/* ACCOUNT */}
+        {/* EMERGENCY CONTACTS */}
+
         <Section
-          title="Account overview"
-          icon="shield-checkmark-outline"
+          title="Emergency contacts"
+          subtitle="People to contact in an emergency"
           isOpen={active === 5}
           onPress={() => toggleSection(5)}
+          rightText={String(contacts.length)}
+        >
+          {contacts.length === 0 ? (
+            <EmptyState text="No emergency contacts added." />
+          ) : (
+            contacts.map((contact, index) => (
+              <View key={contact.id ?? index} style={styles.contactItem}>
+                <View style={styles.contactInfo}>
+                  <Text style={styles.contactName}>
+                    {displayValue(contact.name)}
+                  </Text>
+                  <Text style={styles.contactRelation}>
+                    {displayValue(contact.relation, "Relation not provided")}
+                  </Text>
+                  <Text style={styles.contactNumber}>
+                    {displayValue(contact.contact_number)}
+                  </Text>
+                </View>
+              </View>
+            ))
+          )}
+        </Section>
+
+        {/* PAYMENT */}
+
+        <Section
+          title="Bank & payment"
+          subtitle="Payout information"
+          isOpen={active === 6}
+          onPress={() => toggleSection(6)}
         >
           <View style={styles.infoGrid}>
-            <InfoItem label="Agent ID" value={profile.id} />
+            <InfoItem
+              label="Account holder"
+              value={payment.account_holder_name}
+            />
+            <InfoItem
+              label="Account number"
+              value={maskAccount(payment.account_number)}
+            />
+            <InfoItem label="IFSC code" value={payment.ifsc_code} />
+            <InfoItem
+              label="Payout frequency"
+              value={formatLabel(payment.payout_period)}
+            />
+          </View>
+
+          <Text style={styles.noteText}>
+            Bank account numbers are masked for privacy.
+          </Text>
+        </Section>
+
+        {/* HEALTH INSURANCE */}
+
+        <Section
+          title="Health insurance"
+          subtitle="Insurance and health declaration"
+          isOpen={active === 7}
+          onPress={() => toggleSection(7)}
+          rightText={
+            getStatus(profile.is_health_insurance_filled)
+              ? "Completed"
+              : "Incomplete"
+          }
+        >
+          {!Object.keys(insurance).length ? (
+            <EmptyState text="No health insurance details available." />
+          ) : (
+            <>
+              <View style={styles.inlineStatus}>
+                <Text style={styles.strongText}>Form status</Text>
+                <StatusBadge
+                  value={profile.is_health_insurance_filled}
+                  successLabel="Completed"
+                  pendingLabel="Incomplete"
+                />
+              </View>
+
+              <View style={styles.infoGrid}>
+                <InfoItem label="Full name" value={insurance.full_name} />
+                <InfoItem
+                  label="Date of birth"
+                  value={formatDate(insurance.date_of_birth)}
+                />
+                <InfoItem
+                  label="Age"
+                  value={insurance.age ? `${insurance.age} years` : null}
+                />
+                <InfoItem label="Gender" value={insurance.gender} />
+                <InfoItem
+                  label="Mobile number"
+                  value={insurance.mobile_number}
+                />
+                <InfoItem label="PIN code" value={insurance.pin_code} />
+                <InfoItem
+                  label="Pre-existing disease"
+                  value={
+                    insurance.has_pre_existing_disease == null
+                      ? null
+                      : getStatus(insurance.has_pre_existing_disease)
+                        ? "Yes"
+                        : "No"
+                  }
+                />
+                <InfoItem
+                  label="Surgery history"
+                  value={
+                    insurance.has_surgery == null
+                      ? null
+                      : getStatus(insurance.has_surgery)
+                        ? "Yes"
+                        : "No"
+                  }
+                />
+                <InfoItem
+                  label="Disability"
+                  value={
+                    insurance.is_handicapped == null
+                      ? null
+                      : getStatus(insurance.is_handicapped)
+                        ? "Yes"
+                        : "No"
+                  }
+                />
+                <InfoItem
+                  label="Disease declaration"
+                  value={formatList(insurance.diseases)}
+                />
+                <InfoItem
+                  label="Surgery details"
+                  value={insurance.surgery_details}
+                />
+              </View>
+
+              {Array.isArray(insurance.nominees) &&
+              insurance.nominees.length > 0 ? (
+                <View style={styles.nomineeBlock}>
+                  <Text style={styles.strongText}>Nominees</Text>
+
+                  {insurance.nominees.map((nominee, index) => (
+                    <View key={nominee?.id ?? index} style={styles.nomineeItem}>
+                      <Text style={styles.contactName}>
+                        {displayValue(
+                          nominee?.full_name || nominee?.name,
+                          `Nominee ${index + 1}`,
+                        )}
+                      </Text>
+                      <Text style={styles.contactRelation}>
+                        {displayValue(
+                          nominee?.relation,
+                          "Relation not provided",
+                        )}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          )}
+        </Section>
+
+        {/* ONBOARDING */}
+
+        <Section
+          title="Onboarding progress"
+          subtitle="Registration milestones"
+          isOpen={active === 8}
+          onPress={() => toggleSection(8)}
+          rightText={`${completedSteps}/${onboardingSteps.length}`}
+        >
+          <View style={styles.onboardingSummary}>
+            <Text style={styles.onboardingValue}>
+              {completedSteps}/{onboardingSteps.length}
+            </Text>
+            <Text style={styles.onboardingCaption}>Completed steps</Text>
+          </View>
+
+          {onboardingSteps.length === 0 ? (
+            <EmptyState text="No onboarding steps available." />
+          ) : (
+            onboardingSteps.map((step, index) => {
+              const completed = getStatus(step.is_completed);
+
+              return (
+                <View
+                  key={step.step_name ?? index}
+                  style={styles.onboardingItem}
+                >
+                  <View style={styles.onboardingInfo}>
+                    <Text style={styles.onboardingName}>
+                      {formatLabel(step.step_name)}
+                    </Text>
+                    <Text style={styles.onboardingStars}>
+                      {Number(step.stars_earned) || 0} stars earned
+                    </Text>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.onboardingState,
+                      { color: completed ? "#15803D" : "#D97706" },
+                    ]}
+                  >
+                    {completed ? "Completed" : "Pending"}
+                  </Text>
+                </View>
+              );
+            })
+          )}
+        </Section>
+
+        {/* ACCOUNT OVERVIEW */}
+
+        <Section
+          title="Account overview"
+          subtitle="Account and policy status"
+          isOpen={active === 9}
+          onPress={() => toggleSection(9)}
+        >
+          <View style={styles.infoGrid}>
+            <InfoItem label="Partner ID" value={profile.id} />
+            <InfoItem
+              label="Profile created"
+              value={formatDate(profile.created_at)}
+            />
+            <InfoItem
+              label="Account status"
+              value={getStatus(profile.is_online) ? "Online" : "Offline"}
+            />
             <InfoItem
               label="Onboarding"
               value={
@@ -534,35 +905,91 @@ const AgentDetailScreen = () => {
                   : "Incomplete"
               }
             />
-          </View>
-
-          <View style={styles.documentStatus}>
-            <Text style={styles.strongText}>Health insurance form</Text>
-            <StatusBadge
-              text={
-                getStatus(profile.is_health_insurance_filled)
-                  ? "Completed"
-                  : "Incomplete"
-              }
-              success={getStatus(profile.is_health_insurance_filled)}
+            <InfoItem
+              label="Preferred areas"
+              value={formatList(profile.preferred_areas)}
             />
-          </View>
-
-          <View style={styles.documentStatus}>
-            <Text style={styles.strongText}>Terms and conditions</Text>
-            <StatusBadge
-              text={
-                getStatus(profile.terms_accepted) ? "Accepted" : "Not accepted"
+            <InfoItem
+              label="Terms accepted"
+              value={
+                profile.terms_accepted == null
+                  ? null
+                  : getStatus(profile.terms_accepted)
+                    ? "Yes"
+                    : "No"
               }
-              success={getStatus(profile.terms_accepted)}
+            />
+            <InfoItem
+              label="Insurance required"
+              value={
+                personal.is_insurance_required == null
+                  ? null
+                  : getStatus(personal.is_insurance_required)
+                    ? "Yes"
+                    : "No"
+              }
+            />
+            <InfoItem
+              label="Insurance company"
+              value={personal.insurance_company}
             />
           </View>
         </Section>
 
         <Text style={styles.footer}>
-          Your profile information helps us keep your account up to date.
+          Keep your profile and verification details up to date.
         </Text>
       </ScrollView>
+
+      {/* DOCUMENT IMAGE PREVIEW */}
+
+      <Modal
+        visible={Boolean(preview)}
+        transparent
+        animationType="fade"
+        onRequestClose={closePreview}
+        statusBarTranslucent
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.previewModal}>
+            <View style={styles.previewHeader}>
+              <Text style={styles.previewTitle} numberOfLines={2}>
+                {preview?.label || "Document preview"}
+              </Text>
+
+              <TouchableOpacity
+                onPress={closePreview}
+                style={styles.closeButton}
+                accessibilityRole="button"
+                accessibilityLabel="Close document preview"
+              >
+                <Ionicons name="close" size={24} color="#1F2937" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.previewImageContainer}>
+              {preview?.uri && !previewFailed ? (
+                <Image
+                  source={{ uri: preview.uri }}
+                  style={styles.previewImage}
+                  resizeMode="contain"
+                  onError={() => setPreviewFailed(true)}
+                />
+              ) : (
+                <View style={styles.previewError}>
+                  <Ionicons name="image-outline" size={38} color="#94A3B8" />
+                  <Text style={styles.previewErrorText}>
+                    Document preview unavailable
+                  </Text>
+                  <Text style={styles.previewErrorSubtext}>
+                    Check the file URL, server access, and image format.
+                  </Text>
+                </View>
+              )}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </GradientScreen>
   );
 };
@@ -577,77 +1004,65 @@ const styles = StyleSheet.create({
   },
 
   container: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 30,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 24,
   },
 
   centerState: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 30,
+    paddingHorizontal: 28,
   },
 
   mutedText: {
     color: "#7B8794",
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 19,
     textAlign: "center",
-    marginTop: 10,
-  },
-
-  emptyAvatar: {
-    width: 68,
-    height: 68,
-    borderRadius: 22,
-    backgroundColor: "#EAF6EE",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
+    marginTop: 8,
   },
 
   errorTitle: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: "700",
-    color: "#17211B",
+    color: "#18251D",
+    textAlign: "center",
   },
 
   retryButton: {
-    marginTop: 20,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
+    marginTop: 18,
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: 10,
     backgroundColor: Colors.primary,
   },
 
   retryText: {
     color: "#FFFFFF",
+    fontSize: 13,
     fontWeight: "700",
-    fontSize: 14,
   },
+
+  /* Profile summary */
 
   profileCard: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 17,
+    padding: 15,
     backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    marginBottom: 20,
+    borderRadius: 16,
+    marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#EDF1EE",
-    shadowColor: "#1B3825",
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    borderColor: "#E8EEE9",
   },
 
   avatar: {
-    width: 70,
-    height: 70,
-    borderRadius: 23,
-    backgroundColor: "#EAF6EE",
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "#EAF5ED",
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
@@ -658,266 +1073,322 @@ const styles = StyleSheet.create({
     height: "100%",
   },
 
+  avatarInitial: {
+    color: Colors.primary,
+    fontSize: 26,
+    fontWeight: "700",
+  },
+
   profileInfo: {
     flex: 1,
-    marginLeft: 14,
+    marginLeft: 12,
+    minWidth: 0,
   },
 
   name: {
-    fontSize: 19,
+    fontSize: 17,
+    lineHeight: 22,
     fontWeight: "700",
     color: "#18251D",
-    letterSpacing: -0.3,
   },
 
-  mobile: {
-    fontSize: 13,
-    color: "#748078",
-    marginTop: 5,
+  phone: {
+    fontSize: 12,
+    color: "#64748B",
+    marginTop: 3,
   },
 
   badgeRow: {
     flexDirection: "row",
-    marginTop: 10,
+    marginTop: 7,
   },
 
-  statusBadge: {
+  badge: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
     borderRadius: 20,
   },
 
-  successBadge: {
+  badgeSuccess: {
     backgroundColor: "#EAF7EF",
   },
 
-  pendingBadge: {
+  badgePending: {
     backgroundColor: "#FFF5E5",
   },
 
-  statusDot: {
+  badgeDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
   },
 
-  statusText: {
+  badgeText: {
     fontSize: 10,
     fontWeight: "700",
   },
 
+  partnerIdRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 8,
+    flexWrap: "wrap",
+  },
+
+  partnerIdLabel: {
+    color: "#7B8794",
+    fontSize: 11,
+  },
+
+  partnerIdValue: {
+    color: "#29372E",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  /* Overview */
+
+  overviewCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 5,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#E8EEE9",
+  },
+
+  overviewItem: {
+    flex: 1,
+    alignItems: "center",
+    paddingHorizontal: 2,
+  },
+
+  overviewValue: {
+    color: "#203B2A",
+    fontSize: 17,
+    fontWeight: "700",
+  },
+
+  overviewLabel: {
+    color: "#7B8794",
+    fontSize: 10,
+    marginTop: 4,
+    textAlign: "center",
+  },
+
+  overviewDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 31,
+    backgroundColor: "#E2E8E3",
+  },
+
+  /* Sections */
+
   section: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 17,
-    marginBottom: 11,
+    borderRadius: 14,
+    marginBottom: 9,
     borderWidth: 1,
-    borderColor: "#EDF1EE",
+    borderColor: "#E8EEE9",
     overflow: "hidden",
   },
 
   sectionHeader: {
+    minHeight: 55,
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 64,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    gap: 10,
   },
 
-  sectionIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#EDF7F0",
-    marginRight: 12,
+  sectionHeading: {
+    flex: 1,
+    minWidth: 0,
   },
 
   sectionTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "650",
-    color: "#243329",
+    fontSize: 13,
+    fontWeight: "700",
+    color: "#26362B",
   },
 
-  chevron: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: "#F6F8F6",
-    alignItems: "center",
-    justifyContent: "center",
+  sectionSubtitle: {
+    fontSize: 10,
+    lineHeight: 15,
+    color: "#87928A",
+    marginTop: 3,
+  },
+
+  sectionRightText: {
+    fontSize: 10,
+    color: "#64748B",
+    fontWeight: "600",
   },
 
   sectionBody: {
+    paddingHorizontal: 13,
+    paddingTop: 8,
+    paddingBottom: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: "#E8EDE9",
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 15,
   },
+
+  /* Information grid */
 
   infoGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    marginHorizontal: -5,
+    marginHorizontal: -4,
   },
 
   infoItem: {
     width: "50%",
-    paddingHorizontal: 8,
-    paddingVertical: 10,
-    marginBottom: 3,
-  },
-
-  infoIcon: {
-    marginBottom: 7,
+    paddingHorizontal: 7,
+    paddingVertical: 8,
+    marginBottom: 1,
   },
 
   infoLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "500",
     color: "#89958D",
-    marginBottom: 5,
+    marginBottom: 4,
   },
 
   infoValue: {
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12,
+    lineHeight: 17,
     fontWeight: "600",
     color: "#29372E",
   },
 
-  addressCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    padding: 13,
-    borderRadius: 14,
-    backgroundColor: "#F6FAF7",
-    borderWidth: 1,
-    borderColor: "#EAF1EB",
+  emptyText: {
+    color: "#87928A",
+    fontSize: 12,
+    lineHeight: 18,
+    paddingVertical: 7,
   },
 
-  addressPin: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: "#E5F3E9",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 11,
-  },
-
-  addressContent: {
-    flex: 1,
-  },
-
-  addressHeading: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#849087",
-    marginBottom: 5,
-  },
+  /* Address */
 
   addressText: {
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 21,
     fontWeight: "500",
     color: "#29372E",
   },
 
-  documentStatus: {
+  coordinateText: {
+    fontSize: 10,
+    lineHeight: 16,
+    color: "#87928A",
+    marginTop: 7,
+  },
+
+  /* Documents */
+
+  documentStatusHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    paddingVertical: 10,
-  },
-
-  documentStatusText: {
-    flex: 1,
+    gap: 8,
+    paddingVertical: 8,
+    marginBottom: 2,
   },
 
   strongText: {
-    flex: 1,
     fontSize: 12,
     fontWeight: "600",
     color: "#344238",
-  },
-
-  smallMutedText: {
-    fontSize: 11,
-    color: "#89958D",
-    marginTop: 4,
-  },
-
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: "#E8EDE9",
-    marginVertical: 5,
   },
 
   documentRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    minHeight: 48,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#EDF1EE",
     gap: 8,
-    paddingVertical: 11,
   },
 
-  documentLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
+  documentMain: {
     flex: 1,
   },
 
-  documentLabel: {
+  documentName: {
     fontSize: 12,
-    color: "#526057",
-    flexShrink: 1,
+    fontWeight: "600",
+    color: "#344238",
   },
 
-  uploadStatus: {
+  documentStatus: {
+    fontSize: 10,
+    marginTop: 4,
+  },
+
+  previewButton: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 9,
+    borderRadius: 8,
+    backgroundColor: "#EDF7F0",
   },
 
-  uploadText: {
+  previewText: {
+    color: Colors.primary,
     fontSize: 11,
-    fontWeight: "600",
-    color: "#15803D",
+    fontWeight: "700",
   },
 
-  notUploadedText: {
+  notAvailable: {
     color: "#94A3B8",
+    fontSize: 13,
+    paddingHorizontal: 8,
   },
 
-  kitList: {
-    gap: 9,
+  noteText: {
+    color: "#87928A",
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 9,
   },
+
+  /* Vehicle status */
+
+  inlineStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingTop: 9,
+    marginTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#E8EDE9",
+  },
+
+  /* Kit */
 
   kitItem: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: 10,
-    padding: 10,
-    borderRadius: 13,
-    backgroundColor: "#F8FAF8",
-  },
-
-  kitIcon: {
-    width: 39,
-    height: 39,
-    borderRadius: 12,
-    backgroundColor: "#EAF6EE",
-    alignItems: "center",
-    justifyContent: "center",
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#EDF1EE",
   },
 
   kitInfo: {
@@ -925,37 +1396,201 @@ const styles = StyleSheet.create({
   },
 
   kitName: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
     color: "#29372E",
   },
 
   kitSize: {
-    fontSize: 11,
+    fontSize: 10,
     color: "#87928A",
     marginTop: 4,
   },
 
-  emptyState: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 18,
+  /* Emergency contacts */
+
+  contactItem: {
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#EDF1EE",
   },
 
-  emptyText: {
-    fontSize: 12,
-    color: "#87928A",
+  contactInfo: {
+    flex: 1,
   },
+
+  contactName: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#29372E",
+  },
+
+  contactRelation: {
+    fontSize: 11,
+    color: "#87928A",
+    marginTop: 3,
+  },
+
+  contactNumber: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#475569",
+    marginTop: 5,
+  },
+
+  /* Health insurance nominees */
+
+  nomineeBlock: {
+    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#E8EDE9",
+  },
+
+  nomineeItem: {
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#EDF1EE",
+  },
+
+  /* Onboarding */
+
+  onboardingSummary: {
+    paddingVertical: 9,
+    marginBottom: 5,
+  },
+
+  onboardingValue: {
+    color: "#203B2A",
+    fontSize: 19,
+    fontWeight: "700",
+  },
+
+  onboardingCaption: {
+    color: "#87928A",
+    fontSize: 10,
+    marginTop: 3,
+  },
+
+  onboardingItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#EDF1EE",
+  },
+
+  onboardingInfo: {
+    flex: 1,
+  },
+
+  onboardingName: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#29372E",
+  },
+
+  onboardingStars: {
+    fontSize: 10,
+    color: "#87928A",
+    marginTop: 4,
+  },
+
+  onboardingState: {
+    fontSize: 10,
+    fontWeight: "700",
+  },
+
+  /* Footer */
 
   footer: {
     textAlign: "center",
+    fontSize: 10,
+    lineHeight: 16,
+    color: "#97A199",
+    paddingHorizontal: 16,
+    paddingTop: 5,
+    paddingBottom: 8,
+  },
+
+  /* Document preview modal */
+
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    backgroundColor: "rgba(0,0,0,0.72)",
+  },
+
+  previewModal: {
+    width: "100%",
+    maxHeight: "85%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+
+  previewHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: 15,
+    paddingRight: 8,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5E7EB",
+  },
+
+  previewTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#1F2937",
+  },
+
+  closeButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  previewImageContainer: {
+    minHeight: 280,
+    height: 430,
+    maxHeight: "80%",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F8FAFC",
+  },
+
+  previewImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  previewError: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+
+  previewErrorText: {
+    color: "#334155",
+    fontSize: 13,
+    fontWeight: "700",
+    textAlign: "center",
+    marginTop: 10,
+  },
+
+  previewErrorSubtext: {
+    color: "#64748B",
     fontSize: 11,
     lineHeight: 17,
-    color: "#97A199",
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 10,
+    textAlign: "center",
+    marginTop: 5,
   },
 });

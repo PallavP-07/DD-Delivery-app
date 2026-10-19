@@ -2,13 +2,14 @@ import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Colors, fontStyle, Typography } from "../../theme";
+import { Ionicons } from "@expo/vector-icons";
 
 const InsuranceBanner = ({ onClose }) => {
   const router = useRouter();
 
   return (
     <LinearGradient
-      colors={["#ecfded", "#e7ffe8"]} // 💚 matches your app theme
+      colors={["#f4fff5", "#f7fff7"]} // 💚 matches your app theme
       start={{ x: 1, y: 0 }}
       end={{ x: 0, y: 1 }}
       style={styles.container}
@@ -16,7 +17,7 @@ const InsuranceBanner = ({ onClose }) => {
       {/* CLOSE BUTTON */}
       {onClose && (
         <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-          <Text style={styles.closeText}>✕</Text>
+          <Ionicons name="close" size={16} color={Colors.primary} />
         </TouchableOpacity>
       )}
 
@@ -70,8 +71,8 @@ const styles = StyleSheet.create({
   },
 
   image: {
-    width: 85,
-    height: 85,
+    width: 70,
+    height: 70,
     resizeMode: "contain",
     marginRight: 12,
   },
@@ -84,12 +85,14 @@ const styles = StyleSheet.create({
     fontSize: Typography.small,
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
+    includeFontPadding: false,
   },
 
   subtitle: {
     fontSize: 12,
     fontFamily: fontStyle.regular,
     color: Colors.darkGreen,
+    includeFontPadding: false,
     marginTop: 2,
   },
 
@@ -106,6 +109,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.tiny,
     fontFamily: fontStyle.semiBold,
     color: Colors.textLight,
+    includeFontPadding: false,
   },
 
   closeBtn: {

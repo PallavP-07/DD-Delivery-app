@@ -7,6 +7,7 @@ import {
   Dimensions,
   Image,
   AppState,
+  Alert,
 } from "react-native";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Ionicons } from "@expo/vector-icons";
@@ -43,7 +44,7 @@ export default function Orders() {
   const { getProfile, profile, toggleOnlineStatus } = useAgentStore();
 
   const [localOnline, setLocalOnline] = useState(null);
-  const [showBanner, setShowBanner] = useState(true);
+  const [changingStatus, setChangingStatus] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sendingSOS, setSendingSOS] = useState(false);
   const [permissionChecked, setPermissionChecked] = useState(false);
@@ -51,6 +52,7 @@ export default function Orders() {
   const [locationEnabled, setLocationEnabled] = useState(true);
   const [hasLocationAccess, setHasLocationAccess] = useState(true);
   const trackingStartedRef = useRef(false);
+  const { documents: { person_image: profileImage } = {} } = profile || {};
   const {
     orders,
     loading: orderLoading,
@@ -62,15 +64,12 @@ export default function Orders() {
   const isOnline = localOnline;
   /* 🔥 remove delivered */
 
-  const isInsuranceRequired =
-    profile?.personal_info?.is_insurance_required === 1;
-  const isInsuranceFilled = profile?.is_health_insurance_filled === 1;
-
   /* 🔥 sort */
 
   useEffect(() => {
     fetchOrders();
   }, []);
+
   useEffect(() => {
     if (profile?.is_online !== undefined && localOnline === null) {
       setLocalOnline(profile.is_online === 1);
@@ -146,66 +145,111 @@ export default function Orders() {
       setLoading(true);
 
       const permission = await checkAndRequestPermission();
-      console.log("PERMISSION RESULT:", JSON.stringify(permission, null, 2));
 
-      setHasLocationAccess(permission.granted);
+      console.log("📍 PERMISSION RESULT:", JSON.stringify(permission, null, 2));
 
-      // denied
-      if (!permission.granted) {
-        if (permission.blocked) {
-          Alert.alert(
-            "Permission Required",
-            "Please enable location permission from settings.",
-            [
-              {
-                text: "Cancel",
-                style: "cancel",
-              },
-              {
-                text: "Open Settings",
-                onPress: () => Linking.openSettings(),
-              },
-            ],
-          );
-        } else {
-          Alert.alert(
-            "Location Required",
-            "Location permission is required to receive delivery orders.",
-          );
-        }
+      if (!permission.foreground) {
+        setHasLocationAccess(false);
+
+        Alert.alert(
+          "Location Required",
+          "Please allow location access to receive delivery orders.",
+          [
+            {
+              text: "Cancel",
+              style: "cancel",
+            },
+            ...(permission?.foregroundPermission?.canAskAgain === false
+              ? [
+                  {
+                    text: "Open Settings",
+                    onPress: () => Linking.openSettings(),
+                  },
+                ]
+              : []),
+          ],
+        );
 
         return;
       }
 
+      setHasLocationAccess(true);
+
+      /* =========================================
+       GPS SERVICES
+    ========================================= */
+
       const enabled = await ensureLocationEnabled();
+
+      console.log("📍 GPS ENABLED:", enabled);
 
       setLocationEnabled(enabled);
 
       if (!enabled) {
-        Alert.alert("Turn On Location", "Please enable GPS services.");
+        Alert.alert(
+          "Turn On Location",
+          "Please turn on Location Services to receive delivery orders.",
+        );
 
         return;
       }
 
-      // ONLINE
-      setLocalOnline(true);
+      /* =========================================
+       START TRACKING
+       
+       IMPORTANT:
+       Background permission is NOT required.
+    ========================================= */
 
-      trackingStartedRef.current = await setTrackingState(true);
+      const tracking = await setTrackingState(true);
+
+      console.log("📍 TRACKING RESULT:", tracking);
+
+      if (!tracking?.success) {
+        throw new Error("Unable to start location tracking");
+      }
+
+      /* =========================================
+       GO ONLINE
+    ========================================= */
 
       await toggleOnlineStatus(true);
 
-      console.log("✅ Rider online");
-    } catch (e) {
-      console.log("ONLINE FLOW ERROR:", e);
+      setLocalOnline(true);
+
+      setPermissionChecked(true);
+
+      /* =========================================
+       BACKGROUND PERMISSION MISSING
+       
+       Don't block Online.
+    ========================================= */
+
+      if (tracking.backgroundMissing) {
+        setTimeout(async () => {
+          try {
+            const bg = await Location.getBackgroundPermissionsAsync();
+
+            if (!bg.granted) {
+              setLocationModal(true);
+            }
+          } catch (error) {
+            console.log("Background permission check error:", error);
+          }
+        }, 4000);
+      }
+    } catch (error) {
+      console.log("❌ GO ONLINE ERROR:", error);
 
       setLocalOnline(false);
 
-      Alert.alert("Something went wrong", "Unable to go online.");
+      Alert.alert("Something went wrong", "Unable to start location tracking.");
     } finally {
       setLoading(false);
       setPermissionChecked(true);
     }
   };
+
   const formattedOrders = useMemo(() => {
     return orders.map((item) => {
       const deliveries = item.deliveries || [];
@@ -394,122 +438,118 @@ export default function Orders() {
   const renderItem = ({ item }) => {
     const status = getStatusUI(item.status);
 
-    const progress =
-      item.totalDays > 0 ? item.completedDays / item.totalDays : 0;
+    const totalDays = Math.max(Number(item.totalDays) || 0, 0);
+    const completedDays = Math.max(Number(item.completedDays) || 0, 0);
+    const pendingCount = Math.max(Number(item.pendingCount) || 0, 0);
+    const pickedCount = Math.max(Number(item.pickedCount) || 0, 0);
+
+    const progress = totalDays > 0 ? Math.min(completedDays / totalDays, 1) : 0;
+
+    const customerName = item.customerName?.trim() || "Customer";
+    const vendorName = item.vendor?.trim() || "Tiffin service";
+    const meal = item.meal?.trim() || "Meal not specified";
+    const deliveryTime = item.time?.trim() || "Time not set";
+    const address = item.address?.trim() || "Delivery address unavailable";
 
     return (
       <TouchableOpacity
-        activeOpacity={0.9}
+        activeOpacity={0.85}
         onPress={() =>
           router.push({
             pathname: "/(orders)/tiffin-orders-details",
             params: {
-              id: item.id,
-              data: JSON.stringify(item.raw),
+              id: String(item.id ?? ""),
+              data: JSON.stringify(item.raw ?? {}),
             },
           })
         }
         style={styles.card}
       >
-        {/* TOP */}
+        {/* Customer + meal */}
         <View style={styles.topSection}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.customerName}>{item.customerName}</Text>
+          <View style={styles.customerInfo}>
+            <View style={styles.customerTextContainer}>
+              <Text style={styles.customerName} numberOfLines={1}>
+                {customerName}
+              </Text>
 
-            <Text style={styles.vendorText}>{item.vendor}</Text>
+              <Text style={styles.vendorText} numberOfLines={1}>
+                {vendorName}
+              </Text>
+            </View>
           </View>
 
           <View style={styles.mealBadge}>
-            <Text style={styles.mealText}>{item.meal}</Text>
+            <Text style={styles.mealText} numberOfLines={1}>
+              {meal}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.divider} />
+        {/* Delivery details */}
+        <View style={styles.detailsSection}>
+          <View style={styles.detailRow}>
+            <Ionicons name="time-outline" size={16} color={COLORS.gray} />
+            <Text style={styles.detailValue} numberOfLines={1}>
+              {item.time ? `Deliver before ${deliveryTime}` : deliveryTime}
+            </Text>
+          </View>
+
+          <View style={styles.detailRow}>
+            <Ionicons name="location-outline" size={16} color={COLORS.gray} />
+            <Text style={styles.address} numberOfLines={2}>
+              {address}
+            </Text>
           </View>
         </View>
 
-        {/* TIME */}
-        <View style={styles.timeRow}>
-          <Ionicons name="time-outline" size={15} color={COLORS.gray} />
-
-          <Text style={styles.timeText}>Deliver before {item.time}</Text>
-        </View>
-
-        {/* ADDRESS */}
-        <View style={styles.addressRow}>
-          <Ionicons name="location-outline" size={15} color={COLORS.gray} />
-
-          <Text style={styles.address} numberOfLines={2}>
-            {item.address || "Address unavailable"}
-          </Text>
-        </View>
-
-        {/* PROGRESS */}
+        {/* Progress */}
         <View style={styles.progressContainer}>
           <View style={styles.progressHeader}>
-            <Text style={styles.progressLabel}>Delivery Progress</Text>
+            <Text style={styles.progressLabel}>Delivery progress</Text>
 
             <Text style={styles.progressCount}>
-              {item.completedDays}/{item.totalDays} Days
+              {completedDays}/{totalDays} days
             </Text>
           </View>
 
           <View style={styles.progressBar}>
             <View
-              style={[
-                styles.progressFill,
-                {
-                  width: `${progress * 100}%`,
-                },
-              ]}
+              style={[styles.progressFill, { width: `${progress * 100}%` }]}
             />
           </View>
         </View>
 
-        {/* STATS */}
+        {/* Compact stats */}
         <View style={styles.statsRow}>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{item.completedDays}</Text>
-
+          <View style={styles.statItem}>
+            <View style={[styles.statDot, { backgroundColor: "#16A34A" }]} />
             <Text style={styles.statLabel}>Delivered</Text>
+            <Text style={styles.statValue}>{completedDays}</Text>
           </View>
 
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{item.pendingCount}</Text>
+          <View style={styles.statDivider} />
 
+          <View style={styles.statItem}>
+            <View style={[styles.statDot, { backgroundColor: "#F59E0B" }]} />
             <Text style={styles.statLabel}>Pending</Text>
+            <Text style={styles.statValue}>{pendingCount}</Text>
           </View>
 
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{item.pickedCount}</Text>
+          <View style={styles.statDivider} />
 
+          <View style={styles.statItem}>
+            <View style={[styles.statDot, { backgroundColor: "#3B82F6" }]} />
             <Text style={styles.statLabel}>Picked</Text>
+            <Text style={styles.statValue}>{pickedCount}</Text>
           </View>
         </View>
 
-        {/* BOTTOM */}
+        {/* Status + action */}
         <View style={styles.bottomRow}>
-          {/* STATUS */}
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor: status.bg,
-              },
-            ]}
-          >
-            <Text
-              style={{
-                color: status.color,
-                fontSize: 12,
-                fontWeight: "700",
-              }}
-            >
-              {status.label}
-            </Text>
-          </View>
-
-          {/* DETAILS */}
           <View style={styles.detailBtn}>
-            <Text style={styles.detailText}>View Details</Text>
-
-            <Ionicons name="chevron-forward" size={16} color={COLORS.primary} />
+            <Text style={styles.detailText}>View details</Text>
+            <Ionicons name="chevron-forward" size={15} color={COLORS.primary} />
           </View>
         </View>
       </TouchableOpacity>
@@ -519,56 +559,91 @@ export default function Orders() {
   return (
     <GradientScreen>
       <LinearGradient
-        colors={isOnline ? ["#73d24a", "#3d9f13"] : ["#9E9E9E", "#BDBDBD"]}
+        colors={isOnline ? ["#7ad951", "#43a519"] : ["#9E9E9E", "#BDBDBD"]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
         style={styles.header}
       >
         <View style={styles.userRow}>
           <View style={styles.userInfo}>
-            <Image
-              source={{ uri: "https://i.pravatar.cc/300/" }}
-              style={styles.avatar}
-            />
+            {profileImage ? (
+              <Image
+                source={{
+                  uri: `${process.env.EXPO_PUBLIC_API_URL}/${profileImage.replace(/\\/g, "/")}`,
+                }}
+                style={styles.avatar}
+              />
+            ) : (
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <Ionicons name="person" size={26} color="#FFFFFF" />
+              </View>
+            )}
             <View>
-              <Text style={styles.headerName}>
+              <Text style={styles.name}>
                 {profile?.personal_info?.full_name || "User"}
               </Text>
-              {/* <Text style={styles.sub}>
-                    {orderHistory?.length || 0} Total Delivered
-                  </Text> */}
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: "#eee",
+                  fontFamily: fontStyle.regular,
+                }}
+              >
+                Partner ID: {profile?.id || "0000"}
+              </Text>
             </View>
           </View>
-
-          <TouchableOpacity style={styles.sos} onPress={handleSOS}>
-            <Text style={styles.sosText}>SOS</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.switchWrapper}>
-          <OnlineToggle
-            isOnline={isOnline}
-            onToggle={async () => {
-              const next = !localOnline;
-
-              // ONLINE
-              if (next) {
-                setShowDisclosure(true);
-                return;
-              }
-
-              // OFFLINE
-              try {
-                await setTrackingState(false);
-
-                trackingStartedRef.current = false;
-
-                setLocalOnline(false);
-
-                await toggleOnlineStatus(false);
-              } catch (e) {
-                console.log("OFFLINE ERROR:", e);
-              }
+          <View
+            style={{
+              alignItems: "flex-end",
+              gap: 12,
             }}
-          />
+          >
+            <TouchableOpacity style={styles.sos} onPress={handleSOS}>
+              <Text style={styles.sosText}>SOS</Text>
+            </TouchableOpacity>
+            <View style={styles.switchWrapper}>
+              <OnlineToggle
+                isOnline={isOnline}
+                onToggle={async () => {
+                  const next = !localOnline;
+                  if (next === false && activeOrders?.length > 0) {
+                    Toast.show({
+                      type: "info",
+                      text1: "Cannot go offline",
+                      text2:
+                        "You have active orders. Please complete them before going offline.",
+                    });
+                    return;
+                  }
+                  // ONLINE
+                  if (next) {
+                    setShowDisclosure(true);
+                    return;
+                  }
+                  if (changingStatus) {
+                    return;
+                  }
+                  setChangingStatus(true);
+                  // OFFLINE
+
+                  try {
+                    await toggleOnlineStatus(false);
+
+                    await setTrackingState(false);
+
+                    resetLocationSync();
+
+                    setLocalOnline(false);
+                  } catch (e) {
+                    console.log("OFFLINE ERROR:", e);
+                  } finally {
+                    setChangingStatus(false);
+                  }
+                }}
+              />
+            </View>
+          </View>
         </View>
       </LinearGradient>
       <View style={{ padding: 16 }}>
@@ -592,7 +667,7 @@ export default function Orders() {
             !orderLoading && (
               <View style={styles.emptyContainer}>
                 <Image
-                  source={require("../../assets/png/night-food.png")}
+                  source={require("../../assets/png/no-active-order.png")}
                   style={styles.emptyImage}
                 />
 
@@ -621,11 +696,11 @@ const styles = StyleSheet.create({
   /* ================= HEADER ================= */
 
   header: {
-    paddingTop: 20,
+    paddingTop: 16,
     paddingHorizontal: 16,
     paddingBottom: 20,
-    borderBottomLeftRadius: 26,
-    borderBottomRightRadius: 26,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
 
   userRow: {
@@ -636,46 +711,63 @@ const styles = StyleSheet.create({
 
   userInfo: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+    alignItems: "flex-start",
+    gap: 10,
   },
 
   avatar: {
-    width: isTablet ? 60 : 50,
-    height: isTablet ? 60 : 50,
-    borderRadius: 100,
+    width: isTablet ? 60 : 48,
+    height: isTablet ? 60 : 48,
+    borderRadius: 50,
+    borderWidth: 2,
+    borderColor: "#438d2c",
+  },
+  avatarFallback: {
+    backgroundColor: "rgba(255,255,255,0.25)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
-  headerName: {
-    fontSize: isTablet ? 20 : 16,
+  name: {
+    fontSize: isTablet ? 20 : Typography.body,
     color: "#fff",
     fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
-  headerSub: {
+  sub: {
     fontSize: Typography.small,
-    color: "#F3F4F6",
+    color: "#eee",
     fontFamily: fontStyle.regular,
-    marginTop: 2,
+    includeFontPadding: false,
   },
 
   sos: {
     backgroundColor: "#ff3b30",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    width: 60,
+    alignItems: "center",
   },
-
+  lottie: {
+    width: 220,
+    height: 220,
+    alignSelf: "center",
+    zIndex: 20,
+  },
   sosText: {
     color: "#fff",
     fontSize: 12,
     fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
   switchWrapper: {
     flexDirection: "row",
+    alignItems: "center",
+    marginTop: 10,
     justifyContent: "flex-end",
-    marginTop: 14,
   },
 
   /* ================= BODY ================= */
@@ -700,101 +792,109 @@ const styles = StyleSheet.create({
   },
 
   /* ================= CARD ================= */
-
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 22,
-    padding: 16,
-    marginBottom: 16,
-
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#EAEFEA",
     shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-
-    elevation: 3,
+    shadowOpacity: 0.035,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
 
   topSection: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 10,
+  },
+
+  customerInfo: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minWidth: 0,
+  },
+
+  customerTextContainer: {
+    flex: 1,
+    minWidth: 0,
   },
 
   customerName: {
-    fontSize: 16,
-    color: COLORS.text,
+    fontSize: 14,
+    color: Colors.textDark,
     fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
   vendorText: {
     marginTop: 4,
-    color: COLORS.gray,
+    color: Colors.gray600,
     fontSize: 12,
-    fontFamily: fontStyle.medium,
+    fontFamily: fontStyle.regular,
   },
 
-  /* ================= BADGES ================= */
-
   mealBadge: {
-    backgroundColor: COLORS.light,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 30,
+    maxWidth: "44%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: "#F0FDF4",
   },
 
   mealText: {
-    color: COLORS.primary,
-    fontSize: 11,
+    flexShrink: 1,
+    color: "#15803D",
+    fontSize: 12,
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
   },
-
-  badge: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+  divider: {
+    height: 1,
+    marginVertical: 4,
+    borderWidth: 0.8,
+    borderColor: Colors.gray200,
+    borderStyle: "dashed",
   },
 
-  /* ================= TIME ================= */
-
-  timeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 14,
+  detailsSection: {
+    gap: 9,
+    marginTop: 4,
   },
 
-  timeText: {
-    marginLeft: 6,
-    color: COLORS.text,
-    fontSize: 13,
-    fontFamily: fontStyle.medium,
-  },
-
-  /* ================= ADDRESS ================= */
-
-  addressRow: {
+  detailRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    marginTop: 12,
-    gap: 6,
+    gap: 8,
+  },
+
+  detailValue: {
+    flex: 1,
+    color: "#374151",
+    fontSize: 12,
+    fontFamily: fontStyle.medium,
+    lineHeight: 18,
   },
 
   address: {
     flex: 1,
-    color: COLORS.gray,
-    fontSize: 13,
-    lineHeight: 19,
+    color: "#6B7280",
+    fontSize: 12,
+    lineHeight: 18,
     fontFamily: fontStyle.regular,
   },
 
-  /* ================= PROGRESS ================= */
-
   progressContainer: {
-    marginTop: 18,
+    marginTop: 16,
   },
 
   progressHeader: {
@@ -805,99 +905,128 @@ const styles = StyleSheet.create({
   },
 
   progressLabel: {
-    color: COLORS.gray,
-    fontSize: 12,
+    color: "#6B7280",
+    fontSize: 11,
     fontFamily: fontStyle.medium,
   },
 
   progressCount: {
-    color: COLORS.text,
-    fontSize: 12,
+    color: "#374151",
+    fontSize: 11,
     fontFamily: fontStyle.semiBold,
   },
 
   progressBar: {
-    height: 8,
+    height: 5,
     backgroundColor: "#E5E7EB",
-    borderRadius: 20,
+    borderRadius: 10,
     overflow: "hidden",
   },
 
   progressFill: {
-    height: 8,
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
+    height: "100%",
+    backgroundColor: "#16A34A",
+    borderRadius: 10,
   },
-
-  /* ================= STATS ================= */
 
   statsRow: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 18,
-  },
-
-  statBox: {
-    flex: 1,
-    backgroundColor: "#F9FAFB",
-    borderRadius: 14,
-    paddingVertical: 12,
     alignItems: "center",
+    marginTop: 15,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    backgroundColor: "#F9FAFB",
+    borderRadius: 12,
   },
 
-  statValue: {
-    fontSize: 18,
-    color: COLORS.text,
-    fontFamily: fontStyle.bold,
+  statItem: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    columnGap: 5,
+    rowGap: 3,
+  },
+
+  statDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
 
   statLabel: {
-    marginTop: 2,
-    fontSize: 11,
-    color: COLORS.gray,
+    color: "#6B7280",
+    fontSize: 10,
     fontFamily: fontStyle.medium,
   },
 
-  /* ================= BOTTOM ================= */
+  statValue: {
+    color: "#111827",
+    fontSize: 12,
+    fontFamily: fontStyle.bold,
+  },
+
+  statDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: "#E5E7EB",
+    marginHorizontal: 4,
+  },
 
   bottomRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 18,
+    justifyContent: "flex-end",
+    marginTop: 13,
   },
 
-  detailBtn: {
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 14,
-
+  badge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
   },
 
-  detailText: {
-    color: COLORS.primary,
-    fontSize: 13,
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+
+  statusText: {
+    fontSize: 11,
     fontFamily: fontStyle.semiBold,
   },
 
+  detailBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingVertical: 5,
+    paddingLeft: 8,
+  },
+
+  detailText: {
+    color: "#15803D",
+    fontSize: 12,
+    fontFamily: fontStyle.semiBold,
+  },
   /* ================= EMPTY ================= */
 
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingBottom: 120,
+    paddingBottom: 80,
     paddingHorizontal: 24,
   },
 
   emptyImage: {
-    width: 230,
-    height: 230,
+    width: 240,
+    height: 240,
     resizeMode: "contain",
   },
 

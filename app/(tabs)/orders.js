@@ -452,7 +452,9 @@ const Orders = () => {
         <View style={styles.container}>
           {/* HEADER */}
           <LinearGradient
-            colors={isOnline ? ["#73d24a", "#4aa722"] : ["#9E9E9E", "#BDBDBD"]}
+            colors={isOnline ? ["#7ad951", "#43a519"] : ["#9E9E9E", "#BDBDBD"]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
             style={styles.header}
           >
             <View style={styles.userRow}>
@@ -746,14 +748,6 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
   },
 
   userRow: {
