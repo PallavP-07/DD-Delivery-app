@@ -1,18 +1,23 @@
-import React, { useMemo } from "react";
-
-import { View, Text, StyleSheet, FlatList } from "react-native";
-
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-
+import React, { useMemo, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  Modal,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
-
 import CommonHeader from "../../src/components/common/stackHeader";
-
 import { Colors, fontStyle } from "../../src/theme";
-
 import { router } from "expo-router";
 
-/* ---------------- DUMMY DATA ---------------- */
+/* -------------------------------------------------
+   TEMPORARY DATA
+   Replace with your earnings API response.
+------------------------------------------------- */
 
 const earningsData = [
   {
@@ -20,463 +25,609 @@ const earningsData = [
     orderId: "#ORD10245",
     customer: "Rahul Sharma",
     earning: 85,
-    distance: "3.2 km",
-    deliveredAt: "13 May 2026 • 10:30 AM",
-    area: "Kharghar",
+    deliveredAt: "2026-05-13T10:30:00",
+    status: "Delivered",
   },
-
   {
     id: "2",
     orderId: "#ORD10246",
     customer: "Aman Verma",
     earning: 120,
-    distance: "5.8 km",
-    deliveredAt: "13 May 2026 • 11:15 AM",
-    area: "Panvel",
+    deliveredAt: "2026-05-13T11:15:00",
+    status: "Delivered",
   },
-
   {
     id: "3",
     orderId: "#ORD10247",
     customer: "Priya Singh",
     earning: 95,
-    distance: "4.1 km",
-    deliveredAt: "13 May 2026 • 12:05 PM",
-    area: "Kamothe",
+    deliveredAt: "2026-05-12T12:05:00",
+    status: "Delivered",
   },
-
   {
     id: "4",
     orderId: "#ORD10248",
     customer: "Vikas Patel",
     earning: 140,
-    distance: "6.4 km",
-    deliveredAt: "13 May 2026 • 01:20 PM",
-    area: "Taloja",
+    deliveredAt: "2026-05-11T13:20:00",
+    status: "Delivered",
   },
-
   {
     id: "5",
     orderId: "#ORD10249",
     customer: "Neha Gupta",
     earning: 110,
-    distance: "2.7 km",
-    deliveredAt: "13 May 2026 • 02:05 PM",
-    area: "Belapur",
+    deliveredAt: "2026-05-10T14:05:00",
+    status: "Delivered",
   },
 ];
 
+const FILTERS = [
+  { label: "Today", value: "today" },
+  { label: "Yesterday", value: "yesterday" },
+  { label: "Last 7 days", value: "7days" },
+  { label: "Last 30 days", value: "30days" },
+  { label: "Custom date", value: "custom" },
+  { label: "All time", value: "all" },
+];
+
+const formatDate = (dateString) => {
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatTime = (dateString) => {
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
+const formatCurrency = (amount) =>
+  `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+
+const startOfDay = (date) => {
+  const result = new Date(date);
+  result.setHours(0, 0, 0, 0);
+  return result;
+};
+
 const EarningsScreen = () => {
-  /* ---------------- TOTAL ---------------- */
+  const [selectedFilter, setSelectedFilter] = useState("7days");
+  const [dropdownVisible, setDropdownVisible] = useState(false);
+  const [customDate, setCustomDate] = useState(new Date());
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
 
-  const totalEarnings = useMemo(() => {
-    return earningsData.reduce((sum, item) => sum + item.earning, 0);
-  }, []);
+  const selectedLabel =
+    FILTERS.find((filter) => filter.value === selectedFilter)?.label ||
+    "Last 7 days";
 
-  /* ---------------- ITEM ---------------- */
+  const filteredEarnings = useMemo(() => {
+    const now = new Date();
+    const today = startOfDay(now);
 
-  const renderItem = ({ item, index }) => {
-    return (
-      <View style={styles.card}>
-        {/* TOP */}
+    return earningsData
+      .filter((item) => {
+        const deliveredDate = new Date(item.deliveredAt);
 
-        <View style={styles.topSection}>
-          {/* LEFT */}
+        if (Number.isNaN(deliveredDate.getTime())) return false;
 
-          <View style={styles.leftContent}>
-            <View style={styles.orderRow}>
-              <Text style={styles.orderId}>{item.orderId}</Text>
+        switch (selectedFilter) {
+          case "today":
+            return deliveredDate >= today && deliveredDate <= now;
 
-              <View style={styles.completedBadge}>
-                <View style={styles.greenDot} />
+          case "yesterday": {
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
 
-                <Text style={styles.completedText}>Delivered</Text>
-              </View>
-            </View>
+            return deliveredDate >= yesterday && deliveredDate < today;
+          }
 
-            <Text style={styles.customer} numberOfLines={1}>
-              {item.customer}
-            </Text>
-          </View>
+          case "7days": {
+            const start = new Date(today);
+            start.setDate(start.getDate() - 6);
 
-          {/* RIGHT */}
+            return deliveredDate >= start && deliveredDate <= now;
+          }
 
-          <View style={styles.amountBox}>
-            <Text style={styles.amount}>₹{item.earning}</Text>
+          case "30days": {
+            const start = new Date(today);
+            start.setDate(start.getDate() - 29);
 
-            <Text style={styles.amountLabel}>Earned</Text>
-          </View>
-        </View>
+            return deliveredDate >= start && deliveredDate <= now;
+          }
 
-        {/* DIVIDER */}
+          case "custom": {
+            const start = startOfDay(customDate);
+            const end = new Date(start);
+            end.setDate(end.getDate() + 1);
 
-        <View style={styles.divider} />
+            return deliveredDate >= start && deliveredDate < end;
+          }
 
-        {/* INFO GRID */}
+          case "all":
+          default:
+            return true;
+        }
+      })
+      .sort(
+        (a, b) =>
+          new Date(b.deliveredAt).getTime() - new Date(a.deliveredAt).getTime(),
+      );
+  }, [selectedFilter, customDate]);
 
-        <View style={styles.infoGrid}>
-          {/* DATE */}
+  const totalEarnings = useMemo(
+    () =>
+      filteredEarnings.reduce(
+        (total, item) => total + Number(item.earning || 0),
+        0,
+      ),
+    [filteredEarnings],
+  );
 
-          <View style={styles.infoItem}>
-            <View style={styles.iconCircle}>
-              <Ionicons name="calendar-outline" size={15} color="#2563EB" />
-            </View>
+  const handleFilterSelect = (value) => {
+    setDropdownVisible(false);
 
-            <View style={{ flex: 1 }}>
-              <Text style={styles.infoLabel}>Delivery Time</Text>
+    if (value === "custom") {
+      setDatePickerVisible(true);
+      return;
+    }
 
-              <Text style={styles.infoValue}>{item.deliveredAt}</Text>
-            </View>
-          </View>
-
-          {/* LOCATION */}
-
-          <View style={styles.infoItem}>
-            <View
-              style={[
-                styles.iconCircle,
-                {
-                  backgroundColor: "#ECFDF5",
-                },
-              ]}
-            >
-              <Ionicons name="location-outline" size={15} color="#16A34A" />
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <Text style={styles.infoLabel}>Delivery Area</Text>
-
-              <Text style={styles.infoValue}>
-                {item.area} • {item.distance}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* FOOTER */}
-      </View>
-    );
+    setSelectedFilter(value);
   };
+
+  const renderItem = ({ item }) => (
+    <View style={styles.orderCard}>
+      <View style={styles.cardTop}>
+        <View style={styles.orderDetails}>
+          <Text style={styles.orderId}>{item.orderId}</Text>
+
+          <Text style={styles.customerName} numberOfLines={1}>
+            {item.customer}
+          </Text>
+        </View>
+
+        <View style={styles.feeContainer}>
+          <Text style={styles.feeLabel}>Delivery fee</Text>
+          <Text style={styles.feeAmount}>{formatCurrency(item.earning)}</Text>
+        </View>
+      </View>
+
+      <View style={styles.cardDivider} />
+
+      <View style={styles.cardBottom}>
+        <View style={styles.dateTime}>
+          <Ionicons name="calendar-outline" size={15} color="#64748B" />
+
+          <Text style={styles.dateText}>{formatDate(item.deliveredAt)}</Text>
+
+          <View style={styles.timeDivider} />
+
+          <Ionicons name="time-outline" size={15} color="#64748B" />
+
+          <Text style={styles.dateText}>{formatTime(item.deliveredAt)}</Text>
+        </View>
+
+        <View style={styles.statusBadge}>
+          <View style={styles.statusDot} />
+          <Text style={styles.statusText}>{item.status}</Text>
+        </View>
+      </View>
+    </View>
+  );
 
   return (
     <GradientScreen>
       <CommonHeader title="Earnings" onBackPress={() => router.back()} />
 
       <FlatList
-        data={earningsData}
+        data={filteredEarnings}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.listContent}
+        ItemSeparatorComponent={() => <View style={{ height: 2 }} />}
         ListHeaderComponent={
-          <>
-            {/* SUMMARY */}
+          <View>
+            {/* EARNINGS SUMMARY */}
 
             <View style={styles.summaryCard}>
-              <View>
-                <Text style={styles.summaryLabel}>Total Earnings</Text>
+              <View style={styles.summaryTop}>
+                <View style={styles.summaryIcon}>
+                  <Ionicons name="wallet-outline" size={19} color="#15803D" />
+                </View>
 
-                <Text style={styles.summaryAmount}>₹{totalEarnings}</Text>
-
-                <Text style={styles.summarySub}>
-                  From {earningsData.length} completed orders
-                </Text>
+                <Text style={styles.summaryLabel}>Total delivery earnings</Text>
               </View>
 
-              <View style={styles.walletCircle}>
-                <Ionicons name="wallet-outline" size={28} color="#16A34A" />
-              </View>
+              <Text style={styles.summaryAmount}>
+                {formatCurrency(totalEarnings)}
+              </Text>
+
+              <Text style={styles.summaryOrders}>
+                {filteredEarnings.length}{" "}
+                {filteredEarnings.length === 1 ? "order" : "orders"} delivered
+              </Text>
             </View>
 
-            {/* TITLE */}
+            {/* FILTER */}
 
-            <Text style={styles.sectionTitle}>Order Wise Earnings</Text>
-          </>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Order history</Text>
+
+              <Pressable
+                style={styles.filterButton}
+                onPress={() => setDropdownVisible(true)}
+              >
+                <Ionicons name="calendar-outline" size={16} color="#334155" />
+
+                <Text style={styles.filterText}>
+                  {selectedFilter === "custom"
+                    ? formatDate(customDate)
+                    : selectedLabel}
+                </Text>
+
+                <Ionicons name="chevron-down" size={15} color="#334155" />
+              </Pressable>
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="receipt-outline" size={27} color="#94A3B8" />
+            </View>
+
+            <Text style={styles.emptyTitle}>No earnings found</Text>
+
+            <Text style={styles.emptySubtitle}>
+              No delivered orders for this date.
+            </Text>
+          </View>
         }
       />
+
+      {/* FILTER DROPDOWN MODAL */}
+
+      <Modal
+        visible={dropdownVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDropdownVisible(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setDropdownVisible(false)}
+        >
+          <Pressable style={styles.dropdown} onPress={() => {}}>
+            <Text style={styles.dropdownTitle}>Filter earnings</Text>
+
+            {FILTERS.map((filter) => {
+              const isSelected = selectedFilter === filter.value;
+
+              return (
+                <Pressable
+                  key={filter.value}
+                  style={styles.filterOption}
+                  onPress={() => handleFilterSelect(filter.value)}
+                >
+                  <Text
+                    style={[
+                      styles.filterOptionText,
+                      isSelected && styles.filterOptionSelected,
+                    ]}
+                  >
+                    {filter.label}
+                  </Text>
+
+                  {isSelected && (
+                    <Ionicons name="checkmark" size={19} color="#15803D" />
+                  )}
+                </Pressable>
+              );
+            })}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* CUSTOM DATE PICKER */}
+
+      {datePickerVisible && (
+        <DateTimePicker
+          value={customDate}
+          mode="date"
+          maximumDate={new Date()}
+          onChange={(event, date) => {
+            setDatePickerVisible(false);
+
+            if (event.type === "set" && date) {
+              setCustomDate(date);
+              setSelectedFilter("custom");
+            }
+          }}
+        />
+      )}
     </GradientScreen>
   );
 };
 
 export default EarningsScreen;
 
-/* ---------------- STYLES ---------------- */
+/* -------------------------------------------------
+   STYLES
+------------------------------------------------- */
 
 const styles = StyleSheet.create({
-  container: {
-    padding: 16,
-    paddingBottom: 40,
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 32,
   },
 
-  /* SUMMARY */
-
   summaryCard: {
-    backgroundColor: "#fff",
-
-    borderRadius: 28,
-
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
     padding: 20,
-
-    marginBottom: 24,
-
-    flexDirection: "row",
-
-    justifyContent: "space-between",
-
-    alignItems: "center",
-
+    marginBottom: 26,
     borderWidth: 1,
+    borderColor: "#E8EFE9",
+  },
 
-    borderColor: "#F3F4F6",
+  summaryTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+
+  summaryIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: "#ECFDF3",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   summaryLabel: {
-    color: "#6B7280",
-
+    color: "#64748B",
     fontSize: 13,
+    fontFamily: fontStyle.medium,
   },
 
   summaryAmount: {
     color: Colors.textDark,
-
-    fontSize: 38,
-
-    marginTop: 6,
-
+    fontSize: 34,
+    marginTop: 13,
     fontFamily: fontStyle.bold,
   },
 
-  summarySub: {
-    marginTop: 6,
-
-    color: "#9CA3AF",
-
+  summaryOrders: {
+    color: "#94A3B8",
     fontSize: 12,
+    marginTop: 5,
   },
 
-  walletCircle: {
-    width: 60,
-    height: 60,
-
-    borderRadius: 40,
-
-    backgroundColor: "#ECFDF5",
-
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-
-    justifyContent: "center",
+    marginBottom: 13,
+    gap: 8,
   },
-
-  /* TITLE */
 
   sectionTitle: {
-    fontSize: 18,
-
-    marginBottom: 14,
-
-    color: Colors.textDark,
-
-    fontFamily: fontStyle.semiBold,
-  },
-
-  /* CARD */
-
-  card: {
-    backgroundColor: "#fff",
-
-    borderRadius: 26,
-
-    padding: 18,
-
-    marginBottom: 16,
-
-    borderWidth: 1,
-
-    borderColor: "#F3F4F6",
-  },
-
-  topSection: {
-    flexDirection: "row",
-
-    justifyContent: "space-between",
-  },
-
-  leftContent: {
     flex: 1,
-    marginRight: 12,
-  },
-
-  orderRow: {
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    marginBottom: 6,
-  },
-
-  orderId: {
-    fontSize: 16,
-
+    fontSize: 17,
     color: Colors.textDark,
-
-    fontFamily: fontStyle.bold,
-  },
-
-  completedBadge: {
-    flexDirection: "row",
-
-    alignItems: "center",
-
-    backgroundColor: "#ECFDF5",
-
-    paddingHorizontal: 10,
-
-    paddingVertical: 5,
-
-    borderRadius: 20,
-
-    marginLeft: 10,
-  },
-
-  greenDot: {
-    width: 7,
-    height: 7,
-
-    borderRadius: 10,
-
-    backgroundColor: "#16A34A",
-
-    marginRight: 6,
-  },
-
-  completedText: {
-    color: "#15803D",
-
-    fontSize: 11,
-
     fontFamily: fontStyle.semiBold,
   },
 
-  customer: {
-    color: "#6B7280",
-
-    fontSize: 14,
-  },
-
-  amountBox: {
-    backgroundColor: "#16A34A",
-
-    paddingHorizontal: 16,
-
-    paddingVertical: 10,
-
-    borderRadius: 18,
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    minWidth: 90,
-  },
-
-  amount: {
-    color: "#fff",
-
-    fontSize: 20,
-
-    fontFamily: fontStyle.bold,
-  },
-
-  amountLabel: {
-    color: "#DCFCE7",
-
-    fontSize: 11,
-
-    marginTop: 2,
-  },
-
-  divider: {
-    height: 1,
-
-    backgroundColor: "#F3F4F6",
-
-    marginVertical: 16,
-  },
-
-  /* INFO */
-
-  infoGrid: {
-    gap: 12,
-  },
-
-  infoItem: {
+  filterButton: {
     flexDirection: "row",
-
     alignItems: "center",
+    gap: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
   },
 
-  iconCircle: {
-    width: 36,
-    height: 36,
-
-    borderRadius: 20,
-
-    backgroundColor: "#EFF6FF",
-
-    alignItems: "center",
-
-    justifyContent: "center",
-
-    marginRight: 12,
-  },
-
-  infoLabel: {
-    color: "#9CA3AF",
-
-    fontSize: 11,
-
-    marginBottom: 2,
-  },
-
-  infoValue: {
-    color: Colors.textDark,
-
-    fontSize: 13,
-
+  filterText: {
+    fontSize: 12,
+    color: "#334155",
     fontFamily: fontStyle.medium,
   },
 
-  /* FOOTER */
+  orderCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 17,
+    padding: 15,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#EEF0F2",
+  },
 
-  footer: {
+  cardTop: {
     flexDirection: "row",
-
     justifyContent: "space-between",
-
     alignItems: "center",
-
-    marginTop: 18,
+    gap: 12,
   },
 
-  footerLeft: {
+  orderDetails: {
+    flex: 1,
+  },
+
+  orderId: {
+    color: "#64748B",
+    fontSize: 12,
+    fontFamily: fontStyle.medium,
+    marginBottom: 5,
+  },
+
+  customerName: {
+    color: Colors.textDark,
+    fontSize: 15,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  feeContainer: {
+    alignItems: "flex-end",
+  },
+
+  feeLabel: {
+    color: "#94A3B8",
+    fontSize: 10,
+    marginBottom: 4,
+  },
+
+  feeAmount: {
+    color: "#15803D",
+    fontSize: 19,
+    fontFamily: fontStyle.bold,
+  },
+
+  cardDivider: {
+    height: 1,
+    backgroundColor: "#F1F5F9",
+    marginVertical: 13,
+  },
+
+  cardBottom: {
     flexDirection: "row",
-
+    justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: 9,
   },
 
-  footerText: {
-    marginLeft: 6,
-
-    color: "#6B7280",
-
-    fontSize: 12,
+  dateTime: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    flexWrap: "wrap",
+    flex: 1,
   },
 
-  indexText: {
-    color: "#D1D5DB",
+  dateText: {
+    color: "#64748B",
+    fontSize: 11,
+  },
 
+  timeDivider: {
+    height: 12,
+    width: 1,
+    backgroundColor: "#CBD5E1",
+    marginHorizontal: 2,
+  },
+
+  statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "#ECFDF3",
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 4,
+    backgroundColor: "#16A34A",
+  },
+
+  statusText: {
+    color: "#15803D",
+    fontSize: 10,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  emptyContainer: {
+    alignItems: "center",
+    paddingTop: 45,
+    paddingHorizontal: 20,
+  },
+
+  emptyIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+
+  emptyTitle: {
+    color: Colors.textDark,
+    fontSize: 15,
+    fontFamily: fontStyle.semiBold,
+  },
+
+  emptySubtitle: {
+    color: "#94A3B8",
     fontSize: 12,
+    marginTop: 6,
+    textAlign: "center",
+  },
 
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(15, 23, 42, 0.35)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+
+  dropdown: {
+    width: "100%",
+    maxWidth: 360,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    paddingHorizontal: 17,
+    paddingVertical: 12,
+  },
+
+  dropdownTitle: {
+    fontSize: 16,
+    color: Colors.textDark,
+    fontFamily: fontStyle.semiBold,
+    paddingVertical: 12,
+    marginBottom: 4,
+  },
+
+  filterOption: {
+    minHeight: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+
+  filterOptionText: {
+    fontSize: 14,
+    color: "#475569",
+  },
+
+  filterOptionSelected: {
+    color: "#15803D",
     fontFamily: fontStyle.semiBold,
   },
 });

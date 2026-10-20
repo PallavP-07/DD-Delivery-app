@@ -23,6 +23,7 @@ import {
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useTiffinStore } from "../../src/store/tiffinStore";
+import { Colors, fontStyle, Radius } from "../../src/theme";
 
 const C = {
   bg: "#F5F7FB",
@@ -246,7 +247,7 @@ function AddressRow({ icon, label, address, tint }) {
   return (
     <View style={styles.addressRow}>
       <View style={[styles.addressIcon, { backgroundColor: `${tint}14` }]}>
-        <Ionicons name={icon} size={18} color={tint} />
+        <Ionicons name={icon} size={14} color={tint} />
       </View>
 
       <View style={{ flex: 1 }}>
@@ -277,7 +278,7 @@ function ActionTile({ icon, label, tint, onPress, disabled }) {
       ]}
     >
       <View style={[styles.actionIcon, { backgroundColor: tint }]}>
-        <Ionicons name={icon} size={19} color={C.white} />
+        <Ionicons name={icon} size={14} color={C.white} />
       </View>
 
       <Text style={styles.actionText}>{label}</Text>
@@ -617,552 +618,430 @@ export default function TiffinOrderScreen() {
     <GradientScreen>
       <CommonHeader title="Order Details" />
 
-      <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: 16,
-            paddingTop: 12,
-            paddingBottom: Math.max(insets.bottom, 16) + 24,
-          }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={C.greenDark}
-              colors={[C.greenDark]}
-              progressBackgroundColor={C.white}
-            />
-          }
-        >
-          {/* ORDER HEADER */}
-          <LinearGradient
-            colors={["#FFFFFF", "#F5FBF7"]}
-            style={styles.heroCard}
-          >
-            <View style={styles.heroTop}>
-              <View style={styles.avatar}>
-                <Ionicons name="person-outline" size={23} color={C.greenDark} />
-              </View>
-
-              <View style={{ flex: 1 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 12,
+          paddingBottom: Math.max(insets.bottom, 16) + 24,
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={C.greenDark}
+            colors={[C.greenDark]}
+            progressBackgroundColor={C.white}
+          />
+        }
+      >
+        {/* ORDER HEADER */}
+        <LinearGradient colors={["#ececec", "#FFFFFF"]} style={styles.heroCard}>
+          <View style={styles.heroTop}>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: "row",
+                justifyContent: "space-between",
+              }}
+            >
+              <View>
                 <Text style={styles.eyebrow}>CUSTOMER</Text>
 
                 <Text style={styles.customerName} numberOfLines={2}>
                   {customerName}
                 </Text>
-
-                <Text style={styles.orderId}>Order #{orderId}</Text>
               </View>
 
-              <View style={styles.subscriptionBadge}>
-                <View style={styles.subscriptionDot} />
-                <Text style={styles.subscriptionText}>
-                  {safeText(order?.tiffin?.subscription_status, "Active")}
-                </Text>
-              </View>
+              <Text style={styles.orderId}>Order ID: {orderId}</Text>
             </View>
+          </View>
 
-            <View style={styles.heroDivider} />
+          <View style={styles.heroDivider} />
 
-            <View style={styles.mealRow}>
-              <View style={styles.mealIcon}>
-                <Ionicons
-                  name="restaurant-outline"
-                  size={23}
-                  color={C.greenDark}
-                />
-              </View>
+          <View style={styles.mealRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.detailLabel}>MEAL TYPE</Text>
+              <Text style={styles.mealText}>{meal}</Text>
 
+              <Text style={styles.mealSubtext}>
+                {order?.tiffin?.people ?? "—"} people
+              </Text>
+            </View>
+            <View style={styles.metric}>
+              <Text style={styles.metricLabel}>DELIVERY TIME</Text>
+              <Text style={styles.metricValue}>{deliveryTime}</Text>
+              <Text style={styles.metricHint}>Until {deliveryEndTime}</Text>
+            </View>
+          </View>
+
+          <View style={styles.heroMetrics}>
+            <View style={styles.subscriptionDateItem}>
+              <Ionicons name="calendar-outline" size={15} color={C.greenDark} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.detailLabel}>MEAL TYPE</Text>
-
-                <Text style={styles.mealText}>{meal}</Text>
-
-                <Text style={styles.mealSubtext}>
-                  {order?.tiffin?.people ?? "—"} people
-                </Text>
-              </View>
-
-              <View style={styles.paymentBadge}>
-                <Ionicons
-                  name="checkmark-circle"
-                  size={14}
-                  color={C.greenDark}
-                />
-                <Text style={styles.paymentBadgeText}>
-                  {safeText(order?.payment?.payment_status, "Unpaid")}
+                <Text style={styles.subscriptionDateLabel}>START DATE</Text>
+                <Text style={styles.subscriptionDateValue}>
+                  {formatIndianDate(order?.tiffin?.from_date)}
                 </Text>
               </View>
             </View>
 
-            <View style={styles.heroMetrics}>
-              <View style={styles.metric}>
-                <Text style={styles.metricLabel}>TOTAL PAID</Text>
-                <Text style={styles.metricValue}>{formattedPayment}</Text>
-              </View>
-
-              <View style={styles.metricDivider} />
-
-              <View style={styles.metric}>
-                <Text style={styles.metricLabel}>DELIVERY TIME</Text>
-                <Text style={styles.metricValue}>{deliveryTime}</Text>
-                <Text style={styles.metricHint}>Until {deliveryEndTime}</Text>
-              </View>
-            </View>
-          </LinearGradient>
-
-          {/* SUBSCRIPTION PROGRESS */}
-          <View style={styles.sectionCard}>
-            <SectionTitle
-              title="Subscription progress"
-              subtitle="Overall delivery completion"
-              right={
-                <View style={styles.progressCountBadge}>
-                  <Text style={styles.progressCountBadgeText}>
-                    {deliveries.length
-                      ? `${Math.round(progress * 100)}%`
-                      : "0%"}
-                  </Text>
-                </View>
-              }
-            />
-
-            <View style={styles.progressNumbers}>
-              <View>
-                <Text style={styles.progressBigNumber}>
-                  {deliveredCount}
-                  <Text style={styles.progressSmallNumber}>
-                    {" "}
-                    / {deliveries.length}
-                  </Text>
+            <View style={styles.subscriptionDateItem}>
+              <Ionicons name="calendar" size={15} color={C.greenDark} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.subscriptionDateLabel}>END DATE</Text>
+                <Text style={styles.subscriptionDateValue}>
+                  {formatIndianDate(order?.tiffin?.to_date)}
                 </Text>
-
-                <Text style={styles.progressCaption}>Deliveries completed</Text>
-              </View>
-
-              <View style={styles.pendingSummary}>
-                <View style={styles.pendingDot} />
-                <Text style={styles.pendingSummaryText}>
-                  {pendingCount} remaining
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.progressTrack}>
-              <View
-                style={[styles.progressFill, { width: `${progress * 100}%` }]}
-              />
-            </View>
-
-            <View style={styles.subscriptionDates}>
-              <View style={styles.subscriptionDateItem}>
-                <Ionicons
-                  name="calendar-outline"
-                  size={15}
-                  color={C.greenDark}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.subscriptionDateLabel}>START DATE</Text>
-                  <Text style={styles.subscriptionDateValue}>
-                    {formatIndianDate(order?.tiffin?.from_date)}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.subscriptionDateItem}>
-                <Ionicons name="calendar" size={15} color={C.greenDark} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.subscriptionDateLabel}>END DATE</Text>
-                  <Text style={styles.subscriptionDateValue}>
-                    {formatIndianDate(order?.tiffin?.to_date)}
-                  </Text>
-                </View>
               </View>
             </View>
           </View>
+        </LinearGradient>
 
-          {/* PICKUP AND DROP-OFF */}
-          <View style={styles.sectionCard}>
-            <SectionTitle
-              title="Pickup & drop-off"
-              subtitle="Vendor and customer addresses"
-            />
+        {/* PICKUP AND DROP-OFF */}
+        <View style={styles.sectionCard}>
+          <SectionTitle
+            title="Pickup & drop-off"
+            subtitle="Vendor and customer addresses"
+          />
 
-            <AddressRow
-              icon="storefront-outline"
-              label={`PICKUP FROM · ${vendorName}`}
-              address={vendorAddress}
-              tint={C.greenDark}
-            />
+          <AddressRow
+            icon="storefront-outline"
+            label={`PICKUP FROM · ${vendorName}`}
+            address={vendorAddress}
+            tint={C.greenDark}
+          />
 
-            <View style={styles.addressLine} />
+          <View style={styles.addressLine} />
 
-            <AddressRow
-              icon="location-outline"
-              label="DELIVER TO"
-              address={customerAddress}
-              tint={C.blue}
-            />
+          <AddressRow
+            icon="location-outline"
+            label="DELIVER TO"
+            address={customerAddress}
+            tint={C.blue}
+          />
 
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={styles.mapButton}
-              onPress={openMap}
-            >
-              <Ionicons name="navigate-outline" size={17} color={C.greenDark} />
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={styles.mapButton}
+            onPress={openMap}
+          >
+            <Ionicons name="navigate-outline" size={14} color={C.greenDark} />
 
-              <Text style={styles.mapButtonText}>Get directions</Text>
+            <Text style={styles.mapButtonText}>Get directions</Text>
+          </TouchableOpacity>
+        </View>
 
-              <Ionicons name="arrow-up-right" size={16} color={C.greenDark} />
-            </TouchableOpacity>
-          </View>
-
-          {/* SELECTED DAILY DELIVERY */}
-          <View style={styles.sectionCard}>
-            <SectionTitle
-              title="Delivery status"
-              subtitle={deliveryHeading}
-              right={
-                selectedDelivery ? (
-                  <View
+        {/* SELECTED DAILY DELIVERY */}
+        <View style={styles.sectionCard}>
+          <SectionTitle
+            title="Delivery status"
+            subtitle={deliveryHeading}
+            right={
+              selectedDelivery ? (
+                <View
+                  style={[
+                    styles.statusMini,
+                    { backgroundColor: currentStatus.bg },
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.statusMini,
-                      { backgroundColor: currentStatus.bg },
+                      styles.statusMiniText,
+                      { color: currentStatus.color },
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.statusMiniText,
-                        { color: currentStatus.color },
-                      ]}
-                    >
-                      {currentStatus.label}
-                    </Text>
-                  </View>
-                ) : null
-              }
-            />
+                    {currentStatus.label}
+                  </Text>
+                </View>
+              ) : null
+            }
+          />
 
-            {selectedDelivery ? (
-              <>
-                <View style={styles.selectedDateCard}>
-                  <View style={styles.selectedDateIcon}>
-                    <Ionicons
-                      name="calendar-outline"
-                      size={19}
-                      color={C.greenDark}
-                    />
-                  </View>
+          {selectedDelivery ? (
+            <>
+              <View style={styles.selectedDateCard}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.selectedDateLabel}>
+                    SELECTED DELIVERY DATE
+                  </Text>
 
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.selectedDateLabel}>
-                      SELECTED DELIVERY DATE
-                    </Text>
+                  <Text style={styles.selectedDateValue}>
+                    {formatIndianDate(selectedDelivery.delivery_date)}
+                  </Text>
 
-                    <Text style={styles.selectedDateValue}>
-                      {formatIndianDate(selectedDelivery.delivery_date)}
-                    </Text>
-
-                    <Text style={styles.selectedDateSubtext}>
-                      Delivery ID: {selectedDelivery.id ?? "—"}
-                    </Text>
-                  </View>
-
-                  {isTodayDelivery && (
-                    <View style={styles.todayBadge}>
-                      <Text style={styles.todayBadgeText}>TODAY</Text>
-                    </View>
-                  )}
+                  <Text style={styles.selectedDateSubtext}>
+                    Delivery ID: {selectedDelivery.id ?? "—"}
+                  </Text>
                 </View>
 
-                <DeliveryStepper status={statusKey} />
-
-                {statusKey === "delivered" ? (
-                  <View style={styles.completedBanner}>
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={20}
-                      color={C.greenDark}
-                    />
-
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.completedTitle}>
-                        Delivery completed
-                      </Text>
-                      <Text style={styles.completedText}>
-                        This delivery has been marked as delivered.
-                      </Text>
-                    </View>
-                  </View>
-                ) : canPerformAction ? (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    disabled={actionLoading}
-                    style={[
-                      styles.primaryButton,
-                      actionLoading && styles.buttonDisabled,
-                    ]}
-                    onPress={handleMainAction}
-                  >
-                    {actionLoading ? (
-                      <ActivityIndicator color={C.white} size="small" />
-                    ) : (
-                      <Ionicons
-                        name={
-                          statusKey === "pending"
-                            ? "bag-check-outline"
-                            : "checkmark-circle-outline"
-                        }
-                        size={21}
-                        color={C.white}
-                      />
-                    )}
-
-                    <Text style={styles.primaryButtonText}>
-                      {actionLoading
-                        ? "Updating delivery..."
-                        : statusKey === "pending"
-                          ? "Confirm pickup"
-                          : "Mark as delivered"}
-                    </Text>
-
-                    {!actionLoading && (
-                      <Ionicons
-                        name="arrow-forward"
-                        size={18}
-                        color={C.white}
-                      />
-                    )}
-                  </TouchableOpacity>
-                ) : (
-                  <View style={styles.scheduledNotice}>
-                    <Ionicons
-                      name="information-circle-outline"
-                      size={21}
-                      color={C.blue}
-                    />
-
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.scheduledNoticeTitle}>
-                        {isUpcomingDelivery
-                          ? "Upcoming delivery"
-                          : "Past delivery"}
-                      </Text>
-
-                      <Text style={styles.scheduledNoticeText}>
-                        {isUpcomingDelivery
-                          ? "Pickup and delivery actions will be available on the scheduled date."
-                          : "This delivery is in the past. Check its status with the vendor if it is still pending."}
-                      </Text>
-                    </View>
+                {isTodayDelivery && (
+                  <View style={styles.todayBadge}>
+                    <Text style={styles.todayBadgeText}>TODAY</Text>
                   </View>
                 )}
-              </>
-            ) : (
-              <View style={styles.emptyHistory}>
-                <Ionicons
-                  name="calendar-clear-outline"
-                  size={27}
-                  color={C.muted}
-                />
-                <Text style={styles.emptyHistoryTitle}>
-                  No delivery schedule
-                </Text>
-                <Text style={styles.emptyHistoryText}>
-                  Daily delivery records have not been provided for this
-                  subscription.
-                </Text>
               </View>
-            )}
-          </View>
 
-          {/* CONTACT ACTIONS */}
-          <View style={styles.sectionCard}>
-            <SectionTitle
-              title="Quick actions"
-              subtitle="Contact the people involved"
-            />
+              <DeliveryStepper status={statusKey} />
 
-            <View style={styles.actionsRow}>
-              <ActionTile
-                icon="call-outline"
-                label="Customer"
-                tint={C.blue}
-                onPress={() => call(customerPhone)}
-                disabled={!customerPhone}
-              />
+              {statusKey === "delivered" ? (
+                <View style={styles.completedBanner}>
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color={C.greenDark}
+                  />
 
-              <ActionTile
-                icon="restaurant-outline"
-                label="Vendor"
-                tint={C.greenDark}
-                onPress={() => call(vendorPhone)}
-                disabled={!vendorPhone}
-              />
-
-              <ActionTile
-                icon="navigate-outline"
-                label="Maps"
-                tint="#0F9D8A"
-                onPress={openMap}
-              />
-            </View>
-
-            {!customerPhone && !vendorPhone && (
-              <Text style={styles.helperText}>
-                Contact numbers have not been added yet.
-              </Text>
-            )}
-          </View>
-
-          {/* DELIVERY HISTORY */}
-          <View style={styles.historySection}>
-            <SectionTitle
-              title="Delivery history"
-              subtitle="All scheduled deliveries, oldest first"
-              right={
-                <View style={styles.countBadge}>
-                  <Text style={styles.countBadgeText}>{deliveries.length}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.completedTitle}>
+                      Delivery completed
+                    </Text>
+                    <Text style={styles.completedText}>
+                      This delivery has been marked as delivered.
+                    </Text>
+                  </View>
                 </View>
-              }
+              ) : canPerformAction ? (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={actionLoading}
+                  style={[
+                    styles.primaryButton,
+                    actionLoading && styles.buttonDisabled,
+                  ]}
+                  onPress={handleMainAction}
+                >
+                  {actionLoading && (
+                    <ActivityIndicator color={C.white} size="small" />
+                  )}
+
+                  <Text style={styles.primaryButtonText}>
+                    {actionLoading
+                      ? "Updating delivery..."
+                      : statusKey === "pending"
+                        ? "Confirm pickup"
+                        : "Mark as delivered"}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.scheduledNotice}>
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={21}
+                    color={C.blue}
+                  />
+
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.scheduledNoticeTitle}>
+                      {isUpcomingDelivery
+                        ? "Upcoming delivery"
+                        : "Past delivery"}
+                    </Text>
+
+                    <Text style={styles.scheduledNoticeText}>
+                      {isUpcomingDelivery
+                        ? "Pickup and delivery actions will be available on the scheduled date."
+                        : "This delivery is in the past. Check its status with the vendor if it is still pending."}
+                    </Text>
+                  </View>
+                </View>
+              )}
+            </>
+          ) : (
+            <View style={styles.emptyHistory}>
+              <Ionicons
+                name="calendar-clear-outline"
+                size={27}
+                color={C.muted}
+              />
+              <Text style={styles.emptyHistoryTitle}>No delivery schedule</Text>
+              <Text style={styles.emptyHistoryText}>
+                Daily delivery records have not been provided for this
+                subscription.
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* CONTACT ACTIONS */}
+        <View style={styles.sectionCard}>
+          <SectionTitle
+            title="Quick actions"
+            subtitle="Contact the people involved"
+          />
+
+          <View style={styles.actionsRow}>
+            <ActionTile
+              icon="call-outline"
+              label="Customer"
+              tint={C.blue}
+              onPress={() => call(customerPhone)}
+              disabled={!customerPhone}
             />
 
-            {deliveries.length ? (
-              <FlatList
-                scrollEnabled={false}
-                data={deliveries}
-                keyExtractor={(item, index) =>
-                  String(item?.id ?? item?.delivery_date ?? index)
-                }
-                ItemSeparatorComponent={() => <View style={{ height: 9 }} />}
-                renderItem={({ item, index }) => {
-                  const rawStatus = deliveryOverrides[item.id] ?? item.status;
+            <ActionTile
+              icon="restaurant-outline"
+              label="Vendor"
+              tint={C.greenDark}
+              onPress={() => call(vendorPhone)}
+              disabled={!vendorPhone}
+            />
 
-                  const normalizedStatus = normalizeStatus(rawStatus);
+            <ActionTile
+              icon="navigate-outline"
+              label="Maps"
+              tint="#0F9D8A"
+              onPress={openMap}
+            />
+          </View>
 
-                  const itemStatus = STATUS[normalizedStatus];
+          {!customerPhone && !vendorPhone && (
+            <Text style={styles.helperText}>
+              Contact numbers have not been added yet.
+            </Text>
+          )}
+        </View>
 
-                  const isSelected = item?.id === selectedDelivery?.id;
+        {/* DELIVERY HISTORY */}
+        <View style={styles.historySection}>
+          <SectionTitle
+            title="Delivery history"
+            subtitle="All scheduled deliveries, oldest first"
+            right={
+              <View style={styles.countBadge}>
+                <Text style={styles.countBadgeText}>{deliveries.length}</Text>
+              </View>
+            }
+          />
 
-                  return (
-                    <Pressable
-                      onPress={() => {
-                        if (isSelected) return;
+          {deliveries.length ? (
+            <FlatList
+              scrollEnabled={false}
+              data={deliveries}
+              keyExtractor={(item, index) =>
+                String(item?.id ?? item?.delivery_date ?? index)
+              }
+              ItemSeparatorComponent={() => <View style={{ height: 9 }} />}
+              renderItem={({ item, index }) => {
+                const rawStatus = deliveryOverrides[item.id] ?? item.status;
 
-                        Alert.alert(
-                          "Delivery details",
-                          `${formatIndianDate(
-                            item?.delivery_date,
-                          )}\n\nStatus: ${itemStatus.label}\nDelivery ID: ${
-                            item?.id ?? "—"
-                          }\n\nThe main status panel shows the next applicable delivery.`,
-                        );
-                      }}
+                const normalizedStatus = normalizeStatus(rawStatus);
+
+                const itemStatus = STATUS[normalizedStatus];
+
+                const isSelected = item?.id === selectedDelivery?.id;
+
+                return (
+                  <Pressable
+                    onPress={() => {
+                      if (isSelected) return;
+
+                      Alert.alert(
+                        "Delivery details",
+                        `${formatIndianDate(
+                          item?.delivery_date,
+                        )}\n\nStatus: ${itemStatus.label}\nDelivery ID: ${
+                          item?.id ?? "—"
+                        }\n\nThe main status panel shows the next applicable delivery.`,
+                      );
+                    }}
+                    style={[
+                      styles.historyCard,
+                      isSelected && styles.historyCardSelected,
+                    ]}
+                  >
+                    <View
                       style={[
-                        styles.historyCard,
-                        isSelected && styles.historyCardSelected,
+                        styles.historyDayIcon,
+                        { backgroundColor: itemStatus.bg },
                       ]}
                     >
-                      <View
-                        style={[
-                          styles.historyDayIcon,
-                          { backgroundColor: itemStatus.bg },
-                        ]}
-                      >
-                        <Ionicons
-                          name={itemStatus.icon}
-                          size={19}
-                          color={itemStatus.color}
-                        />
-                      </View>
+                      <Ionicons
+                        name={itemStatus.icon}
+                        size={19}
+                        color={itemStatus.color}
+                      />
+                    </View>
 
-                      <View style={{ flex: 1 }}>
-                        <View style={styles.historyTitleRow}>
-                          <Text style={styles.historyDay}>Day {index + 1}</Text>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.historyTitleRow}>
+                        <Text style={styles.historyDay}>Day {index + 1}</Text>
 
-                          {isSelected && (
-                            <View style={styles.selectedBadge}>
-                              <Text style={styles.selectedBadgeText}>
-                                SELECTED
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-
-                        <Text style={styles.historyDate}>
-                          {formatIndianDate(item?.delivery_date)}
-                        </Text>
-
-                        {!!item?.delivery_time && (
-                          <Text style={styles.historyTime}>
-                            {formatIndianTime(item.delivery_time)}
-                          </Text>
+                        {isSelected && (
+                          <View style={styles.selectedBadge}>
+                            <Text style={styles.selectedBadgeText}>
+                              SELECTED
+                            </Text>
+                          </View>
                         )}
-
-                        <Text style={styles.deliveryIdText}>
-                          ID: {item?.id ?? "—"}
-                        </Text>
                       </View>
 
-                      <View
+                      <Text style={styles.historyDate}>
+                        {formatIndianDate(item?.delivery_date)}
+                      </Text>
+
+                      {!!item?.delivery_time && (
+                        <Text style={styles.historyTime}>
+                          {formatIndianTime(item.delivery_time)}
+                        </Text>
+                      )}
+
+                      <Text style={styles.deliveryIdText}>
+                        ID: {item?.id ?? "—"}
+                      </Text>
+                    </View>
+
+                    <View
+                      style={[
+                        styles.historyStatus,
+                        { backgroundColor: itemStatus.bg },
+                      ]}
+                    >
+                      <Text
                         style={[
-                          styles.historyStatus,
-                          { backgroundColor: itemStatus.bg },
+                          styles.historyStatusText,
+                          { color: itemStatus.color },
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.historyStatusText,
-                            { color: itemStatus.color },
-                          ]}
-                        >
-                          {itemStatus.label}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  );
-                }}
+                        {itemStatus.label}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              }}
+            />
+          ) : (
+            <View style={styles.emptyHistory}>
+              <Ionicons
+                name="calendar-clear-outline"
+                size={26}
+                color={C.muted}
               />
-            ) : (
-              <View style={styles.emptyHistory}>
-                <Ionicons
-                  name="calendar-clear-outline"
-                  size={26}
-                  color={C.muted}
-                />
 
-                <Text style={styles.emptyHistoryTitle}>
-                  No delivery history yet
-                </Text>
+              <Text style={styles.emptyHistoryTitle}>
+                No delivery history yet
+              </Text>
 
-                <Text style={styles.emptyHistoryText}>
-                  Delivery dates will appear here when available.
-                </Text>
-              </View>
-            )}
-          </View>
+              <Text style={styles.emptyHistoryText}>
+                Delivery dates will appear here when available.
+              </Text>
+            </View>
+          )}
+        </View>
 
-          <Text style={styles.footerNote}>
-            Delivery dates are displayed in local time. Pickup and delivery
-            status changes must be confirmed by the backend.
-          </Text>
-        </ScrollView>
-      </SafeAreaView>
+        <Text style={styles.footerNote}>
+          Delivery dates are displayed in local time. Pickup and delivery status
+          changes must be confirmed by the backend.
+        </Text>
+      </ScrollView>
     </GradientScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-
   heroCard: {
-    borderRadius: 25,
-    padding: 17,
-    borderWidth: 1,
-    borderColor: "#E5EFE8",
+    borderRadius: 16,
+    padding: 14,
     shadowColor: C.shadow,
     shadowOpacity: 0.055,
     shadowRadius: 16,
@@ -1173,153 +1052,84 @@ const styles = StyleSheet.create({
   heroTop: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 11,
-  },
-
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: C.greenSoft,
-    alignItems: "center",
-    justifyContent: "center",
+    gap: 8,
   },
 
   eyebrow: {
-    color: C.sub,
+    color: Colors.gray500,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1.1,
-    marginBottom: 4,
+    fontFamily: fontStyle.semiBold,
   },
 
   customerName: {
-    color: C.text,
-    fontSize: 18,
-    fontWeight: "800",
-    letterSpacing: -0.3,
+    color: Colors.textDark,
+    fontSize: 14,
+    fontFamily: fontStyle.semiBold,
   },
 
   orderId: {
-    marginTop: 4,
-    color: C.sub,
+    color: Colors.textDark,
     fontSize: 12,
-    fontWeight: "500",
-  },
-
-  subscriptionBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: C.greenSoft,
-  },
-
-  subscriptionDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: C.green,
-  },
-
-  subscriptionText: {
-    color: C.greenDark,
-    fontSize: 10,
-    fontWeight: "800",
-    textTransform: "capitalize",
+    fontFamily: fontStyle.bold,
   },
 
   heroDivider: {
     height: 1,
-    backgroundColor: C.line,
-    marginVertical: 15,
+    backgroundColor: Colors.gray200,
+    marginVertical: 8,
   },
 
   mealRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-  },
-
-  mealIcon: {
-    width: 45,
-    height: 45,
-    borderRadius: 14,
-    backgroundColor: C.greenSoft,
-    alignItems: "center",
-    justifyContent: "center",
   },
 
   detailLabel: {
-    color: C.sub,
+    color: Colors.gray500,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.7,
+    fontFamily: fontStyle.medium,
   },
 
   mealText: {
-    marginTop: 4,
-    color: C.text,
-    fontSize: 16,
-    fontWeight: "800",
+    color: Colors.textDark,
+    fontSize: 12,
+    fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
   },
 
   mealSubtext: {
-    marginTop: 3,
-    color: C.sub,
-    fontSize: 11,
-  },
-
-  paymentBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 9,
-    backgroundColor: C.greenSoft,
-  },
-
-  paymentBadgeText: {
-    color: C.greenDark,
+    color: Colors.gray600,
     fontSize: 10,
-    fontWeight: "800",
+    fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
   },
 
   heroMetrics: {
     flexDirection: "row",
-    marginTop: 17,
-    paddingTop: 14,
+    marginTop: 8,
+    paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: C.line,
+    borderTopColor: Colors.gray200,
   },
 
   metric: {
     flex: 1,
   },
 
-  metricDivider: {
-    width: 1,
-    backgroundColor: C.line,
-    marginHorizontal: 15,
-  },
-
   metricLabel: {
-    color: C.sub,
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.65,
+    color: Colors.gray600,
+    fontSize: 10,
+    fontFamily: fontStyle.regular,
+    textTransform: "capitalize",
+    includeFontPadding: false,
   },
 
   metricValue: {
-    marginTop: 6,
-    color: C.text,
-    fontSize: 16,
-    fontWeight: "900",
+    color: Colors.textDark,
+    fontSize: 12,
+    fontFamily: fontStyle.semiBold,
+    textTransform: "capitalize",
+    includeFontPadding: false,
   },
 
   metricHint: {
@@ -1329,12 +1139,11 @@ const styles = StyleSheet.create({
   },
 
   sectionCard: {
-    marginTop: 14,
+    marginTop: 12,
     padding: 16,
-    borderRadius: 22,
-    backgroundColor: C.white,
-    borderWidth: 1,
-    borderColor: "#EEF0F3",
+    borderRadius: 16,
+    backgroundColor: Colors.textLight,
+
     shadowColor: C.shadow,
     shadowOpacity: 0.03,
     shadowRadius: 10,
@@ -1351,54 +1160,17 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    color: C.text,
-    fontSize: 16,
-    fontWeight: "800",
+    color: Colors.textDark,
+    fontSize: 14,
+    fontFamily: fontStyle.bold,
+    includeFontPadding: false,
   },
 
   sectionSubtitle: {
-    color: C.sub,
+    color: Colors.gray500,
     fontSize: 12,
-    marginTop: 4,
-    lineHeight: 17,
-  },
-
-  progressCountBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: C.greenSoft,
-  },
-
-  progressCountBadgeText: {
-    color: C.greenDark,
-    fontSize: 12,
-    fontWeight: "900",
-  },
-
-  progressNumbers: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-
-  progressBigNumber: {
-    color: C.greenDark,
-    fontSize: 25,
-    fontWeight: "900",
-  },
-
-  progressSmallNumber: {
-    color: C.sub,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-
-  progressCaption: {
-    color: C.sub,
-    fontSize: 11,
-    marginTop: 3,
+    fontFamily: fontStyle.medium,
+    includeFontPadding: false,
   },
 
   pendingSummary: {
@@ -1411,38 +1183,6 @@ const styles = StyleSheet.create({
     backgroundColor: C.amberSoft,
   },
 
-  pendingDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: C.amber,
-  },
-
-  pendingSummaryText: {
-    color: C.amber,
-    fontSize: 10,
-    fontWeight: "800",
-  },
-
-  progressTrack: {
-    height: 7,
-    borderRadius: 10,
-    backgroundColor: "#E8EDE9",
-    overflow: "hidden",
-  },
-
-  progressFill: {
-    height: "100%",
-    borderRadius: 10,
-    backgroundColor: C.green,
-  },
-
-  subscriptionDates: {
-    flexDirection: "row",
-    gap: 14,
-    marginTop: 18,
-  },
-
   subscriptionDateItem: {
     flex: 1,
     flexDirection: "row",
@@ -1451,64 +1191,67 @@ const styles = StyleSheet.create({
   },
 
   subscriptionDateLabel: {
-    color: C.sub,
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.5,
+    color: Colors.gray600,
+    fontSize: 10,
+    fontFamily: fontStyle.regular,
+    textTransform: "capitalize",
+    includeFontPadding: false,
   },
 
   subscriptionDateValue: {
-    color: C.text,
-    fontSize: 12,
-    fontWeight: "700",
-    marginTop: 5,
+    color: Colors.textDark,
+    fontSize: 11,
+    fontFamily: fontStyle.semiBold,
+    textTransform: "capitalize",
+    includeFontPadding: false,
   },
 
   addressRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 11,
+    gap: 8,
   },
 
   addressIcon: {
-    width: 37,
-    height: 37,
-    borderRadius: 12,
+    width: 24,
+    height: 24,
+    borderRadius: Radius.round,
     alignItems: "center",
     justifyContent: "center",
   },
 
   addressLabel: {
-    color: C.sub,
+    color: Colors.gray600,
     fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 0.45,
-    marginBottom: 5,
+    fontFamily: fontStyle.regular,
+    includeFontPadding: false,
   },
 
   addressText: {
-    color: C.text,
-    fontSize: 13,
-    fontWeight: "600",
-    lineHeight: 19,
+    color: Colors.textDark,
+    fontSize: 12,
+    fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
   addressLine: {
-    marginLeft: 18,
+    marginLeft: 12,
     width: 1,
-    height: 19,
-    backgroundColor: C.line,
-    marginVertical: 7,
+    height: 28,
+    borderStyle: "dashed",
+    borderWidth: 0.8,
+    marginVertical: 4,
+    borderColor: Colors.gray200,
   },
 
   mapButton: {
-    marginTop: 16,
+    marginTop: 12,
     borderWidth: 1,
     borderColor: "#D8EBDD",
     backgroundColor: "#F7FBF8",
-    borderRadius: 13,
+    borderRadius: 12,
     minHeight: 44,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1516,9 +1259,9 @@ const styles = StyleSheet.create({
   },
 
   mapButtonText: {
-    color: C.greenDark,
+    color: Colors.darkGreen,
     fontSize: 12,
-    fontWeight: "800",
+    fontFamily: fontStyle.semiBold,
   },
 
   statusMini: {
@@ -1535,56 +1278,49 @@ const styles = StyleSheet.create({
   selectedDateCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    padding: 12,
-    backgroundColor: "#F7FBF8",
-    borderWidth: 1,
-    borderColor: "#E1F0E5",
-    borderRadius: 15,
-    marginBottom: 20,
-  },
+    gap: 8,
+    padding: 10,
+    backgroundColor: Colors.gray50,
 
-  selectedDateIcon: {
-    width: 40,
-    height: 40,
     borderRadius: 12,
-    backgroundColor: C.white,
-    alignItems: "center",
-    justifyContent: "center",
+    marginBottom: 16,
   },
 
   selectedDateLabel: {
-    color: C.sub,
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.5,
+    color: Colors.gray500,
+    fontSize: 8,
+    fontFamily: fontStyle.regular,
+    includeFontPadding: false,
+    marginBottom: 4,
   },
 
   selectedDateValue: {
-    color: C.text,
-    fontSize: 14,
-    fontWeight: "800",
-    marginTop: 4,
+    color: Colors.textDark,
+    fontSize: 12,
+    fontFamily: fontStyle.bold,
+    includeFontPadding: false,
   },
 
   selectedDateSubtext: {
-    color: C.sub,
+    color: Colors.gray500,
     fontSize: 10,
-    marginTop: 4,
+    fontFamily: fontStyle.regular,
+    includeFontPadding: false,
+    marginTop: 2,
   },
 
   todayBadge: {
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 7,
-    backgroundColor: C.greenSoft,
+    backgroundColor: Colors.green100,
   },
 
   todayBadgeText: {
-    color: C.greenDark,
-    fontSize: 9,
-    fontWeight: "900",
-    letterSpacing: 0.5,
+    color: Colors.darkGreen,
+    fontSize: 10,
+    fontFamily: fontStyle.semiBold,
+    includeFontPadding: false,
   },
 
   stepper: {
@@ -1599,9 +1335,9 @@ const styles = StyleSheet.create({
   },
 
   stepCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 24,
+    height: 24,
+    borderRadius: Radius.round,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,
@@ -1612,9 +1348,9 @@ const styles = StyleSheet.create({
   },
 
   stepIdle: {
-    backgroundColor: "#F0F2F5",
     borderWidth: 1,
     borderColor: "#E4E7EC",
+    borderStyle: "dashed",
   },
 
   stepLabel: {
@@ -1631,11 +1367,13 @@ const styles = StyleSheet.create({
 
   stepConnector: {
     position: "absolute",
-    top: 16,
+    top: 12,
     left: "62%",
     right: "-38%",
-    height: 2,
-    backgroundColor: C.line,
+    height: 1.4,
+    borderWidth: 1,
+    borderColor: "#E4E7EC",
+    borderStyle: "dashed",
   },
 
   primaryButton: {
@@ -1715,8 +1453,8 @@ const styles = StyleSheet.create({
 
   actionTile: {
     flex: 1,
-    minHeight: 88,
-    borderRadius: 15,
+    minHeight: 60,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -1725,17 +1463,19 @@ const styles = StyleSheet.create({
   },
 
   actionIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 24,
+    height: 24,
+    borderRadius: Radius.round,
     alignItems: "center",
     justifyContent: "center",
   },
 
   actionText: {
-    color: C.text,
+    color: Colors.textDark,
     fontSize: 11,
-    fontWeight: "800",
+    fontFamily: fontStyle.bold,
+    includeFontPadding: false,
+    letterSpacing: 0.3,
   },
 
   helperText: {

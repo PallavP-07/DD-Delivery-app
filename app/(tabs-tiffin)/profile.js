@@ -76,11 +76,11 @@ const ProfileScreen = () => {
       icon: <Ionicons name="settings-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/app-settings"),
     },
-    {
-      label: t("My Delivery"),
-      icon: <Ionicons name="bicycle-outline" size={moderateScale(22)} />,
-      onPress: () => router.push("/(profile)/past-deliverys"),
-    },
+    // {
+    //   label: t("My Delivery"),
+    //   icon: <Ionicons name="bicycle-outline" size={moderateScale(22)} />,
+    //   onPress: () => router.push("/(profile)/past-deliverys"),
+    // },
     // {
     //   label: t("Wallet"),
     //   icon: <Ionicons name="wallet-outline" size={moderateScale(22)} />,
@@ -187,7 +187,7 @@ const ProfileScreen = () => {
       </View>
       <ConfirmModal
         visible={showLogout}
-        image={require("../../assets/png/logout.png")}
+        image={require("../../assets/png/person.png")}
         title={t("confirm_logout")}
         confirmText={t("logout")}
         cancelText={t("cancel")}

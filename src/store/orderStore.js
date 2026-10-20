@@ -213,4 +213,13 @@ export const useDeliveryStore = create((set, get) => ({
           : order,
       ),
     })),
+  removeOrder: (orderId) =>
+    set((state) => ({
+      activeOrders: state.activeOrders.filter(
+        (order) => Number(order.orderId) !== Number(orderId),
+      ),
+      pendingOrders: state.pendingOrders.filter(
+        (order) => Number(order.orderId) !== Number(orderId),
+      ),
+    })),
 }));
