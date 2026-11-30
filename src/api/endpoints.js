@@ -94,4 +94,9 @@ export const ENDPOINTS = {
   GET_APP_VERSION: "/api/app-versions?app_for=rider",
   GET_NOTIFICATION_STATUS: `/api/notification/mute-status/delivery`,
   UPDATE_NOTIFICATION_STATUS: `/api/notification/mute/delivery`,
+  PAYOUTS: {
+    GET_PAYOUT_LIST: `${BASE}/delivery-agent-payouts`,
+    GET_PAYOUT_DETAILS_ID: (id) =>
+      `${BASE}/delivery-agent-payouts/${id}/transactions`,
+  },
 };

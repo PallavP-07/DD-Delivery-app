@@ -13,3 +13,11 @@ export const walletApi = {
   verifyDeposit: (data) => api.post(ENDPOINTS.WALLET.VERIFY_DEPOSIT, data),
   getDepositHistory: () => api.get(ENDPOINTS.WALLET.DEPOSIT_HISTORY),
 };
+
+export const payoutApi = {
+  getPayoutList: (params = {}) =>
+    api.get(ENDPOINTS.PAYOUTS.GET_PAYOUT_LIST, { params }),
+
+  getPayoutDetails: (id) =>
+    api.get(ENDPOINTS.PAYOUTS.GET_PAYOUT_DETAILS_ID(id)),
+};

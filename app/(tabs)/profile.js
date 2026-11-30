@@ -14,6 +14,7 @@ import {
   MaterialIcons,
   Feather,
   FontAwesome6,
+  MaterialCommunityIcons,
 } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -44,7 +45,7 @@ const ProfileScreen = () => {
   const { deleteFcmToken } = useNotificationStore();
   const { toggleOnlineStatus } = useAgentStore();
   const { getProfile, profile, loading } = useAgentStore();
-  const BASE_URL = "https://dd-backend.webiknows.cloud/";
+
   const { documents: { person_image: profileImage } = {} } = profile || {};
   useEffect(() => {
     getProfile();
@@ -109,6 +110,17 @@ const ProfileScreen = () => {
       label: "Health Insurance",
       icon: <Ionicons name="medkit-outline" size={moderateScale(22)} />,
       onPress: () => router.push("/(profile)/health-insurance"),
+    },
+    {
+      label: "My Payouts",
+      icon: (
+        <MaterialCommunityIcons
+          name="invoice-list-outline"
+          size={moderateScale(22)}
+        />
+      ),
+
+      onPress: () => router.push("/(profile)/payments"),
     },
   ];
   const itemSize =

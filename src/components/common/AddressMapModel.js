@@ -55,6 +55,90 @@ export default function AddressPickerModal({ visible, onClose }) {
   const [suggestions, setSuggestions] = useState([]);
   const [searchText, setSearchText] = useState("");
 
+  // ================= PINCODE LOOKUP =================
+  const [loadingPincode, setLoadingPincode] = useState(false);
+  const [postOfficeOptions, setPostOfficeOptions] = useState([]);
+  const [selectedPostOffice, setSelectedPostOffice] = useState(null);
+  const [pincodeError, setPincodeError] = useState("");
+  const pincodeRequestRef = useRef(0);
+
+  const selectPostOffice = (item) => {
+    if (!item?.raw) return;
+
+    const office = item.raw;
+    const city = office.District?.trim() || office.Taluk?.trim() || "";
+    const state = office.State?.trim() || "";
+    const landmark = [office.Name, city, state, "India"]
+      .filter(Boolean)
+      .join(", ");
+
+    setSelectedPostOffice(item);
+    setManualAddress((prev) => ({ ...prev, landmark }));
+    setErrors((prev) => ({ ...prev, landmark: "", pincode: "" }));
+    setPincodeError("");
+  };
+
+  const fetchPincodeDetails = async (pincode) => {
+    const requestId = ++pincodeRequestRef.current;
+
+    setPincodeError("");
+    setSelectedPostOffice(null);
+    setPostOfficeOptions([]);
+    setManualAddress((prev) => ({ ...prev, landmark: "" }));
+
+    if (!/^\d{6}$/.test(pincode)) {
+      setLoadingPincode(false);
+      return;
+    }
+
+    try {
+      setLoadingPincode(true);
+
+      const response = await fetch(
+        `https://api.postalpincode.in/pincode/${pincode}`,
+      );
+      if (!response.ok) throw new Error("Pincode lookup failed");
+
+      const data = await response.json();
+      if (requestId !== pincodeRequestRef.current) return;
+
+      const result = data?.[0];
+      const offices =
+        result?.Status === "Success" && Array.isArray(result.PostOffice)
+          ? result.PostOffice
+          : [];
+
+      if (offices.length === 0) {
+        setPincodeError(
+          result?.Message || "Invalid pincode or no post office found",
+        );
+        return;
+      }
+
+      const options = offices.map((office, index) => ({
+        label: office?.Name || `Post Office ${index + 1}`,
+        value: `${office?.Name || "post-office"}-${index}`,
+        raw: office,
+      }));
+
+      setPostOfficeOptions(options);
+
+      // Automatically select the post office when only one is returned.
+      if (options.length === 1) {
+        selectPostOffice(options[0]);
+      }
+    } catch (error) {
+      if (requestId === pincodeRequestRef.current) {
+        console.log("Pincode lookup error:", error);
+        setPincodeError("Unable to fetch pincode details. Please try again.");
+      }
+    } finally {
+      if (requestId === pincodeRequestRef.current) {
+        setLoadingPincode(false);
+      }
+    }
+  };
+
   // ================= SEARCH (AUTOCOMPLETE) =================
 
   const handleSearch = (text) => {
@@ -148,6 +232,7 @@ export default function AddressPickerModal({ visible, onClose }) {
   }, []);
 
   const resetManualForm = () => {
+    pincodeRequestRef.current += 1;
     setManualAddress({
       room: "",
       floor: "",
@@ -155,6 +240,10 @@ export default function AddressPickerModal({ visible, onClose }) {
       pincode: "",
       landmark: "",
     });
+    setPostOfficeOptions([]);
+    setSelectedPostOffice(null);
+    setLoadingPincode(false);
+    setPincodeError("");
     setErrors({});
     setIsFormValid(false);
   };
@@ -305,22 +394,50 @@ export default function AddressPickerModal({ visible, onClose }) {
 
   const handleManualInputChange = useCallback(
     (field, value) => {
-      const clean = field === "pincode" ? value.replace(/\D/g, "") : value;
+      const clean =
+        field === "pincode" ? value.replace(/\D/g, "").slice(0, 6) : value;
+
+      if (field === "pincode") {
+        // Invalidate any request for the previous pincode.
+        pincodeRequestRef.current += 1;
+        setSelectedPostOffice(null);
+        setPostOfficeOptions([]);
+        setPincodeError("");
+        setLoadingPincode(false);
+      }
 
       setManualAddress((prev) => {
-        const nextAddress = { ...prev, [field]: clean };
+        const nextAddress = {
+          ...prev,
+          [field]: clean,
+          ...(field === "pincode" ? { landmark: "" } : {}),
+        };
 
-        // validate immediately using next values
+        // Validate immediately using the next values.
         validateField(field, clean, nextAddress);
 
         return nextAddress;
       });
+
+      if (field === "pincode" && clean.length === 6) {
+        fetchPincodeDetails(clean);
+      }
     },
     [validateField],
   );
 
   const handleSaveManual = () => {
     if (!selectedLocation) return;
+
+    if (!/^\d{6}$/.test(manualAddress.pincode) || !manualAddress.landmark) {
+      setPincodeError("Enter a valid pincode and select a post office.");
+      return;
+    }
+
+    if (postOfficeOptions.length > 1 && !selectedPostOffice) {
+      setPincodeError("Please select a post office for this pincode.");
+      return;
+    }
 
     // ✅ save to store (your format)
     setAddressData({
@@ -596,7 +713,7 @@ export default function AddressPickerModal({ visible, onClose }) {
                       maxLength={6}
                       style={[
                         styles.input,
-                        errors.pincode && styles.inputError,
+                        (errors.pincode || pincodeError) && styles.inputError,
                       ]}
                       value={manualAddress.pincode}
                       placeholderTextColor="#414141"
@@ -607,21 +724,89 @@ export default function AddressPickerModal({ visible, onClose }) {
                     {errors.pincode && (
                       <Text style={styles.errorText}>{errors.pincode}</Text>
                     )}
+                    {loadingPincode && (
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          marginTop: 8,
+                        }}
+                      >
+                        <ActivityIndicator size="small" color="#63B82F" />
+                        <Text
+                          style={{ marginLeft: 8, color: "#555", fontSize: 12 }}
+                        >
+                          Fetching pincode details...
+                        </Text>
+                      </View>
+                    )}
+                    {!!pincodeError && (
+                      <Text style={styles.errorText}>{pincodeError}</Text>
+                    )}
                   </View>
 
-                  {/* LANDMARK */}
+                  {/* SELECT POST OFFICE WHEN PINCODE HAS MULTIPLE MATCHES */}
+                  {postOfficeOptions.length > 1 && (
+                    <View style={styles.inputWrapper}>
+                      <Text
+                        style={{
+                          marginBottom: 8,
+                          color: "#424242",
+                          fontSize: 13,
+                        }}
+                      >
+                        Select Post Office *
+                      </Text>
+                      {postOfficeOptions.map((item) => (
+                        <TouchableOpacity
+                          key={item.value}
+                          onPress={() => selectPostOffice(item)}
+                          style={{
+                            padding: 12,
+                            borderWidth: 1,
+                            borderColor:
+                              selectedPostOffice?.value === item.value
+                                ? "#63B82F"
+                                : "#ddd",
+                            borderRadius: 8,
+                            marginBottom: 6,
+                            backgroundColor:
+                              selectedPostOffice?.value === item.value
+                                ? "#F1F9EB"
+                                : "#fff",
+                          }}
+                        >
+                          <Text style={{ color: "#333" }}>{item.label}</Text>
+                          <Text
+                            style={{
+                              color: "#777",
+                              fontSize: 12,
+                              marginTop: 3,
+                            }}
+                          >
+                            {[item.raw?.District, item.raw?.State]
+                              .filter(Boolean)
+                              .join(", ")}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+
+                  {/* LANDMARK - AUTO-FILLED FROM PINCODE AND READ ONLY */}
                   <View style={styles.inputWrapper}>
                     <TextInput
-                      placeholder="Landmark *"
+                      placeholder="Landmark / Location (from pincode)"
                       style={[
                         styles.input,
-                        errors.landmark && styles.inputError,
+                        {
+                          backgroundColor: "#F0F0F0",
+                          color: "#666",
+                        },
                       ]}
                       value={manualAddress.landmark}
                       placeholderTextColor="#626262"
-                      onChangeText={(text) =>
-                        handleManualInputChange("landmark", text)
-                      }
+                      editable={false}
                     />
                     {errors.landmark && (
                       <Text style={styles.errorText}>{errors.landmark}</Text>
