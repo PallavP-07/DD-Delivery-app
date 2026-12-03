@@ -54,6 +54,7 @@ import ActiveOrderCard from "../../src/components/Orders/ActiveOrderCard";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { useLocationStore } from "../../src/store/locationStore";
 import { resetLocationSync } from "../../src/service/locationSync";
+import { fs } from "../../src/utils/scale";
 const { width } = Dimensions.get("window");
 
 const isSmallDevice = width < 360;
@@ -471,7 +472,7 @@ const Orders = () => {
                   </Text>
                   <Text
                     style={{
-                      fontSize: 12,
+                      fontSize: fs(12),
                       color: "#eee",
                       fontFamily: fontStyle.regular,
                     }}
@@ -771,7 +772,7 @@ const styles = StyleSheet.create({
   },
 
   name: {
-    fontSize: isTablet ? 20 : Typography.body,
+    fontSize: isTablet ? fs(20) : Typography.body,
     color: "#fff",
     fontFamily: fontStyle.semiBold,
     includeFontPadding: false,
@@ -800,7 +801,7 @@ const styles = StyleSheet.create({
   },
   sosText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     includeFontPadding: false,
   },
@@ -891,7 +892,7 @@ const styles = StyleSheet.create({
   },
 
   bigValueWhite: {
-    fontSize: isTablet ? 40 : 36,
+    fontSize: isTablet ? fs(40) : fs(36),
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
     textAlign: "center",
@@ -899,12 +900,12 @@ const styles = StyleSheet.create({
   },
 
   cardLabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#666",
   },
 
   value: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "bold",
   },
   ordersContainer: {
@@ -921,7 +922,7 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     marginTop: -10,
-    fontSize: 22,
+    fontSize: fs(22),
     color: Colors.textDark,
     fontFamily: fontStyle.bold,
     textAlign: "center",
@@ -929,7 +930,7 @@ const styles = StyleSheet.create({
 
   emptySubtitle: {
     marginTop: 10,
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 24,
     color: Colors.gray600,
     textAlign: "center",

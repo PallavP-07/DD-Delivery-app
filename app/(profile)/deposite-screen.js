@@ -22,6 +22,7 @@ import LottieView from "lottie-react-native";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import Toast from "react-native-toast-message";
+import { fs } from "../../src/utils/scale";
 
 const MIN_AMOUNT = 100;
 
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
   },
 
   balanceAmount: {
-    fontSize: 28,
+    fontSize: fs(28),
     fontFamily: fontStyle.bold,
     color: Colors.primary,
   },
@@ -369,12 +370,12 @@ const styles = StyleSheet.create({
   fullBtnText: {
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   infoText: {
     marginTop: 8,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
   },
 
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
 
   typeText: {
     marginTop: 6,
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
   },
@@ -423,18 +424,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
 
-  rupee: { fontSize: 18, marginRight: 4 },
+  rupee: { fontSize: fs(18), marginRight: 4 },
 
   input: {
     flex: 1,
     paddingVertical: 12,
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.semiBold,
   },
 
   helper: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
   },
 
@@ -449,7 +450,7 @@ const styles = StyleSheet.create({
 
   infoTextBox: {
     flex: 1,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#1D4ED8",
   },
 
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
 
   successText: {
     marginTop: 10,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
   },

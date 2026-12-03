@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Colors, fontStyle } from "../../theme";
+import { fs } from "../../utils/scale";
 
 export function FloatingInput({
   label,
@@ -174,21 +175,21 @@ const styles = StyleSheet.create({
     color: Colors.brandRed,
   },
   input: {
-    fontSize: 16,
+    fontSize: fs(16),
     color: Colors.textDark,
     height: "100%",
     fontWeight: "600",
   },
   messageInput: {
     lineHeight: 22,
-    fontSize: 16,
+    fontSize: fs(16),
   },
   errorBorder: {
     borderWidth: 1,
     borderColor: Colors.brandRed,
   },
   error: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.regular,
     color: Colors.brandRed,
   },

@@ -1,5 +1,6 @@
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { fs } from "../../utils/scale";
 
 export default function StepProgressHeader({
   steps = [],
@@ -64,7 +65,7 @@ export default function StepProgressHeader({
                 <Text
                   style={{
                     marginTop: 6,
-                    fontSize: 12,
+                    fontSize: fs(12),
                     color: active ? "#111827" : "#6b7280",
                   }}
                 >

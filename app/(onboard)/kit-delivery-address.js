@@ -15,6 +15,7 @@ import Toast from "react-native-toast-message";
 import { Colors, fontStyle, Typography } from "../../src/theme";
 import { useOnboardingStore } from "../../src/store/onboardingStore";
 import { router } from "expo-router";
+import { fs } from "../../src/utils/scale";
 
 const PINCODE_API_BASE = "https://api.postalpincode.in/pincode";
 
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   hintText: {
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: -6,
     marginBottom: 10,
     paddingHorizontal: 8,
@@ -429,7 +430,7 @@ const styles = StyleSheet.create({
   loaderText: {
     marginLeft: 8,
     color: Colors.textDark,
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.regular,
   },
   button: {
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
   },
 });

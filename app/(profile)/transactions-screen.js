@@ -14,6 +14,7 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import { useWalletStore } from "../../src/store/walletStore";
 import { useScreenRefresh } from "../../src/hooks/useSmartRefresh";
 import { router } from "expo-router";
+import { fs } from "../../src/utils/scale";
 
 const TransactionsScreen = () => {
   const [activeTab, setActiveTab] = useState("withdraw");
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
   },
 
   tabText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#777",
     fontWeight: "600",
   },
@@ -292,19 +293,19 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "700",
     color: "#111",
   },
 
   txnId: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#999",
     marginTop: 2,
   },
 
   sub: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#777",
     marginTop: 2,
   },
@@ -314,7 +315,7 @@ const styles = StyleSheet.create({
   },
 
   amount: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "800",
   },
 
@@ -343,12 +344,12 @@ const styles = StyleSheet.create({
 
   pendingText: {
     color: "#d97706",
-    fontSize: 11,
+    fontSize: fs(11),
   },
 
   doneText: {
     color: "#16a34a",
-    fontSize: 11,
+    fontSize: fs(11),
   },
 
   empty: {

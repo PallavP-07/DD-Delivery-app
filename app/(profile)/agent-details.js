@@ -19,6 +19,7 @@ import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useAgentStore } from "../../src/store/agentStore";
 import { Colors, Radius } from "../../src/theme";
+import { fs } from "../../src/utils/scale";
 
 /* ---------------- HELPERS ---------------- */
 
@@ -1018,14 +1019,14 @@ const styles = StyleSheet.create({
 
   mutedText: {
     color: "#7B8794",
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 19,
     textAlign: "center",
     marginTop: 8,
   },
 
   errorTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "700",
     color: "#18251D",
     textAlign: "center",
@@ -1041,7 +1042,7 @@ const styles = StyleSheet.create({
 
   retryText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "700",
   },
 
@@ -1075,7 +1076,7 @@ const styles = StyleSheet.create({
 
   avatarInitial: {
     color: Colors.primary,
-    fontSize: 26,
+    fontSize: fs(26),
     fontWeight: "700",
   },
 
@@ -1086,14 +1087,14 @@ const styles = StyleSheet.create({
   },
 
   name: {
-    fontSize: 17,
+    fontSize: fs(17),
     lineHeight: 22,
     fontWeight: "700",
     color: "#18251D",
   },
 
   phone: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#64748B",
     marginTop: 3,
   },
@@ -1128,7 +1129,7 @@ const styles = StyleSheet.create({
   },
 
   badgeText: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "700",
   },
 
@@ -1142,12 +1143,12 @@ const styles = StyleSheet.create({
 
   partnerIdLabel: {
     color: "#7B8794",
-    fontSize: 11,
+    fontSize: fs(11),
   },
 
   partnerIdValue: {
     color: "#29372E",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
   },
 
@@ -1173,13 +1174,13 @@ const styles = StyleSheet.create({
 
   overviewValue: {
     color: "#203B2A",
-    fontSize: 17,
+    fontSize: fs(17),
     fontWeight: "700",
   },
 
   overviewLabel: {
     color: "#7B8794",
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 4,
     textAlign: "center",
   },
@@ -1216,20 +1217,20 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "700",
     color: "#26362B",
   },
 
   sectionSubtitle: {
-    fontSize: 10,
+    fontSize: fs(10),
     lineHeight: 15,
     color: "#87928A",
     marginTop: 3,
   },
 
   sectionRightText: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#64748B",
     fontWeight: "600",
   },
@@ -1258,14 +1259,14 @@ const styles = StyleSheet.create({
   },
 
   infoLabel: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "500",
     color: "#89958D",
     marginBottom: 4,
   },
 
   infoValue: {
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 17,
     fontWeight: "600",
     color: "#29372E",
@@ -1273,7 +1274,7 @@ const styles = StyleSheet.create({
 
   emptyText: {
     color: "#87928A",
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 18,
     paddingVertical: 7,
   },
@@ -1281,14 +1282,14 @@ const styles = StyleSheet.create({
   /* Address */
 
   addressText: {
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 21,
     fontWeight: "500",
     color: "#29372E",
   },
 
   coordinateText: {
-    fontSize: 10,
+    fontSize: fs(10),
     lineHeight: 16,
     color: "#87928A",
     marginTop: 7,
@@ -1306,7 +1307,7 @@ const styles = StyleSheet.create({
   },
 
   strongText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: "#344238",
   },
@@ -1327,13 +1328,13 @@ const styles = StyleSheet.create({
   },
 
   documentName: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: "#344238",
   },
 
   documentStatus: {
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 4,
   },
 
@@ -1349,19 +1350,19 @@ const styles = StyleSheet.create({
 
   previewText: {
     color: Colors.primary,
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "700",
   },
 
   notAvailable: {
     color: "#94A3B8",
-    fontSize: 13,
+    fontSize: fs(13),
     paddingHorizontal: 8,
   },
 
   noteText: {
     color: "#87928A",
-    fontSize: 10,
+    fontSize: fs(10),
     lineHeight: 15,
     marginTop: 9,
   },
@@ -1396,13 +1397,13 @@ const styles = StyleSheet.create({
   },
 
   kitName: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: "#29372E",
   },
 
   kitSize: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#87928A",
     marginTop: 4,
   },
@@ -1420,19 +1421,19 @@ const styles = StyleSheet.create({
   },
 
   contactName: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
     color: "#29372E",
   },
 
   contactRelation: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#87928A",
     marginTop: 3,
   },
 
   contactNumber: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: "#475569",
     marginTop: 5,
@@ -1462,13 +1463,13 @@ const styles = StyleSheet.create({
 
   onboardingValue: {
     color: "#203B2A",
-    fontSize: 19,
+    fontSize: fs(19),
     fontWeight: "700",
   },
 
   onboardingCaption: {
     color: "#87928A",
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 3,
   },
 
@@ -1487,19 +1488,19 @@ const styles = StyleSheet.create({
   },
 
   onboardingName: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: "#29372E",
   },
 
   onboardingStars: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#87928A",
     marginTop: 4,
   },
 
   onboardingState: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "700",
   },
 
@@ -1507,7 +1508,7 @@ const styles = StyleSheet.create({
 
   footer: {
     textAlign: "center",
-    fontSize: 10,
+    fontSize: fs(10),
     lineHeight: 16,
     color: "#97A199",
     paddingHorizontal: 16,
@@ -1546,7 +1547,7 @@ const styles = StyleSheet.create({
 
   previewTitle: {
     flex: 1,
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "700",
     color: "#1F2937",
   },
@@ -1580,7 +1581,7 @@ const styles = StyleSheet.create({
 
   previewErrorText: {
     color: "#334155",
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "700",
     textAlign: "center",
     marginTop: 10,
@@ -1588,7 +1589,7 @@ const styles = StyleSheet.create({
 
   previewErrorSubtext: {
     color: "#64748B",
-    fontSize: 11,
+    fontSize: fs(11),
     lineHeight: 17,
     textAlign: "center",
     marginTop: 5,

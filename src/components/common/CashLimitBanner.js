@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Radius } from "../../theme";
+import { fs } from "../../utils/scale";
 
 const CashLimitBanner = ({ current = 0, max = 2000, onPress }) => {
   const percent = max > 0 ? current / max : 0;
@@ -114,13 +115,13 @@ const styles = StyleSheet.create({
   },
 
   amount: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
     includeFontPadding: false,
   },
 
   max: {
-    fontSize: 12,
+    fontSize: fs(12),
 
     fontFamily: fontStyle.medium,
     includeFontPadding: false,
@@ -128,7 +129,7 @@ const styles = StyleSheet.create({
   },
 
   message: {
-    fontSize: 11,
+    fontSize: fs(11),
     marginTop: 2,
     opacity: 0.9,
   },
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
   },
 
   ctaText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     marginRight: 2,
   },

@@ -20,6 +20,7 @@ import Toast from "react-native-toast-message";
 import { Colors, fontStyle } from "../../src/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
+import { fs } from "../../src/utils/scale";
 
 const MAX_SIZE = 5 * 1024 * 1024;
 
@@ -161,7 +162,7 @@ const DocumentForm = () => {
           {/* ---------- AADHAR FRONT ---------- */}
           <Text style={styles.title}>
             {t("aadhar_front")}{" "}
-            <Text style={{ color: Colors.brandRed, fontSize: 16 }}>*</Text>
+            <Text style={{ color: Colors.brandRed, fontSize: fs(16) }}>*</Text>
           </Text>
           {!aadharFront ? (
             <UploadButton
@@ -178,7 +179,7 @@ const DocumentForm = () => {
           {/* ---------- AADHAR BACK ---------- */}
           <Text style={styles.title}>
             {t("aadhar_back")}{" "}
-            <Text style={{ color: Colors.brandRed, fontSize: 16 }}>*</Text>
+            <Text style={{ color: Colors.brandRed, fontSize: fs(16) }}>*</Text>
           </Text>
           {!aadharBack ? (
             <UploadButton
@@ -195,7 +196,7 @@ const DocumentForm = () => {
           {/* ---------- PAN ---------- */}
           <Text style={styles.title}>
             {t("pan_card")}{" "}
-            <Text style={{ color: Colors.brandRed, fontSize: 16 }}>*</Text>
+            <Text style={{ color: Colors.brandRed, fontSize: fs(16) }}>*</Text>
           </Text>
           {!pan ? (
             <UploadButton
@@ -226,7 +227,7 @@ const DocumentForm = () => {
           {/* ---------- SELFIE ---------- */}
           <Text style={styles.title}>
             {t("selfie")}{" "}
-            <Text style={{ color: Colors.brandRed, fontSize: 16 }}>*</Text>
+            <Text style={{ color: Colors.brandRed, fontSize: fs(16) }}>*</Text>
           </Text>
           <TouchableOpacity
             style={styles.selfieBox}
@@ -268,13 +269,13 @@ export default DocumentForm;
 
 const styles = StyleSheet.create({
   title: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
     marginTop: 16,
     color: "#000",
   },
   sub: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#888",
     marginBottom: 6,
   },
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
   },
 });

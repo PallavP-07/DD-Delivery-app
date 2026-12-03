@@ -11,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, Typography, fontStyle } from "../../theme";
 import { PrimaryButton } from "../common/primaryButton";
+import { fs } from "../../utils/scale";
 
 export const FeedbackModal = ({
   visible,
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
   },
 
   emoji: {
-    fontSize: 40,
+    fontSize: fs(40),
     marginBottom: 10,
   },
 

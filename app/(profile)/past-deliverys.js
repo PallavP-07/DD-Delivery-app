@@ -23,6 +23,7 @@ import { Colors, fontStyle } from "../../src/theme";
 import { UnderLinedTabBar } from "../../src/components/ui/UnderLinedTabBar";
 import { FilterDropdown } from "../../src/components/ui/FilterDropDown";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
+import { fs } from "../../src/utils/scale";
 
 /* ---------------- CONSTANTS ---------------- */
 
@@ -573,13 +574,13 @@ const styles = StyleSheet.create({
   },
 
   filterTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
   filterSubtitle: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#7B8794",
     marginTop: 3,
   },
@@ -606,13 +607,13 @@ const styles = StyleSheet.create({
   },
 
   resultsTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
   resultsCount: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#64748B",
   },
 
@@ -670,13 +671,13 @@ const styles = StyleSheet.create({
   },
 
   deliveryTitle: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
   deliverySubtitle: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#7B8794",
     marginTop: 3,
   },
@@ -699,13 +700,13 @@ const styles = StyleSheet.create({
   },
 
   deliveredText: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
     color: "#15803D",
   },
 
   address: {
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 19,
     color: "#56645A",
     marginTop: 11,
@@ -734,7 +735,7 @@ const styles = StyleSheet.create({
   },
 
   fieldLabel: {
-    fontSize: 9,
+    fontSize: fs(9),
     letterSpacing: 0.7,
     color: "#87928A",
     fontFamily: fontStyle.semiBold,
@@ -742,28 +743,28 @@ const styles = StyleSheet.create({
   },
 
   customerName: {
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 18,
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
   items: {
-    fontSize: 11,
+    fontSize: fs(11),
     lineHeight: 16,
     color: "#7B8794",
     marginTop: 5,
   },
 
   orderId: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
     color: "#475569",
     textAlign: "right",
   },
 
   fieldLabelAmount: {
-    fontSize: 9,
+    fontSize: fs(9),
     letterSpacing: 0.7,
     color: "#87928A",
     fontFamily: fontStyle.semiBold,
@@ -772,7 +773,7 @@ const styles = StyleSheet.create({
   },
 
   amount: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.bold,
     color: Colors.primary,
     textAlign: "right",
@@ -798,7 +799,7 @@ const styles = StyleSheet.create({
   },
 
   stateTitle: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
     textAlign: "center",
@@ -806,7 +807,7 @@ const styles = StyleSheet.create({
   },
 
   stateMessage: {
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 19,
     color: "#7B8794",
     textAlign: "center",
@@ -827,7 +828,7 @@ const styles = StyleSheet.create({
 
   retryText: {
     color: "#FFFFFF",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 });

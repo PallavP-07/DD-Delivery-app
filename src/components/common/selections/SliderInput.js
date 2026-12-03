@@ -4,6 +4,7 @@ import Slider from "@react-native-community/slider";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Colors, Typography } from "../../theme";
+import { fs } from "../../../utils/scale";
 
 const SliderInput = ({
   label,
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
   },
 
   bubbleText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
     color: "#fff",
   },

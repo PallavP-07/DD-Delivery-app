@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet } from "react-native";
 import { MaterialIcons, Ionicons } from "@expo/vector-icons";
+import { fs } from "../../utils/scale";
 
 const InsuranceSummary = ({ data }) => {
   return (
@@ -105,12 +106,12 @@ const styles = StyleSheet.create({
 
   statusText: {
     color: "#16A34A",
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 
   name: {
-    fontSize: 20,
+    fontSize: fs(20),
     fontWeight: "700",
     color: "#111",
     marginBottom: 14,
@@ -130,12 +131,12 @@ const styles = StyleSheet.create({
   },
 
   pillLabel: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#777",
   },
 
   pillValue: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "600",
     marginTop: 2,
   },
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
     marginBottom: 8,
     color: "#444",
@@ -164,18 +165,18 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#777",
   },
 
   value: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
     color: "#111",
   },
 
   subText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#666",
     marginBottom: 4,
   },
@@ -201,11 +202,11 @@ const styles = StyleSheet.create({
 
   nomineeName: {
     fontWeight: "600",
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   nomineeMeta: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#777",
   },
 
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
   },
 
   primaryText: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#16A34A",
     fontWeight: "600",
   },

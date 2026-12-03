@@ -28,6 +28,7 @@ import {
 } from "../../src/service/locationService";
 import { useTiffinStore } from "../../src/store/tiffinStore";
 import Toast from "react-native-toast-message";
+import { fs } from "../../src/utils/scale";
 const { width } = Dimensions.get("window");
 let lastSOS = 0;
 const isSmallDevice = width < 360;
@@ -584,7 +585,7 @@ export default function Orders() {
               </Text>
               <Text
                 style={{
-                  fontSize: 12,
+                  fontSize: fs(12),
                   color: "#eee",
                   fontFamily: fontStyle.regular,
                 }}
@@ -729,7 +730,7 @@ const styles = StyleSheet.create({
   },
 
   name: {
-    fontSize: isTablet ? 20 : Typography.body,
+    fontSize: isTablet ? fs(20) : Typography.body,
     color: "#fff",
     fontFamily: fontStyle.semiBold,
     includeFontPadding: false,
@@ -758,7 +759,7 @@ const styles = StyleSheet.create({
   },
   sosText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     includeFontPadding: false,
   },
@@ -779,13 +780,13 @@ const styles = StyleSheet.create({
   },
 
   heading: {
-    fontSize: 24,
+    fontSize: fs(24),
     color: Colors.darkGreen,
     fontFamily: fontStyle.bold,
   },
 
   subHeading: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.gray700,
     marginBottom: 18,
     fontFamily: fontStyle.regular,
@@ -827,7 +828,7 @@ const styles = StyleSheet.create({
   },
 
   customerName: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.textDark,
     fontFamily: fontStyle.semiBold,
     includeFontPadding: false,
@@ -836,7 +837,7 @@ const styles = StyleSheet.create({
   vendorText: {
     marginTop: 4,
     color: Colors.gray600,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.regular,
   },
 
@@ -854,7 +855,7 @@ const styles = StyleSheet.create({
   mealText: {
     flexShrink: 1,
     color: "#15803D",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
   },
@@ -880,7 +881,7 @@ const styles = StyleSheet.create({
   detailValue: {
     flex: 1,
     color: "#374151",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
     lineHeight: 18,
   },
@@ -888,7 +889,7 @@ const styles = StyleSheet.create({
   address: {
     flex: 1,
     color: "#6B7280",
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 18,
     fontFamily: fontStyle.regular,
   },
@@ -906,13 +907,13 @@ const styles = StyleSheet.create({
 
   progressLabel: {
     color: "#6B7280",
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.medium,
   },
 
   progressCount: {
     color: "#374151",
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -957,13 +958,13 @@ const styles = StyleSheet.create({
 
   statLabel: {
     color: "#6B7280",
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.medium,
   },
 
   statValue: {
     color: "#111827",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.bold,
   },
 
@@ -997,7 +998,7 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1011,7 +1012,7 @@ const styles = StyleSheet.create({
 
   detailText: {
     color: "#15803D",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
   /* ================= EMPTY ================= */
@@ -1032,7 +1033,7 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     marginTop: 12,
-    fontSize: 20,
+    fontSize: fs(20),
     color: COLORS.text,
     fontFamily: fontStyle.bold,
   },
@@ -1042,7 +1043,7 @@ const styles = StyleSheet.create({
     color: COLORS.gray,
     textAlign: "center",
     lineHeight: 22,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.regular,
   },
 

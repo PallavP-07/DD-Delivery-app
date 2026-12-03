@@ -18,6 +18,7 @@ import { useOnboardingStore } from "../../src/store/onboardingStore";
 import Toast from "react-native-toast-message";
 import { useAuthStore } from "../../src/store/authStore";
 import { useTranslation } from "react-i18next";
+import { fs } from "../../src/utils/scale";
 
 const sizes = ["S", "M", "L", "XL", "2XL", "3XL"];
 
@@ -341,12 +342,12 @@ const styles = StyleSheet.create({
   },
 
   itemTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
   },
 
   subText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#666",
   },
 
@@ -369,19 +370,19 @@ const styles = StyleSheet.create({
 
   tableLabel: {
     width: 80,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#666",
   },
 
   tableValue: {
     flex: 1,
     textAlign: "center",
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   sizeTitle: {
     marginTop: 12,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
   },
 

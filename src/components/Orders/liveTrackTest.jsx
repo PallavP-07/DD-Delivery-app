@@ -19,6 +19,7 @@ import mapIcon from "../../../assets/png/map.png";
 import { FontAwesome5, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { HeadingSubscriber } from "expo-location/build/LocationSubscribers";
 import { BlurView } from "expo-blur";
+import { fs } from "../../utils/scale";
 
 const GOOGLE_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY;
 
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
 
   icon: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   infoBox: {
@@ -584,7 +585,7 @@ const styles = StyleSheet.create({
 
   statusText: {
     color: Colors.darkGreen,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -597,7 +598,7 @@ const styles = StyleSheet.create({
 
   destinationPillText: {
     color: Colors.darkGreen,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -623,14 +624,14 @@ const styles = StyleSheet.create({
 
   titleText: {
     color: Colors.darkGreen,
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.bold,
     marginBottom: 3,
   },
 
   subtitleText: {
     color: Colors.darkGreen,
-    fontSize: 12.5,
+    fontSize: fs(12.5),
     fontFamily: fontStyle.medium,
   },
 
@@ -657,14 +658,14 @@ const styles = StyleSheet.create({
   statLabel: {
     marginTop: 2,
     color: "#6B7C70",
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.medium,
   },
 
   statValue: {
     marginTop: 2,
     color: "#123B18",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.bold,
   },
 });

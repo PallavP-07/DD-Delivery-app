@@ -20,6 +20,7 @@ import SelectionItem from "../common/selections/SelectionItem";
 import { router } from "expo-router";
 import { joinOrder, leaveOrder } from "../../service/socket";
 import { stopOrderAlert } from "../../service/orderSound";
+import { fs } from "../../utils/scale";
 
 export default function OrderCard({ order }) {
   const { status, statusMeta, dispatchId, payment } = order;
@@ -580,7 +581,7 @@ const styles = StyleSheet.create({
   },
 
   orderId: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "700",
   },
 
@@ -591,7 +592,7 @@ const styles = StyleSheet.create({
   },
 
   statusText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 
@@ -603,7 +604,7 @@ const styles = StyleSheet.create({
   },
 
   infoText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#444",
   },
 
@@ -631,12 +632,12 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "600",
   },
 
   sub: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#6B7280",
     marginTop: 2,
   },
@@ -648,7 +649,7 @@ const styles = StyleSheet.create({
   },
 
   codText: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
     marginLeft: 6,
   },
@@ -664,7 +665,7 @@ const styles = StyleSheet.create({
 
   earningText: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.bold,
     marginLeft: 4,
   },
@@ -687,7 +688,7 @@ const styles = StyleSheet.create({
   },
 
   heading: {
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "600",
   },
 
@@ -742,7 +743,7 @@ const styles = StyleSheet.create({
 
   imageText: {
     color: "#666",
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   paymentBox: {
@@ -755,7 +756,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
     marginBottom: 10,
     color: Colors.darkGreen,
@@ -774,7 +775,7 @@ const styles = StyleSheet.create({
   },
 
   imageText: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.darkGreen,
   },
 
@@ -782,7 +783,7 @@ const styles = StyleSheet.create({
     color: "red",
     textAlign: "center",
     marginTop: 10,
-    fontSize: 16,
+    fontSize: fs(16),
   },
 
   primaryBtn: {
@@ -798,11 +799,11 @@ const styles = StyleSheet.create({
 
   primaryText: {
     color: "#fff",
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
   itemsPreview: {
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#555",
     marginTop: 6,
   },
@@ -865,21 +866,21 @@ const styles = StyleSheet.create({
 
   actionBtnText: {
     color: "#fff",
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
     marginLeft: 6,
   },
 
   captureTitle: {
     marginTop: 10,
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "700",
     color: Colors.darkGreen,
   },
 
   captureSubTitle: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#64748b",
     textAlign: "center",
   },

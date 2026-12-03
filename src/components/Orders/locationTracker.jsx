@@ -5,6 +5,7 @@ import BottomSheet from "@gorhom/bottom-sheet";
 import { MaterialIcons } from "@expo/vector-icons";
 import axios from "axios";
 import { Colors } from "../../theme";
+import { fs } from "../../utils/scale";
 
 const GOOGLE_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY;
 
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
   },
 
@@ -307,35 +308,35 @@ const styles = StyleSheet.create({
 
   orderId: {
     fontWeight: "600",
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   time: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#666",
   },
 
   customer: {
     marginTop: 4,
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "500",
   },
 
   items: {
     marginTop: 4,
-    fontSize: 13,
+    fontSize: fs(13),
     color: "#555",
   },
 
   price: {
     marginTop: 6,
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "bold",
   },
 
   status: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 

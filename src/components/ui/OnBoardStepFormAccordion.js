@@ -1,6 +1,7 @@
 import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, LineHeight, Typography } from "../../theme";
+import { fs } from "../../utils/scale";
 
 export default function StepAccordion({
   stepIndex,
@@ -141,7 +142,7 @@ const styles = StyleSheet.create({
   },
   points: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
   },

@@ -12,6 +12,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Colors, fontStyle } from "../../src/theme";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { router } from "expo-router";
+import { fs } from "../../src/utils/scale";
 
 /* ================= DUMMY DATA ================= */
 
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
   },
 
   message: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#111827",
     fontFamily: fontStyle.medium,
   },
@@ -228,14 +229,14 @@ const styles = StyleSheet.create({
   },
 
   description: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     marginTop: 3,
     lineHeight: 16,
   },
 
   meta: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: Colors.primary,
     marginTop: 5,
     fontFamily: fontStyle.medium,
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
 
   actionText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
   emptyText: {
     marginTop: 10,
     color: "#6B7280",
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
   },
 });

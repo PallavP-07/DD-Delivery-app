@@ -4,6 +4,7 @@ import { Colors } from "../../src/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import AgentRouteGuard from "../../src/components/layout/AgentRouteGuard";
+import { fs } from "../../src/utils/scale";
 
 export default function TiffinTabLayout() {
   const insets = useSafeAreaInsets();
@@ -37,7 +38,7 @@ export default function TiffinTabLayout() {
           tabBarInactiveTintColor: Colors.textDark,
 
           tabBarLabelStyle: {
-            fontSize: 12,
+            fontSize: fs(12),
             marginBottom: 2,
           },
 

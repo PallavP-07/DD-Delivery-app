@@ -36,6 +36,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from "react-native-reanimated";
+import { fs } from "../../src/utils/scale";
 const OTP_TIMER = 60;
 
 const agreementText = "By continuing, I agree to ";
@@ -560,7 +561,7 @@ const styles = StyleSheet.create({
 
   resendText: {
     marginTop: 12,
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.brandRed,
     fontFamily: fontStyle.medium,
   },

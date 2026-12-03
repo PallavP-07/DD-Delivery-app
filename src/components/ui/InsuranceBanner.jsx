@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { Colors, fontStyle, Typography } from "../../theme";
 import { Ionicons } from "@expo/vector-icons";
+import { fs } from "../../utils/scale";
 
 const InsuranceBanner = ({ onClose }) => {
   const router = useRouter();
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   },
 
   subtitle: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.regular,
     color: Colors.darkGreen,
     includeFontPadding: false,
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
   },
 
   closeText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.primary,
   },
 });

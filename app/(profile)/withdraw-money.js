@@ -18,6 +18,7 @@ import { useWalletStore } from "../../src/store/walletStore";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
 import Toast from "react-native-toast-message";
 import { router } from "expo-router";
+import { fs } from "../../src/utils/scale";
 
 const QUICK_AMOUNTS = [50, 100, 300, 500, 750, 1000];
 const MIN_AMOUNT = 50;
@@ -186,7 +187,7 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    fontSize: 32,
+    fontSize: fs(32),
     fontWeight: "700",
     color: "#1b7f2a",
     textAlign: "center",
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
   errorText: {
     textAlign: "center",
     color: "#DC2626",
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: -10,
     marginBottom: 10,
   },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
 
   continueText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
   },
 });

@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Typography } from "../../theme";
+import { fs } from "../../utils/scale";
 
 const { height: screenHeight, width: screenWidth } = Dimensions.get("window");
 
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     // ✅ NEW: Error message style (matches FloatingInput)
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.danger || "#dc2626",
     marginTop: 4,
     fontFamily: fontStyle.regular,

@@ -13,6 +13,7 @@ import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { Colors, fontStyle } from "../../src/theme";
 import { router } from "expo-router";
+import { fs } from "../../src/utils/scale";
 
 /* -------------------------------------------------
    TEMPORARY DATA
@@ -402,20 +403,20 @@ const styles = StyleSheet.create({
 
   summaryLabel: {
     color: "#64748B",
-    fontSize: 13,
+    fontSize: fs(13),
     fontFamily: fontStyle.medium,
   },
 
   summaryAmount: {
     color: Colors.textDark,
-    fontSize: 34,
+    fontSize: fs(34),
     marginTop: 13,
     fontFamily: fontStyle.bold,
   },
 
   summaryOrders: {
     color: "#94A3B8",
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 5,
   },
 
@@ -429,7 +430,7 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     flex: 1,
-    fontSize: 17,
+    fontSize: fs(17),
     color: Colors.textDark,
     fontFamily: fontStyle.semiBold,
   },
@@ -447,7 +448,7 @@ const styles = StyleSheet.create({
   },
 
   filterText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#334155",
     fontFamily: fontStyle.medium,
   },
@@ -474,14 +475,14 @@ const styles = StyleSheet.create({
 
   orderId: {
     color: "#64748B",
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
     marginBottom: 5,
   },
 
   customerName: {
     color: Colors.textDark,
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -491,13 +492,13 @@ const styles = StyleSheet.create({
 
   feeLabel: {
     color: "#94A3B8",
-    fontSize: 10,
+    fontSize: fs(10),
     marginBottom: 4,
   },
 
   feeAmount: {
     color: "#15803D",
-    fontSize: 19,
+    fontSize: fs(19),
     fontFamily: fontStyle.bold,
   },
 
@@ -525,7 +526,7 @@ const styles = StyleSheet.create({
 
   dateText: {
     color: "#64748B",
-    fontSize: 11,
+    fontSize: fs(11),
   },
 
   timeDivider: {
@@ -554,7 +555,7 @@ const styles = StyleSheet.create({
 
   statusText: {
     color: "#15803D",
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -576,13 +577,13 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     color: Colors.textDark,
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
 
   emptySubtitle: {
     color: "#94A3B8",
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 6,
     textAlign: "center",
   },
@@ -605,7 +606,7 @@ const styles = StyleSheet.create({
   },
 
   dropdownTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     color: Colors.textDark,
     fontFamily: fontStyle.semiBold,
     paddingVertical: 12,
@@ -622,7 +623,7 @@ const styles = StyleSheet.create({
   },
 
   filterOptionText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#475569",
   },
 

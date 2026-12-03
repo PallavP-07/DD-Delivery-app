@@ -26,6 +26,7 @@ import { Modal } from "react-native";
 import { useOnboardingStore } from "../../src/store/onboardingStore";
 import Toast from "react-native-toast-message";
 import { useAuthStore } from "../../src/store/authStore";
+import { fs } from "../../src/utils/scale";
 
 const shiftMap = {
   morning: "Morning",
@@ -561,23 +562,23 @@ export default PersonalDetailsForm;
 
 const styles = StyleSheet.create({
   desc: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: Colors.gray600,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
     marginTop: 18,
     marginBottom: 8,
   },
   helper: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray500,
     marginBottom: 10,
   },
   label: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
     marginTop: 10,
     marginBottom: 6,
@@ -598,7 +599,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
   },
 
@@ -612,7 +613,7 @@ const styles = StyleSheet.create({
 
   doneText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
   },
   modalOverlay: {
@@ -640,6 +641,6 @@ const styles = StyleSheet.create({
 
   doneText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
   },
 });

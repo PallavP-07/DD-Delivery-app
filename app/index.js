@@ -9,6 +9,7 @@ import FirebaseMessagingService from "../src/service/pushNotificationService";
 import { useAuthStore } from "../src/store/authStore";
 import { useAgentStore } from "../src/store/agentStore";
 import { ensureSessionBootstrap } from "../src/service/sessionBootstrap";
+import { fs } from "../src/utils/scale";
 
 export default function Index() {
   const token = useAuthStore((s) => s.token);
@@ -234,13 +235,13 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   errorTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "600",
     marginBottom: 10,
     textAlign: "center",
   },
   errorMessage: {
-    fontSize: 14,
+    fontSize: fs(14),
     textAlign: "center",
     marginBottom: 20,
   },

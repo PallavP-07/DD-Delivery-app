@@ -24,6 +24,7 @@ import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { useTiffinStore } from "../../src/store/tiffinStore";
 import { Colors, fontStyle, Radius } from "../../src/theme";
+import { fs } from "../../src/utils/scale";
 
 const C = {
   bg: "#F5F7FB",
@@ -1057,19 +1058,19 @@ const styles = StyleSheet.create({
 
   eyebrow: {
     color: Colors.gray500,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
   },
 
   customerName: {
     color: Colors.textDark,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 
   orderId: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.bold,
   },
 
@@ -1086,20 +1087,20 @@ const styles = StyleSheet.create({
 
   detailLabel: {
     color: Colors.gray500,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.medium,
   },
 
   mealText: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
   },
 
   mealSubtext: {
     color: Colors.gray600,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
   },
@@ -1118,7 +1119,7 @@ const styles = StyleSheet.create({
 
   metricLabel: {
     color: Colors.gray600,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.regular,
     textTransform: "capitalize",
     includeFontPadding: false,
@@ -1126,7 +1127,7 @@ const styles = StyleSheet.create({
 
   metricValue: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
     includeFontPadding: false,
@@ -1134,7 +1135,7 @@ const styles = StyleSheet.create({
 
   metricHint: {
     color: C.sub,
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 3,
   },
 
@@ -1161,14 +1162,14 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     color: Colors.textDark,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.bold,
     includeFontPadding: false,
   },
 
   sectionSubtitle: {
     color: Colors.gray500,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.medium,
     includeFontPadding: false,
   },
@@ -1192,7 +1193,7 @@ const styles = StyleSheet.create({
 
   subscriptionDateLabel: {
     color: Colors.gray600,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.regular,
     textTransform: "capitalize",
     includeFontPadding: false,
@@ -1200,7 +1201,7 @@ const styles = StyleSheet.create({
 
   subscriptionDateValue: {
     color: Colors.textDark,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.semiBold,
     textTransform: "capitalize",
     includeFontPadding: false,
@@ -1222,14 +1223,14 @@ const styles = StyleSheet.create({
 
   addressLabel: {
     color: Colors.gray600,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.regular,
     includeFontPadding: false,
   },
 
   addressText: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     includeFontPadding: false,
   },
@@ -1260,7 +1261,7 @@ const styles = StyleSheet.create({
 
   mapButtonText: {
     color: Colors.darkGreen,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
   },
 
@@ -1271,7 +1272,7 @@ const styles = StyleSheet.create({
   },
 
   statusMiniText: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "800",
   },
 
@@ -1288,7 +1289,7 @@ const styles = StyleSheet.create({
 
   selectedDateLabel: {
     color: Colors.gray500,
-    fontSize: 8,
+    fontSize: fs(8),
     fontFamily: fontStyle.regular,
     includeFontPadding: false,
     marginBottom: 4,
@@ -1296,14 +1297,14 @@ const styles = StyleSheet.create({
 
   selectedDateValue: {
     color: Colors.textDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.bold,
     includeFontPadding: false,
   },
 
   selectedDateSubtext: {
     color: Colors.gray500,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.regular,
     includeFontPadding: false,
     marginTop: 2,
@@ -1318,7 +1319,7 @@ const styles = StyleSheet.create({
 
   todayBadgeText: {
     color: Colors.darkGreen,
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
     includeFontPadding: false,
   },
@@ -1355,7 +1356,7 @@ const styles = StyleSheet.create({
 
   stepLabel: {
     color: C.muted,
-    fontSize: 9,
+    fontSize: fs(9),
     fontWeight: "700",
     textAlign: "center",
     marginTop: 8,
@@ -1394,7 +1395,7 @@ const styles = StyleSheet.create({
 
   primaryButtonText: {
     color: C.white,
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "800",
     flex: 1,
     textAlign: "center",
@@ -1412,13 +1413,13 @@ const styles = StyleSheet.create({
 
   completedTitle: {
     color: C.greenDark,
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "800",
   },
 
   completedText: {
     color: C.greenDark,
-    fontSize: 11,
+    fontSize: fs(11),
     lineHeight: 16,
     marginTop: 3,
   },
@@ -1435,13 +1436,13 @@ const styles = StyleSheet.create({
 
   scheduledNoticeTitle: {
     color: C.text,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "800",
   },
 
   scheduledNoticeText: {
     color: C.sub,
-    fontSize: 11,
+    fontSize: fs(11),
     lineHeight: 17,
     marginTop: 4,
   },
@@ -1472,7 +1473,7 @@ const styles = StyleSheet.create({
 
   actionText: {
     color: Colors.textDark,
-    fontSize: 11,
+    fontSize: fs(11),
     fontFamily: fontStyle.bold,
     includeFontPadding: false,
     letterSpacing: 0.3,
@@ -1480,7 +1481,7 @@ const styles = StyleSheet.create({
 
   helperText: {
     color: C.sub,
-    fontSize: 11,
+    fontSize: fs(11),
     marginTop: 10,
   },
 
@@ -1500,7 +1501,7 @@ const styles = StyleSheet.create({
 
   countBadgeText: {
     color: C.greenDark,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "900",
   },
 
@@ -1537,7 +1538,7 @@ const styles = StyleSheet.create({
 
   historyDay: {
     color: C.text,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "800",
   },
 
@@ -1550,25 +1551,25 @@ const styles = StyleSheet.create({
 
   selectedBadgeText: {
     color: C.greenDark,
-    fontSize: 8,
+    fontSize: fs(8),
     fontWeight: "900",
   },
 
   historyDate: {
     color: C.sub,
-    fontSize: 11,
+    fontSize: fs(11),
     marginTop: 4,
   },
 
   historyTime: {
     color: C.sub,
-    fontSize: 10,
+    fontSize: fs(10),
     marginTop: 3,
   },
 
   deliveryIdText: {
     color: C.muted,
-    fontSize: 9,
+    fontSize: fs(9),
     marginTop: 4,
   },
 
@@ -1580,7 +1581,7 @@ const styles = StyleSheet.create({
   },
 
   historyStatusText: {
-    fontSize: 9,
+    fontSize: fs(9),
     fontWeight: "800",
     textAlign: "center",
   },
@@ -1596,7 +1597,7 @@ const styles = StyleSheet.create({
 
   emptyHistoryTitle: {
     color: C.text,
-    fontSize: 13,
+    fontSize: fs(13),
     fontWeight: "800",
     marginTop: 10,
     textAlign: "center",
@@ -1604,7 +1605,7 @@ const styles = StyleSheet.create({
 
   emptyHistoryText: {
     color: C.sub,
-    fontSize: 12,
+    fontSize: fs(12),
     textAlign: "center",
     marginTop: 5,
     lineHeight: 18,
@@ -1612,7 +1613,7 @@ const styles = StyleSheet.create({
 
   footerNote: {
     color: C.muted,
-    fontSize: 10,
+    fontSize: fs(10),
     lineHeight: 16,
     textAlign: "center",
     marginTop: 17,
@@ -1639,14 +1640,14 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     color: C.text,
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "900",
     textAlign: "center",
   },
 
   emptyText: {
     color: C.sub,
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 20,
     textAlign: "center",
     marginTop: 8,

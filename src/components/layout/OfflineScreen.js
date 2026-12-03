@@ -4,6 +4,7 @@ import NetInfo from "@react-native-community/netinfo";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors, fontStyle } from "../../theme";
+import { fs } from "../../utils/scale";
 
 export default function NetworkStatusBar() {
   const [visible, setVisible] = useState(false);
@@ -98,6 +99,6 @@ const styles = StyleSheet.create({
   text: {
     color: Colors.textLight,
     fontFamily: fontStyle.regular,
-    fontSize: 14,
+    fontSize: fs(14),
   },
 });

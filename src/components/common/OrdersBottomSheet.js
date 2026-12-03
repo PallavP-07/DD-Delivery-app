@@ -10,6 +10,7 @@ import { useDeliveryStore } from "../../store/orderStore";
 import OrderCard from "../Orders/OrderCard"; // ✅ use your real card
 import { Ionicons } from "@expo/vector-icons";
 import LottieView from "lottie-react-native";
+import { fs } from "../../utils/scale";
 
 export default function OrdersBottomSheet() {
   const bottomSheetRef = useRef(null);
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
@@ -198,14 +199,14 @@ const styles = StyleSheet.create({
   },
 
   onlineBadgeText: {
-    fontSize: 10,
+    fontSize: fs(10),
     fontFamily: fontStyle.semiBold,
     letterSpacing: 1,
     color: "#188447",
   },
 
   emptyTitle: {
-    fontSize: 21,
+    fontSize: fs(21),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
     textAlign: "center",
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
   },
 
   emptyDescription: {
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 20,
     color: "#777",
     textAlign: "center",
@@ -232,7 +233,7 @@ const styles = StyleSheet.create({
   },
 
   waitingHintText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "500",
     color: Colors.primary,
   },

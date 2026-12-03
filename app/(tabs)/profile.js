@@ -37,6 +37,7 @@ import { useAuthStore } from "../../src/store/authStore";
 import { useAgentStore } from "../../src/store/agentStore";
 import { useNotificationStore } from "../../src/store/notificationStore";
 import { setTrackingState } from "../../src/service/locationService";
+import { fs } from "../../src/utils/scale";
 
 const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 const ProfileScreen = () => {
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
 
   avatarText: {
     color: "#fff",
-    fontSize: 22,
+    fontSize: fs(22),
     fontFamily: fontStyle.bold,
   },
 

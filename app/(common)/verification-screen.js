@@ -3,6 +3,7 @@ import React, { useEffect } from "react";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import { router } from "expo-router";
 import { Colors, fontStyle, Typography } from "../../src/theme";
+import { fs } from "../../src/utils/scale";
 
 const ApprovalScreen = ({ status = "UNDER_REVIEW" }) => {
   /* ---------------- AUTO REDIRECT AFTER APPROVAL ---------------- */
@@ -87,14 +88,14 @@ const styles = StyleSheet.create({
   },
 
   success: {
-    fontSize: 20,
+    fontSize: fs(20),
     fontWeight: "bold",
     color: "#4CAF50",
   },
 
   subText: {
     marginTop: 10,
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#666",
   },
 });

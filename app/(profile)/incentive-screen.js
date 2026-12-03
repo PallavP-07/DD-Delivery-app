@@ -17,6 +17,7 @@ import { router } from "expo-router";
 import { incentiveApi } from "../../src/api/IncentiveApi";
 import { useAgentStore } from "../../src/store/agentStore";
 import { getRoleRoutes } from "../../src/navigation/roleRoutes";
+import { fs } from "../../src/utils/scale";
 const IncentiveScreen = () => {
   const [loading, setLoading] = useState(true);
   const [incentives, setIncentives] = useState([]);
@@ -290,28 +291,28 @@ const styles = StyleSheet.create({
 
   heroTitle: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.semiBold,
   },
 
   heroSub: {
     color: "#DCFCE7",
-    fontSize: 12,
+    fontSize: fs(12),
   },
 
   bigNumber: {
-    fontSize: 34,
+    fontSize: fs(34),
     color: "#fff",
     fontFamily: fontStyle.bold,
   },
 
   smallText: {
     color: "#DCFCE7",
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   sectionTitle: {
-    fontSize: 18,
+    fontSize: fs(18),
     marginBottom: 14,
     color: Colors.textDark,
     fontFamily: fontStyle.semiBold,
@@ -360,19 +361,19 @@ const styles = StyleSheet.create({
   },
 
   goalTitle: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
   },
 
   goalSub: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     marginTop: 2,
   },
 
   reward: {
     color: "#16A34A",
-    fontSize: 18,
+    fontSize: fs(18),
     fontFamily: fontStyle.bold,
   },
 
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
   },
 
   progressText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
   },
 
@@ -410,7 +411,7 @@ const styles = StyleSheet.create({
   claimText: {
     color: "#fff",
 
-    fontSize: 12,
+    fontSize: fs(12),
 
     fontFamily: fontStyle.semiBold,
   },
@@ -436,7 +437,7 @@ const styles = StyleSheet.create({
 
     flex: 1,
 
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   loading: {
@@ -458,7 +459,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     marginTop: 12,
 
-    fontSize: 16,
+    fontSize: fs(16),
 
     fontFamily: fontStyle.semiBold,
   },
@@ -466,7 +467,7 @@ const styles = StyleSheet.create({
   emptySub: {
     marginTop: 4,
 
-    fontSize: 13,
+    fontSize: fs(13),
 
     color: "#6B7280",
   },

@@ -8,6 +8,7 @@ import {
   Pressable,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { fs } from "../../utils/scale";
 
 export const FilterDropdown = ({
   options = [],
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
   },
 
   text: {
-    fontSize: 16,
+    fontSize: fs(16),
     color: "#333",
   },
 

@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import GradientScreen from "../src/components/layout/ScreenLayout";
 import { useTranslation } from "react-i18next";
 import { Colors } from "../src/theme";
+import { fs } from "../src/utils/scale";
 
 export default function NotFoundScreen() {
   const router = useRouter();
@@ -18,7 +19,7 @@ export default function NotFoundScreen() {
           paddingHorizontal: 24,
         }}
       >
-        <Text style={{ fontSize: 24, fontWeight: "700", color: "#111827" }}>
+        <Text style={{ fontSize: fs(24), fontWeight: "700", color: "#111827" }}>
           {t("not_found_title")}
         </Text>
 
@@ -33,7 +34,7 @@ export default function NotFoundScreen() {
             marginTop: 8,
             textAlign: "center",
             color: "#6B7280",
-            fontSize: 14,
+            fontSize: fs(14),
           }}
         >
           This page does not exist or your session flow was interrupted.

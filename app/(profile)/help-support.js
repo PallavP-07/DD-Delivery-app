@@ -21,6 +21,7 @@ import { Colors, Spacing, fontStyle } from "../../src/theme";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
 import { helpData } from "../../src/lib/FaqData";
+import { fs } from "../../src/utils/scale";
 
 const SUPPORT_NUMBER = "+919999999999";
 
@@ -679,7 +680,7 @@ const styles = StyleSheet.create({
   },
 
   headerTitle: {
-    fontSize: 24,
+    fontSize: fs(24),
     lineHeight: 30,
     color: "#111827",
     fontFamily: fontStyle.semiBold,
@@ -687,7 +688,7 @@ const styles = StyleSheet.create({
   },
 
   headerSubtitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 20,
     color: "#667085",
     fontFamily: fontStyle.regular,
@@ -712,7 +713,7 @@ const styles = StyleSheet.create({
   },
 
   supportLabel: {
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 16,
     color: "#667085",
     fontFamily: fontStyle.medium,
@@ -720,7 +721,7 @@ const styles = StyleSheet.create({
   },
 
   supportNumber: {
-    fontSize: 18,
+    fontSize: fs(18),
     lineHeight: 24,
     color: "#111827",
     fontFamily: fontStyle.semiBold,
@@ -728,14 +729,14 @@ const styles = StyleSheet.create({
   },
 
   supportHint: {
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 16,
     color: "#98A2B3",
     fontFamily: fontStyle.regular,
   },
 
   supportAction: {
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 18,
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
@@ -757,7 +758,7 @@ const styles = StyleSheet.create({
   },
 
   menuCardTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     lineHeight: 22,
     color: "#111827",
     fontFamily: fontStyle.semiBold,
@@ -765,7 +766,7 @@ const styles = StyleSheet.create({
   },
 
   menuCardSubtitle: {
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 19,
     color: "#667085",
     fontFamily: fontStyle.regular,
@@ -781,7 +782,7 @@ const styles = StyleSheet.create({
   },
 
   infoTitle: {
-    fontSize: 15,
+    fontSize: fs(15),
     lineHeight: 20,
     color: "#111827",
     fontFamily: fontStyle.semiBold,
@@ -789,7 +790,7 @@ const styles = StyleSheet.create({
   },
 
   infoText: {
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 21,
     color: "#667085",
     fontFamily: fontStyle.regular,
@@ -805,7 +806,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     lineHeight: 22,
     color: "#111827",
     fontFamily: fontStyle.semiBold,
@@ -820,7 +821,7 @@ const styles = StyleSheet.create({
 
   listBullet: {
     width: 16,
-    fontSize: 16,
+    fontSize: fs(16),
     lineHeight: 22,
     color: Colors.primary,
     fontFamily: fontStyle.semiBold,
@@ -828,7 +829,7 @@ const styles = StyleSheet.create({
 
   listText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 21,
     color: "#667085",
     fontFamily: fontStyle.regular,
@@ -849,14 +850,14 @@ const styles = StyleSheet.create({
   faqQuestion: {
     flex: 1,
     paddingRight: 12,
-    fontSize: 15,
+    fontSize: fs(15),
     lineHeight: 21,
     color: "#111827",
     fontFamily: fontStyle.medium,
   },
 
   faqToggle: {
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 18,
     color: Colors.primary,
     fontFamily: fontStyle.medium,
@@ -864,14 +865,14 @@ const styles = StyleSheet.create({
 
   faqAnswer: {
     marginTop: 10,
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 21,
     color: "#667085",
     fontFamily: fontStyle.regular,
   },
 
   emptyText: {
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 21,
     color: "#667085",
     fontFamily: fontStyle.regular,
@@ -890,7 +891,7 @@ const styles = StyleSheet.create({
   },
 
   fieldLabel: {
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 18,
     color: "#344054",
     fontFamily: fontStyle.medium,
@@ -904,7 +905,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E5E7EB",
     paddingHorizontal: 14,
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#111827",
     fontFamily: fontStyle.regular,
     ...(Platform.OS === "android" ? { paddingVertical: 0 } : null),
@@ -923,7 +924,7 @@ const styles = StyleSheet.create({
 
   helperText: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 16,
     color: "#98A2B3",
     fontFamily: fontStyle.regular,
@@ -932,7 +933,7 @@ const styles = StyleSheet.create({
 
   errorText: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 16,
     color: "#D92D20",
     fontFamily: fontStyle.medium,
@@ -951,7 +952,7 @@ const styles = StyleSheet.create({
 
   ratingLabel: {
     marginTop: 8,
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 16,
     color: "#667085",
     fontFamily: fontStyle.regular,
@@ -971,7 +972,7 @@ const styles = StyleSheet.create({
   },
 
   submitButtonText: {
-    fontSize: 15,
+    fontSize: fs(15),
     lineHeight: 20,
     color: "#FFFFFF",
     fontFamily: fontStyle.semiBold,

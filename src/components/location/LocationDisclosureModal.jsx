@@ -8,6 +8,7 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { fs } from "../../utils/scale";
 
 export default function LocationDisclosureModal({
   visible,
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
   ========================================================= */
 
   title: {
-    fontSize: 21,
+    fontSize: fs(21),
     lineHeight: 27,
 
     fontWeight: "700",
@@ -205,7 +206,7 @@ const styles = StyleSheet.create({
   ========================================================= */
 
   description: {
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 20,
 
     color: "#6B7280",
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
 
     marginLeft: 10,
 
-    fontSize: 13.5,
+    fontSize: fs(13.5),
     lineHeight: 19,
 
     color: "#374151",
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
 
     marginLeft: 8,
 
-    fontSize: 12.5,
+    fontSize: fs(12.5),
     lineHeight: 18,
 
     color: "#475569",
@@ -303,7 +304,7 @@ const styles = StyleSheet.create({
   ========================================================= */
 
   requiredText: {
-    fontSize: 12,
+    fontSize: fs(12),
 
     lineHeight: 17,
 
@@ -349,7 +350,7 @@ const styles = StyleSheet.create({
   continueText: {
     color: "#FFFFFF",
 
-    fontSize: 15.5,
+    fontSize: fs(15.5),
 
     fontWeight: "700",
 
@@ -372,7 +373,7 @@ const styles = StyleSheet.create({
   notNowText: {
     color: "#6B7280",
 
-    fontSize: 13.5,
+    fontSize: fs(13.5),
 
     fontWeight: "600",
   },

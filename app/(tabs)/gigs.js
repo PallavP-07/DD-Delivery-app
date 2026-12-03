@@ -25,6 +25,7 @@ import Toast from "react-native-toast-message";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
 import { Dimensions } from "react-native";
 import { useScreenRefresh } from "../../src/hooks/useSmartRefresh";
+import { fs } from "../../src/utils/scale";
 
 /* ---------- HELPERS ---------- */
 
@@ -233,7 +234,7 @@ const GigsScreen = () => {
                         <Text style={styles.bookingSub}>{b.date}</Text>
                         <Text
                           style={{
-                            fontSize: 11,
+                            fontSize: fs(11),
                             color: statusColor,
                             marginTop: 4,
                             backgroundColor: `${statusColor}33`, // 20% opacity
@@ -388,7 +389,7 @@ const SlotGrid = ({
             {!booked && hasDayBooking && (
               <Text
                 style={{
-                  fontSize: 11,
+                  fontSize: fs(11),
                   color: "#727272",
                   marginTop: 8,
                   backgroundColor: "#e8e8e8",
@@ -458,7 +459,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
 
-  sectionTitle: { fontSize: 15, fontFamily: fontStyle.semiBold },
+  sectionTitle: { fontSize: fs(15), fontFamily: fontStyle.semiBold },
 
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
 
@@ -476,9 +477,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  slotTime: { fontSize: 13, fontFamily: fontStyle.semiBold },
+  slotTime: { fontSize: fs(13), fontFamily: fontStyle.semiBold },
 
-  countText: { fontSize: 11, color: "#6B7280", marginTop: 4 },
+  countText: { fontSize: fs(11), color: "#6B7280", marginTop: 4 },
 
   tag: {
     paddingHorizontal: 6,
@@ -486,7 +487,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
 
-  tagText: { fontSize: 10, color: "#fff", fontWeight: "600" },
+  tagText: { fontSize: fs(10), color: "#fff", fontWeight: "600" },
 
   progressBg: {
     height: 6,
@@ -505,7 +506,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  selectText: { fontSize: 11, color: "#fff", fontWeight: "600" },
+  selectText: { fontSize: fs(11), color: "#fff", fontWeight: "600" },
 
   cancelBtn: {
     position: "absolute",
@@ -526,10 +527,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
 
-  bookingTime: { fontSize: 13, fontFamily: fontStyle.semiBold },
+  bookingTime: { fontSize: fs(13), fontFamily: fontStyle.semiBold },
 
   bookingSub: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#000000",
     backgroundColor: "#e7e7e7",
     padding: 4,
@@ -538,7 +539,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
 
-  emptyText: { fontSize: 12, color: "#9CA3AF" },
+  emptyText: { fontSize: fs(12), color: "#9CA3AF" },
 
   bottomBar: {
     position: "absolute",

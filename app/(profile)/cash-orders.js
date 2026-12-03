@@ -12,6 +12,7 @@ import { Colors, fontStyle, Typography } from "../../src/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
 import { router } from "expo-router";
+import { fs } from "../../src/utils/scale";
 
 /* ---------- HELPERS ---------- */
 
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
   },
 
   sectionHeader: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontWeight: "600",
     marginBottom: 8,
     marginTop: 10,
@@ -306,13 +307,13 @@ const styles = StyleSheet.create({
   },
 
   emptyTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
     marginTop: 10,
   },
 
   emptySub: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#6B7280",
     marginTop: 4,
   },

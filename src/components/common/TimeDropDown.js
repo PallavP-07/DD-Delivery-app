@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors, fontStyle, Radius, Spacing, Typography } from "@/theme";
+import { fs } from "../../utils/scale";
 
 
 
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
     color: Colors.danger || "#dc2626",
   },
   errorText: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.danger || "#dc2626",
     marginTop: 4,
     fontFamily: fontStyle.regular,

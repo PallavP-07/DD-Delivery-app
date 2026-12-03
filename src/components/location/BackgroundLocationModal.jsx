@@ -8,6 +8,7 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { fs } from "../../utils/scale";
 
 export default function BackgroundLocationModal({
   visible,
@@ -150,7 +151,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 20,
+    fontSize: fs(20),
     lineHeight: 26,
     fontWeight: "700",
     color: "#111827",
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
   },
 
   description: {
-    fontSize: 14,
+    fontSize: fs(14),
     lineHeight: 20,
     color: "#6B7280",
     textAlign: "center",
@@ -186,14 +187,14 @@ const styles = StyleSheet.create({
   rowText: {
     flex: 1,
     marginLeft: 10,
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 18,
     color: "#374151",
     fontWeight: "500",
   },
 
   platformText: {
-    fontSize: 12,
+    fontSize: fs(12),
     lineHeight: 17,
     color: "#6B7280",
     textAlign: "center",
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
 
   enableText: {
     color: "#FFFFFF",
-    fontSize: 14.5,
+    fontSize: fs(14.5),
     fontWeight: "700",
     marginRight: 8,
   },
@@ -227,7 +228,7 @@ const styles = StyleSheet.create({
 
   laterText: {
     color: "#6B7280",
-    fontSize: 13.5,
+    fontSize: fs(13.5),
     fontWeight: "600",
   },
 });

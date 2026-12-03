@@ -24,6 +24,7 @@ import {
   updateNotificationStatus,
 } from "../../src/api/agentApi";
 import ConfirmModal from "../../src/components/ui/ConfirmModel";
+import { fs } from "../../src/utils/scale";
 
 const LANGUAGES = [
   { label: "English", native: "English", value: "en" },
@@ -395,18 +396,18 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
   langPrimary: {
-    fontSize: 15,
+    fontSize: fs(15),
     fontFamily: fontStyle.semiBold,
     color: Colors.textDark,
   },
 
   langSecondary: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#777",
   },
   content: {
@@ -423,12 +424,12 @@ const styles = StyleSheet.create({
   },
 
   bankName: {
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
   },
 
   bankMeta: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: "#777",
   },
 
@@ -441,7 +442,7 @@ const styles = StyleSheet.create({
   },
 
   phone: {
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   addButton: {
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
   },
 
   langText: {
-    fontSize: 14,
+    fontSize: fs(14),
   },
 
   switchRow: {
@@ -488,7 +489,7 @@ const styles = StyleSheet.create({
 
   saveText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
   },
   emptyAddButton: {
@@ -510,7 +511,7 @@ const styles = StyleSheet.create({
   emptyAddText: {
     marginLeft: 8,
     color: Colors.primary,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.semiBold,
   },
 });

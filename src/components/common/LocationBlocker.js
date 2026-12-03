@@ -10,6 +10,7 @@ import {
 import * as Linking from "expo-linking";
 
 import { Colors } from "../../theme";
+import { fs } from "../../utils/scale";
 
 export default function LocationBlocked({
   permissionBlocked = false,
@@ -83,7 +84,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 22,
+    fontSize: fs(22),
     fontWeight: "700",
     color: "#111",
     marginBottom: 14,
@@ -91,7 +92,7 @@ const styles = StyleSheet.create({
   },
 
   sub: {
-    fontSize: 15,
+    fontSize: fs(15),
     lineHeight: 24,
     textAlign: "center",
     color: Colors.darkGreen,
@@ -110,6 +111,6 @@ const styles = StyleSheet.create({
   buttonText: {
     color: "#fff",
     fontWeight: "700",
-    fontSize: 15,
+    fontSize: fs(15),
   },
 });

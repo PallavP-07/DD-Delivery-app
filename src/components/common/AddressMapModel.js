@@ -22,6 +22,7 @@ import { ENV } from "../../constants/env";
 import { Colors, fontStyle, Typography } from "../../theme";
 
 import SearchBar from "./SearchBar";
+import { fs } from "../../utils/scale";
 
 const DEFAULT_REGION = {
   latitude: 19.2183, // Thane
@@ -555,7 +556,7 @@ export default function AddressPickerModal({ visible, onClose }) {
               )}
             </View>
             <TouchableOpacity style={styles.topCloseBtn} onPress={onClose}>
-              <Text style={{ color: "#fff", fontSize: 18 }}>✕</Text>
+              <Text style={{ color: "#fff", fontSize: fs(18) }}>✕</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.locationPin}>
@@ -642,7 +643,7 @@ export default function AddressPickerModal({ visible, onClose }) {
                 <View style={styles.sheetHeader}>
                   <View>
                     <Text style={styles.sheetTitle}>Personal Address</Text>
-                    <Text style={{ fontSize: 12, color: "#1d1d1d" }}>
+                    <Text style={{ fontSize: fs(12), color: "#1d1d1d" }}>
                       Fill Remaining Address Details.
                     </Text>
                   </View>
@@ -734,7 +735,7 @@ export default function AddressPickerModal({ visible, onClose }) {
                       >
                         <ActivityIndicator size="small" color="#63B82F" />
                         <Text
-                          style={{ marginLeft: 8, color: "#555", fontSize: 12 }}
+                          style={{ marginLeft: 8, color: "#555", fontSize: fs(12) }}
                         >
                           Fetching pincode details...
                         </Text>
@@ -752,7 +753,7 @@ export default function AddressPickerModal({ visible, onClose }) {
                         style={{
                           marginBottom: 8,
                           color: "#424242",
-                          fontSize: 13,
+                          fontSize: fs(13),
                         }}
                       >
                         Select Post Office *
@@ -780,7 +781,7 @@ export default function AddressPickerModal({ visible, onClose }) {
                           <Text
                             style={{
                               color: "#777",
-                              fontSize: 12,
+                              fontSize: fs(12),
                               marginTop: 3,
                             }}
                           >
@@ -886,7 +887,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0, 0, 0, 0.61)",
   },
   closeText: {
-    fontSize: 18,
+    fontSize: fs(18),
     fontWeight: "600",
     color: "#333",
   },
@@ -927,14 +928,14 @@ const styles = StyleSheet.create({
   },
 
   mapDisabledTitle: {
-    fontSize: 20,
+    fontSize: fs(20),
     fontWeight: "700",
     color: "#FFF",
     marginBottom: 8,
   },
 
   mapDisabledText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#D1D5E0",
     textAlign: "center",
     lineHeight: 20,
@@ -1071,7 +1072,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 14,
-    fontSize: 14,
+    fontSize: fs(14),
     borderWidth: 1,
     borderColor: "#c0c0c0",
   },
@@ -1085,7 +1086,7 @@ const styles = StyleSheet.create({
   },
 
   errorText: {
-    fontSize: 11,
+    fontSize: fs(11),
     color: "#EF4444",
     marginTop: 4,
   },
@@ -1123,7 +1124,7 @@ const styles = StyleSheet.create({
   loaderText: {
     color: "#FFF",
     marginTop: 16,
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "500",
   },
 
@@ -1144,7 +1145,7 @@ const styles = StyleSheet.create({
   },
 
   suggestionText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#333",
   },
 });

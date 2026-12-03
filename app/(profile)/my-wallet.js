@@ -16,6 +16,7 @@ import { PrimaryButton } from "../../src/components/common/primaryButton";
 import { router } from "expo-router";
 import { useHistoryStore } from "../../src/store/orderHistoryStore";
 import { Ionicons } from "@expo/vector-icons";
+import { fs } from "../../src/utils/scale";
 const { width } = Dimensions.get("window");
 const isTablet = width >= 768;
 const formatAmount = (value) => {
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
   },
 
   amount: {
-    fontSize: isTablet ? 42 : 34,
+    fontSize: isTablet ? fs(42) : fs(34),
     color: "#fff",
     fontFamily: fontStyle.bold,
     marginVertical: 6,
@@ -367,14 +368,14 @@ const styles = StyleSheet.create({
 
   progressValue: {
     marginTop: 6,
-    fontSize: 13,
+    fontSize: fs(13),
     color: Colors.textDark,
     fontFamily: fontStyle.medium,
   },
 
   progressMsg: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray600,
   },
 });

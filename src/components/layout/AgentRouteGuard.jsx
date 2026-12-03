@@ -7,6 +7,7 @@ import { useAuthStore } from "../../store/authStore";
 import { useAgentStore } from "../../store/agentStore";
 import { ensureSessionBootstrap } from "../../service/sessionBootstrap";
 import AppLoader from "../common/AppLoader";
+import { fs } from "../../utils/scale";
 
 // Roles returned by your backend.
 const REGULAR_AGENT_TYPES = new Set(["regular", "home_chef", "restaurant"]);
@@ -51,7 +52,7 @@ function ErrorScreen({ title, message, onRetry, retryLabel = "Try again" }) {
         padding: 24,
       }}
     >
-      <Text style={{ fontSize: 18, fontWeight: "700" }}>{title}</Text>
+      <Text style={{ fontSize: fs(18), fontWeight: "700" }}>{title}</Text>
 
       <Text style={{ textAlign: "center", marginTop: 10 }}>{message}</Text>
 

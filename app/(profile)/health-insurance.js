@@ -24,6 +24,7 @@ import CommonHeader from "../../src/components/common/stackHeader";
 import { useAgentStore } from "../../src/store/agentStore";
 import CustomCalendar from "../../src/components/common/CustomCalendar";
 import InsuranceSummary from "../../src/components/common/InsuranceSummery";
+import { fs } from "../../src/utils/scale";
 
 const COLORS = {
   primary: "#216C4A",
@@ -926,7 +927,7 @@ const styles = StyleSheet.create({
   },
 
   heroEyebrow: {
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "800",
     color: COLORS.primary,
     letterSpacing: 0.8,
@@ -935,14 +936,14 @@ const styles = StyleSheet.create({
 
   heroTitle: {
     marginTop: 6,
-    fontSize: 20,
+    fontSize: fs(20),
     fontWeight: "800",
     color: COLORS.text,
   },
 
   heroSubtitle: {
     marginTop: 8,
-    fontSize: 13,
+    fontSize: fs(13),
     lineHeight: 20,
     color: COLORS.textSoft,
   },
@@ -977,14 +978,14 @@ const styles = StyleSheet.create({
 
   statValue: {
     marginTop: 6,
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "800",
     color: COLORS.text,
   },
 
   statLabel: {
     marginTop: 4,
-    fontSize: 11,
+    fontSize: fs(11),
     fontWeight: "700",
     color: COLORS.textSoft,
     textAlign: "center",
@@ -1013,14 +1014,14 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "800",
     color: COLORS.text,
     flexShrink: 1,
   },
 
   sectionSub: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: COLORS.textSoft,
     marginBottom: 12,
     lineHeight: 18,
@@ -1038,7 +1039,7 @@ const styles = StyleSheet.create({
 
   lockBadgeText: {
     color: COLORS.primaryDark,
-    fontSize: 10,
+    fontSize: fs(10),
     fontWeight: "800",
   },
 
@@ -1047,7 +1048,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     fontWeight: "700",
     color: "#374151",
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   row: {
@@ -1108,18 +1109,18 @@ const styles = StyleSheet.create({
 
   nomineeTitle: {
     fontWeight: "800",
-    fontSize: 15,
+    fontSize: fs(15),
     color: COLORS.text,
   },
 
   nomineeSubtitle: {
     marginTop: 2,
-    fontSize: 11,
+    fontSize: fs(11),
     color: COLORS.textSoft,
   },
 
   primaryBadge: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: COLORS.white,
     backgroundColor: COLORS.badge,
     paddingHorizontal: 9,
@@ -1157,7 +1158,7 @@ const styles = StyleSheet.create({
   addBtnText: {
     color: COLORS.primary,
     fontWeight: "800",
-    fontSize: 13,
+    fontSize: fs(13),
   },
 
   emptyNomineeState: {
@@ -1183,14 +1184,14 @@ const styles = StyleSheet.create({
 
   emptyNomineeTitle: {
     marginTop: 12,
-    fontSize: 15,
+    fontSize: fs(15),
     fontWeight: "800",
     color: COLORS.text,
   },
 
   emptyNomineeText: {
     marginTop: 6,
-    fontSize: 12,
+    fontSize: fs(12),
     color: COLORS.textSoft,
     textAlign: "center",
     lineHeight: 18,
@@ -1204,7 +1205,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 6,
     color: COLORS.error,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "700",
   },
 
@@ -1222,7 +1223,7 @@ const styles = StyleSheet.create({
 
   submitLoaderText: {
     color: COLORS.textSoft,
-    fontSize: 12,
+    fontSize: fs(12),
     fontWeight: "600",
   },
 });

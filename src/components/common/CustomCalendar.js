@@ -4,6 +4,7 @@ import { Calendar } from "react-native-calendars";
 import dayjs from "dayjs";
 import { Modal, FlatList } from "react-native";
 import { Colors } from "../../theme";
+import { fs } from "../../utils/scale";
 
 const CustomCalendar = ({
   mode = "future",
@@ -201,7 +202,7 @@ const styles = StyleSheet.create({
   },
 
   headerText: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontWeight: "600",
     color: "#000",
   },
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
   },
 
   dayText: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#000",
   },
 

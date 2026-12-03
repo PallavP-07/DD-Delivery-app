@@ -21,6 +21,7 @@ import CustomCalendar from "../../src/components/common/CustomCalendar";
 import CommonDropdown from "../../src/components/common/CommonDropDown";
 import ImageUploadButton from "../../src/components/common/ImageUploadButton";
 import { PrimaryButton } from "../../src/components/common/primaryButton";
+import { fs } from "../../src/utils/scale";
 
 const currentYear = new Date().getFullYear();
 
@@ -398,12 +399,12 @@ const styles = StyleSheet.create({
   },
   error: {
     color: "red",
-    fontSize: 12,
+    fontSize: fs(12),
     marginTop: 4,
   },
 
   hint: {
-    fontSize: 12,
+    fontSize: fs(12),
     color: Colors.gray500,
     marginTop: -6,
     marginBottom: 10,

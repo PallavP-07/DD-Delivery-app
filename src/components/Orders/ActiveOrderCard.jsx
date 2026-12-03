@@ -6,6 +6,7 @@ import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 
 import { Colors, Radius, Typography, fontStyle } from "../../theme";
 import { useRouter } from "expo-router";
+import { fs } from "../../utils/scale";
 
 const ActiveOrderCard = ({ order }) => {
   const router = useRouter();
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
   },
 
   liveText: {
-    fontSize: 10,
+    fontSize: fs(10),
     color: "#22c55e",
     fontFamily: fontStyle.medium,
   },
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
   },
 
   amountText: {
-    fontSize: 12,
+    fontSize: fs(12),
     fontFamily: fontStyle.semiBold,
     color: Colors.darkGreen,
   },
@@ -210,7 +211,7 @@ const styles = StyleSheet.create({
   deliveryText: {
     color: "#fff",
     fontFamily: fontStyle.medium,
-    fontSize: 10,
+    fontSize: fs(10),
   },
 
   arrowCircle: {

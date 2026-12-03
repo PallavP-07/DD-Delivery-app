@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useOnboardingStore } from "../../src/store/onboardingStore";
 import Toast from "react-native-toast-message";
 import CommonDropdown from "../../src/components/common/CommonDropDown";
+import { fs } from "../../src/utils/scale";
 
 const MAX_CONTACTS = 5;
 const RELATIONS = [
@@ -215,7 +216,7 @@ export default ContactForm;
 
 const styles = StyleSheet.create({
   sectionTitle: {
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
     color: Colors.textDark,
     marginBottom: 10,
@@ -246,14 +247,14 @@ const styles = StyleSheet.create({
 
   addMoreText: {
     color: Colors.primary,
-    fontSize: 14,
+    fontSize: fs(14),
     fontFamily: fontStyle.medium,
   },
 
   infoText: {
     textAlign: "center",
     color: Colors.primary,
-    fontSize: 13,
+    fontSize: fs(13),
     marginTop: 20,
   },
 
@@ -268,7 +269,7 @@ const styles = StyleSheet.create({
 
   buttonText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: fs(16),
     fontFamily: fontStyle.medium,
   },
 });

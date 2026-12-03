@@ -9,6 +9,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRef, useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { fs } from "../../src/utils/scale";
 
 const { width } = Dimensions.get("window");
 const CIRCLE_SIZE = width * 0.75;
@@ -127,13 +128,13 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 22,
+    fontSize: fs(22),
     fontWeight: "700",
     color: "#fff",
   },
 
   subtitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: "#ddd",
     textAlign: "center",
     marginHorizontal: 40,
