@@ -21,7 +21,9 @@ TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
       ----------------------------------------- */
 
     if (error) {
-      console.log("❌ BACKGROUND LOCATION TASK ERROR:", error);
+      console.warn("BACKGROUND LOCATION TASK ERROR", {
+        message: error.message,
+      });
 
       return;
     }
@@ -56,13 +58,10 @@ TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
       return;
     }
 
-    console.log("📍 BACKGROUND LOCATION RECEIVED:", {
-      latitude: coords.latitude,
-      longitude: coords.longitude,
-    });
-
     await syncLocation(coords, "background");
   } catch (error) {
-    console.log("❌ LOCATION TASK EXCEPTION:", error);
+    console.warn("LOCATION TASK EXCEPTION", {
+      status: error?.response?.status,
+    });
   }
 });

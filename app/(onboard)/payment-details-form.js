@@ -107,9 +107,7 @@ const PaymentForm = () => {
     isSubmitting.current = true;
 
     try {
-      console.log("Submitting bank details:", payload);
       const res = await submitBankDetails(payload);
-      console.log("Bank details response:", res);
 
       if (res?.success && res?.requires_confirmation) {
         setPendingPayload(payload);

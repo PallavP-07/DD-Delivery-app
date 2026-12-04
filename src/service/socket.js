@@ -243,7 +243,6 @@ export const leaveOrder = (orderId) => {
 
 export const sendLocationUpdate = (orderId, latitude, longitude) => {
   if (!socket?.connected) return;
-  console.log(`📡 Emitting location to order_${orderId}`, latitude, longitude);
   socket.emit("LOCATION_UPDATE", {
     orderId,
     latitude,

@@ -19,7 +19,7 @@ const ROUTES = {
   language: "/select-language-screen",
   login: "/(auth)/login",
   regular: "/(tabs)/orders",
-  tiffin: "/(tiffin-tabs)/orders",
+  tiffin: "/(tabs-tiffin)/orders",
 };
 
 const ONBOARDING_ROUTES = {

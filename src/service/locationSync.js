@@ -38,14 +38,11 @@ const sendLocationToServer = async (coords, source = "foreground") => {
 
     lastSentTime = Date.now();
 
-    console.log(`📡 ${source.toUpperCase()} LOCATION SENT`, {
-      latitude: coords.latitude,
-      longitude: coords.longitude,
-    });
-
     return true;
   } catch (error) {
-    console.log(`❌ ${source.toUpperCase()} LOCATION SEND ERROR:`, error);
+    console.warn(`${source.toUpperCase()} LOCATION SEND ERROR`, {
+      status: error?.response?.status,
+    });
 
     return false;
   }
@@ -93,7 +90,9 @@ export const syncLocation = async (coords, source = "foreground") => {
       sending = false;
     }
   } catch (error) {
-    console.log("❌ LOCATION SYNC ERROR:", error);
+    console.warn("LOCATION SYNC ERROR", {
+      status: error?.response?.status,
+    });
 
     sending = false;
   }
