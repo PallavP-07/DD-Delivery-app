@@ -216,6 +216,8 @@ const PaymentForm = () => {
           <FloatingInput
             label="Account holder name"
             required
+            maxLength={80}
+            hint="Enter the name exactly as it appears on the bank account."
             value={form.account_name}
             onChange={(v) => updateField("account_name", v)}
           />
@@ -225,7 +227,9 @@ const PaymentForm = () => {
           <FloatingInput
             label="Account Number"
             required
+            maxLength={18}
             keyboardType="number-pad"
+            hint="Enter 9 to 18 digits without spaces."
             value={form.account_number}
             onChange={(v) =>
               updateField("account_number", v.replace(/[^0-9]/g, ""))
@@ -240,6 +244,7 @@ const PaymentForm = () => {
             value={form.ifsc}
             autoCapitalize="characters"
             maxLength={11}
+            hint="Enter the 11-character IFSC code."
             onChange={(v) => updateField("ifsc", v.toUpperCase())}
           />
 
@@ -247,7 +252,7 @@ const PaymentForm = () => {
 
           <Text style={styles.sectionTitle}>Select Your Time–Period</Text>
 
-          {["weekly", "fortnight", "monthly"].map((item) => (
+          {["weekly", "fortnightly", "monthly"].map((item) => (
             <SelectionItem
               key={item}
               label={item.charAt(0).toUpperCase() + item.slice(1)}

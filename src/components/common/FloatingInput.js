@@ -4,10 +4,15 @@ import { Animated, StyleSheet, Text, TextInput, View } from "react-native";
 import { Colors, fontStyle } from "../../theme";
 import { fs } from "../../utils/scale";
 
+const EMOJI_CHARACTERS =
+  /[\p{Extended_Pictographic}\uFE0F\u200D\u20E3\u{1F1E6}-\u{1F1FF}]/gu;
+
 export function FloatingInput({
   label,
   value,
   error,
+  hint,
+  maxLength,
   required = false,
   type = "text",
   onChange,
@@ -116,12 +121,13 @@ export function FloatingInput({
           {...props}
           {...inputConfig}
           value={value}
+          maxLength={maxLength}
           style={[styles.input, isMessage && styles.messageInput]}
           onChangeText={(text) => {
             const finalText =
               type === "number" ? text.replace(/[^0-9]/g, "") : text;
 
-            if (onChange) onChange(finalText);
+            if (onChange) onChange(finalText.replace(EMOJI_CHARACTERS, ""));
           }}
           onFocus={handleFocus}
           onBlur={handleBlur}
@@ -136,6 +142,9 @@ export function FloatingInput({
         <Text allowFontScaling={false} style={styles.error}>
           {error}
         </Text>
+      ) : null}
+      {!error && hint ? (
+        <Text style={styles.hint}>{hint}</Text>
       ) : null}
     </View>
   );
@@ -192,5 +201,12 @@ const styles = StyleSheet.create({
     fontSize: fs(12),
     fontFamily: fontStyle.regular,
     color: Colors.brandRed,
+  },
+  hint: {
+    fontSize: fs(12),
+    fontFamily: fontStyle.regular,
+    color: Colors.gray600,
+    marginTop: -4,
+    marginBottom: 4,
   },
 });

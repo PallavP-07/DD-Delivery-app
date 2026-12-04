@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Image,
   TouchableOpacity,
-  Platform,
 } from "react-native";
 
 import GradientScreen from "../../src/components/layout/ScreenLayout";
@@ -80,10 +79,7 @@ const DocumentForm = () => {
       if (!file?.uri) return;
 
       formData.append(key, {
-        uri:
-          Platform.OS === "android"
-            ? file.uri
-            : file.uri.replace("file://", ""),
+        uri: file.uri,
         name: file.name || `${key}.jpg`,
         type: file.type || "image/jpeg",
       });
@@ -110,7 +106,6 @@ const DocumentForm = () => {
 
     try {
       const formData = createFormData();
-
       await uploadDocuments(formData);
 
       Toast.show({
@@ -125,7 +120,8 @@ const DocumentForm = () => {
     } catch (e) {
       Toast.show({
         type: "error",
-        text1: `${t("upload_failed")}`,
+        text1:
+          e?.response?.data?.message || e?.message || `${t("upload_failed")}`,
       });
     }
   };
@@ -170,6 +166,8 @@ const DocumentForm = () => {
               textColor={Colors.primary}
               iconColor={Colors.primary}
               iconName="camera"
+              fileType="image"
+              maxSizeMB={5}
               onPick={(file) => setDocumentFile("aadharFront", file)}
             />
           ) : (
@@ -187,6 +185,8 @@ const DocumentForm = () => {
               textColor={Colors.primary}
               iconColor={Colors.primary}
               iconName="camera"
+              fileType="image"
+              maxSizeMB={5}
               onPick={(file) => setDocumentFile("aadharBack", file)}
             />
           ) : (
@@ -204,6 +204,8 @@ const DocumentForm = () => {
               textColor={Colors.primary}
               iconColor={Colors.primary}
               iconName="camera"
+              fileType="image"
+              maxSizeMB={5}
               onPick={(file) => setDocumentFile("pan", file)}
             />
           ) : (
@@ -218,6 +220,8 @@ const DocumentForm = () => {
               textColor={Colors.primary}
               iconColor={Colors.primary}
               iconName="camera"
+              fileType="image"
+              maxSizeMB={5}
               onPick={(file) => setDocumentFile("license", file)}
             />
           ) : (
@@ -243,7 +247,7 @@ const DocumentForm = () => {
                   size={25}
                   color={Colors.primary}
                 />
-                <Text>{t("upload_photo")}</Text>
+                <Text>{t("click_to_upload")}</Text>
               </>
             )}
           </TouchableOpacity>

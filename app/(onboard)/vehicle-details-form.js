@@ -318,6 +318,7 @@ const VehicleDetailsForm = () => {
                   <FloatingInput
                     label="Insurance Expiry Date"
                     required
+                    maxLength={10}
                     value={form.insurance_expiration_date}
                     error={errors.insurance_expiration_date}
                   />
@@ -342,6 +343,7 @@ const VehicleDetailsForm = () => {
             <FloatingInput
               label="Model"
               value={form.model}
+              maxLength={40}
               error={errors.model}
               onChange={(v) => updateField("model", v)}
             />

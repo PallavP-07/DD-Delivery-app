@@ -37,14 +37,22 @@ const UploadButton = ({
   /* ================= NORMALIZER ================= */
 
   const normalizeFile = (asset) => {
+    const mimeType =
+      asset.mimeType ||
+      (typeof asset.type === "string" && asset.type.includes("/")
+        ? asset.type
+        : fileType === "image"
+          ? "image/jpeg"
+          : "application/octet-stream");
+
     return {
       uri: asset.uri,
-      name: asset.name || asset.fileName || `file-${Date.now()}`,
-      type:
-        asset.mimeType ??
-        asset.type ??
-        (fileType === "image" ? "image/jpeg" : "application/octet-stream"),
-      size: asset.size,
+      name:
+        asset.name ||
+        asset.fileName ||
+        `file-${Date.now()}${fileType === "image" ? ".jpg" : ""}`,
+      type: mimeType,
+      size: asset.size ?? asset.fileSize,
     };
   };
 

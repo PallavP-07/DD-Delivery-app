@@ -10,6 +10,7 @@ const CustomCalendar = ({
   mode = "future",
   minDate,
   maxDate,
+  maxAge,
   selectedDate,
   onSelect,
 }) => {
@@ -22,8 +23,21 @@ const CustomCalendar = ({
   /* ---------------- LIMITS ---------------- */
   const computedMinDate = useMemo(() => {
     if (mode === "future") return today;
+
+    if (mode === "past" && Number.isFinite(maxAge) && maxAge >= 0) {
+      const ageLimitDate = dayjs()
+        .subtract(maxAge, "year")
+        .format("YYYY-MM-DD");
+
+      if (minDate && dayjs(minDate).isAfter(ageLimitDate, "day")) {
+        return minDate;
+      }
+
+      return ageLimitDate;
+    }
+
     return minDate;
-  }, [mode, minDate]);
+  }, [mode, minDate, maxAge, today]);
 
   const computedMaxDate = useMemo(() => {
     if (mode === "future") {
@@ -47,7 +61,12 @@ const CustomCalendar = ({
       return d.isBefore(t, "day") || d.isAfter(maxFuture, "day");
     }
 
-    if (mode === "past") return d.isAfter(t, "day");
+    if (mode === "past") {
+      return (
+        d.isAfter(t, "day") ||
+        (computedMinDate && d.isBefore(dayjs(computedMinDate), "day"))
+      );
+    }
 
     if (mode === "custom") {
       if (minDate && d.isBefore(dayjs(minDate), "day")) return true;
@@ -74,11 +93,19 @@ const CustomCalendar = ({
     }
 
     if (mode === "past") {
-      return Array.from({ length: 100 }, (_, i) => current - i);
+      if (Number.isFinite(maxAge) && maxAge >= 0) {
+        const firstYear = dayjs(computedMinDate).year();
+        return Array.from(
+          { length: current - firstYear + 1 },
+          (_, i) => current - i,
+        );
+      }
+
+      return Array.from({ length: 60 }, (_, i) => current - i);
     }
 
     return Array.from({ length: 100 }, (_, i) => current - i);
-  }, [mode]);
+  }, [mode, maxAge, computedMinDate]);
   return (
     <View style={styles.container}>
       <Calendar

@@ -153,6 +153,8 @@ const ContactForm = () => {
               <FloatingInput
                 label="Name"
                 required
+                maxLength={60}
+                hint="Enter the contact's full name."
                 value={item.name}
                 onChange={(v) => updateContact(index, "name", v)}
               />
@@ -161,6 +163,8 @@ const ContactForm = () => {
                 label="Contact Number"
                 required
                 type="number"
+                maxLength={10}
+                hint="Enter a 10-digit Indian mobile number."
                 value={item.phone}
                 onChange={(v) =>
                   updateContact(

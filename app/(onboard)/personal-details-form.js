@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Platform,
 } from "react-native";
 import GradientScreen from "../../src/components/layout/ScreenLayout";
 import CommonHeader from "../../src/components/common/stackHeader";
@@ -51,6 +50,8 @@ const genderOptions = [
   { label: "Male", value: "male" },
   { label: "Female", value: "female" },
 ];
+
+const MAX_DOB_AGE = 60;
 
 const calculateAge = (dob) => {
   const birthDate = new Date(dob);
@@ -109,7 +110,8 @@ const PersonalDetailsForm = () => {
     if (!form.dob) return "Select date of birth";
 
     const age = calculateAge(form.dob);
-  if (age < 18) return "You must be at least 18 years old";
+    if (age < 18) return "You must be at least 18 years old";
+    if (age > MAX_DOB_AGE) return `You must be ${MAX_DOB_AGE} or younger`;
 
     if (!gender?.value) return "Select gender";
     // if (!addressData || !addressData?.lat || !addressData?.lng)
@@ -219,10 +221,7 @@ const PersonalDetailsForm = () => {
       });
       if (profileImage) {
         formData.append("profile_picture", {
-          uri:
-            Platform.OS === "android"
-              ? profileImage.uri
-              : profileImage.uri.replace("file://", ""),
+          uri: profileImage.uri,
           name: `profile_${Date.now()}.jpg`,
           type: profileImage.type || "image/jpeg",
         });
@@ -263,6 +262,8 @@ const PersonalDetailsForm = () => {
           <FloatingInput
             label="Full Name"
             required
+            maxLength={60}
+            hint="Enter your name as shown on your official documents."
             value={form.fullName}
             onChange={(v) => updateField("fullName", v)}
           />
@@ -272,6 +273,7 @@ const PersonalDetailsForm = () => {
             required
             editable={false}
             type="number"
+            maxLength={10}
             value={form.mobile}
             onChange={(v) => updateField("mobile", v)}
           />
@@ -299,6 +301,8 @@ const PersonalDetailsForm = () => {
               label="WhatsApp Number"
               required
               type="number"
+              maxLength={10}
+              hint="Enter a 10-digit mobile number."
               value={form.whatsapp}
               onChange={(v) => updateField("whatsapp", v)}
             />
@@ -308,6 +312,8 @@ const PersonalDetailsForm = () => {
             label="Email Address"
             required
             type="email"
+            maxLength={254}
+            hint="Use a valid email address, for example name@example.com."
             value={form.email}
             onChange={(v) => updateField("email", v)}
           />
@@ -315,6 +321,7 @@ const PersonalDetailsForm = () => {
           <TouchableOpacity onPress={() => setShowCalendar(true)}>
             <FloatingInput
               label="Date of Birth"
+              maxLength={10}
               value={form.dob}
               editable={false}
               pointerEvents="none"
@@ -324,6 +331,7 @@ const PersonalDetailsForm = () => {
             <View style={{ flex: 1, marginRight: 8 }}>
               <FloatingInput
                 label="Age"
+                maxLength={3}
                 value={form.age}
                 editable={false}
                 onChange={(v) => updateField("age", v)}
@@ -348,6 +356,7 @@ const PersonalDetailsForm = () => {
             <FloatingInput
               label="Complete Address"
               required
+              maxLength={200}
               value={getFullAddress()}
               onChange={() => {}}
               editable={false}
@@ -413,12 +422,14 @@ const PersonalDetailsForm = () => {
             <>
               <FloatingInput
                 label="Company Name"
+                maxLength={80}
                 value={form.company}
                 onChange={(v) => updateField("company", v)}
               />
 
               <FloatingInput
                 label="Insurance Number"
+                maxLength={30}
                 value={form.insuranceNumber}
                 onChange={(v) => updateField("insuranceNumber", v)}
               />
@@ -527,6 +538,7 @@ const PersonalDetailsForm = () => {
             <View style={styles.bottomSheet}>
               <CustomCalendar
                 mode="past"
+                maxAge={MAX_DOB_AGE}
                 selectedDate={selectedDate}
                 onSelect={(date) => setSelectedDate(date)}
               />

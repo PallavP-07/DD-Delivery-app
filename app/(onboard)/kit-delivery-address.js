@@ -316,6 +316,8 @@ const KitDeliveryAddress = () => {
             required
             multiline
             type="message"
+            maxLength={200}
+            hint="Include house/building, street, and nearby landmark (max 200 characters)."
             value={form.address}
             error={errors.address}
             onChange={(v) => updateField("address", v)}
@@ -368,6 +370,7 @@ const KitDeliveryAddress = () => {
           <FloatingInput
             label="City"
             required
+            maxLength={60}
             value={form.city}
             error={errors.city}
             editable={false}
@@ -377,6 +380,7 @@ const KitDeliveryAddress = () => {
           <FloatingInput
             label="State"
             required
+            maxLength={60}
             value={form.state}
             error={errors.state}
             editable={false}
